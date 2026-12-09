@@ -4,6 +4,21 @@
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+-- Admins
+CREATE TABLE IF NOT EXISTS admins (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  email VARCHAR(255) UNIQUE NOT NULL,
+  clerk_user_id VARCHAR(255) UNIQUE,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Insert initial admin
+INSERT INTO admins (email, is_active)
+VALUES ('femiadeleke2020@gmail.com', TRUE)
+ON CONFLICT (email) DO NOTHING;
+
 -- Voice Profiles (Volunteer profiles)
 CREATE TABLE IF NOT EXISTS voice_profiles (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

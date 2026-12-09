@@ -4,18 +4,27 @@ import { supabase } from '@/lib/supabase'
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await req.json()
-    
-    if (!userId) {
+    const { userId, email } = await req.json()
+
+    if (!userId || !email) {
       return NextResponse.json({ isAdmin: false }, { status: 401 })
     }
 
+    // Check if user is admin by email or clerk_user_id
     const { data: adminData } = await supabase
       .from('admins')
       .select('*')
-      .eq('clerk_user_id', userId)
+      .or(`email.eq.${email},clerk_user_id.eq.${userId}`)
       .eq('is_active', true)
       .single()
+
+    // If admin found by email but no clerk_user_id, update it
+    if (adminData && !adminData.clerk_user_id) {
+      await supabase
+        .from('admins')
+        .update({ clerk_user_id: userId })
+        .eq('id', adminData.id)
+    }
 
     return NextResponse.json({ isAdmin: !!adminData })
   } catch (error) {

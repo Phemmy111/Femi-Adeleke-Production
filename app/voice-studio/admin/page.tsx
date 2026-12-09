@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard } from 'lucide-react'
+import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -25,10 +25,19 @@ export default function AdminDashboard() {
         return
       }
 
+      // Get user email from Clerk
+      const response = await fetch('https://api.clerk.com/v1/users/' + userId, {
+        headers: {
+          'Authorization': `Bearer ${process.env.CLERK_SECRET_KEY}`,
+        },
+      })
+      const userData = await response.json()
+      const email = userData.email_addresses?.[0]?.email_address
+
       const { data: adminData } = await fetch('/api/admin/check-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId, email }),
       }).then(res => res.json())
 
       setIsAdmin(adminData?.isAdmin || false)
@@ -86,6 +95,19 @@ export default function AdminDashboard() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Link
+            href="/voice-studio/admin/admins"
+            className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
+          >
+            <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center text-red-400 mb-4">
+              <Shield className="w-6 h-6" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">Admin Management</h2>
+            <p className="text-sm text-slate-400">
+              Add and remove admin users
+            </p>
+          </Link>
+
           <Link
             href="/voice-studio/admin/productions"
             className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
