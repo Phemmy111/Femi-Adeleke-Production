@@ -1,35 +1,32 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { auth } from '@clerk/nextjs/server'
-import { redirect } from 'next/navigation'
+import { useAuth } from '@clerk/nextjs'
+import { useRouter } from 'next/navigation'
 import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight } from 'lucide-react'
 import { getVoiceProfileByClerkId, getVolunteerAssignments, getVolunteerDialogueLines } from '@/lib/voice-studio'
 
 export const dynamic = 'force-dynamic'
 
 export default function VolunteerDashboard() {
-  const [user, setUser] = useState<any>(null)
+  const { userId } = useAuth()
+  const router = useRouter()
   const [profile, setProfile] = useState<any>(null)
   const [assignments, setAssignments] = useState<any[]>([])
   const [dialogueLines, setDialogueLines] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (!userId) {
+      router.push('/voice-studio/register')
+      return
+    }
     loadDashboard()
-  }, [])
+  }, [userId, router])
 
   const loadDashboard = async () => {
     try {
-      const clerkAuth = await auth()
-      if (!clerkAuth.userId) {
-        redirect('/voice-studio/register')
-        return
-      }
-
-      setUser(clerkAuth)
-
-      const profileData = await getVoiceProfileByClerkId(clerkAuth.userId)
+      const profileData = await getVoiceProfileByClerkId(userId)
       setProfile(profileData)
 
       const assignmentsData = await getVolunteerAssignments(profileData.id)
