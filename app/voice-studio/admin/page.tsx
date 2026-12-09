@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useAuth } from '@clerk/nextjs'
+import { useAuth, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut } from 'lucide-react'
 import Link from 'next/link'
-import { useAuth, SignOutButton } from '@clerk/nextjs'
 
 export const dynamic = 'force-dynamic'
 
