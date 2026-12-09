@@ -10,7 +10,6 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
-  turbo: {},
 };
 
 export default nextConfig;

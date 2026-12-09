@@ -28,13 +28,13 @@ export async function createVoiceProfile(data: {
   return profile
 }
 
-export async function updateVoiceProfile(id: string, data: Partial<{
+export async function updateVoiceProfile(id: string, updateData: Partial<{
   full_name: string
   whatsapp_number?: string
 }>) {
   const { data, error } = await supabase
     .from('voice_profiles')
-    .update(data)
+    .update(updateData)
     .eq('id', id)
     .select()
     .single()
@@ -130,7 +130,7 @@ export async function createRecordingTake(data: {
   return take
 }
 
-export async function updateRecordingTake(id: string, data: Partial<{
+export async function updateRecordingTake(id: string, updateData: Partial<{
   status: string
   original_file_path?: string
   extracted_file_path?: string
@@ -138,7 +138,7 @@ export async function updateRecordingTake(id: string, data: Partial<{
 }>) {
   const { data, error } = await supabase
     .from('voice_recording_takes')
-    .update(data)
+    .update(updateData)
     .eq('id', id)
     .select()
     .single()

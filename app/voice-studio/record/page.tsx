@@ -1,15 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { auth } from '@clerk/nextjs/server'
-import { redirect } from 'next/navigation'
+import { useAuth } from '@clerk/nextjs'
+import { useRouter } from 'next/navigation'
 import { Mic, Play, Pause, Square, RotateCcw, Check, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
 
 export default function RecordingPage() {
-  const [user, setUser] = useState<any>(null)
+  const { userId } = useAuth()
+  const router = useRouter()
   const [dialogueLine, setDialogueLine] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [isRecording, setIsRecording] = useState(false)
@@ -18,23 +19,21 @@ export default function RecordingPage() {
   const [countdown, setCountdown] = useState<number | null>(null)
 
   useEffect(() => {
+    if (!userId) {
+      router.push('/voice-studio/register')
+      return
+    }
     loadDialogueLine()
-  }, [])
+  }, [userId, router])
 
   const loadDialogueLine = async () => {
     try {
-      const clerkAuth = await auth()
-      if (!clerkAuth.userId) {
-        redirect('/voice-studio/register')
-        return
-      }
-      setUser(clerkAuth)
 
       const urlParams = new URLSearchParams(window.location.search)
       const dialogueId = urlParams.get('dialogueId')
 
       if (!dialogueId) {
-        redirect('/voice-studio/dashboard')
+        router.push('/voice-studio/dashboard')
         return
       }
 
