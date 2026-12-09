@@ -1,33 +1,34 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { auth } from '@clerk/nextjs/server'
-import { redirect } from 'next/navigation'
+import { useAuth } from '@clerk/nextjs'
+import { useRouter } from 'next/navigation'
 import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
 
 export default function AdminDashboard() {
+  const { userId } = useAuth()
+  const router = useRouter()
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     checkAdmin()
-  }, [])
+  }, [userId, router])
 
   const checkAdmin = async () => {
     try {
-      const clerkAuth = await auth()
-      if (!clerkAuth.userId) {
-        redirect('/sign-in?redirect_url=/voice-studio/admin')
+      if (!userId) {
+        router.push('/sign-in?redirect_url=/voice-studio/admin')
         return
       }
 
       const { data: adminData } = await fetch('/api/admin/check-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: clerkAuth.userId }),
+        body: JSON.stringify({ userId }),
       }).then(res => res.json())
 
       setIsAdmin(adminData?.isAdmin || false)
