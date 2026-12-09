@@ -1,7 +1,5 @@
 {
   "buildCommand": "next build",
-  "outputDirectory": ".next",
   "devCommand": "next dev",
-  "installCommand": "npm install",
-  "framework": "nextjs"
+  "installCommand": "npm install"
 }
