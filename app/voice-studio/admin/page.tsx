@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield } from 'lucide-react'
+import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut } from 'lucide-react'
 import Link from 'next/link'
+import { useAuth, SignOutButton } from '@clerk/nextjs'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,12 +88,20 @@ export default function AdminDashboard() {
             <h1 className="text-3xl font-bold mb-2">Voice Studio Admin</h1>
             <p className="text-slate-400">Femi Adeleke Production</p>
           </div>
-          <Link
-            href="/voice-studio"
-            className="text-sm text-slate-400 hover:text-white transition-colors"
-          >
-            Back to Voice Studio
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/voice-studio"
+              className="text-sm text-slate-400 hover:text-white transition-colors"
+            >
+              Back to Voice Studio
+            </Link>
+            <SignOutButton>
+              <button className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm font-medium transition-colors">
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </button>
+            </SignOutButton>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
