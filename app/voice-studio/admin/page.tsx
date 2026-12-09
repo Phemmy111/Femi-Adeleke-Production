@@ -25,14 +25,14 @@ export default function AdminDashboard() {
         return
       }
 
-      // Get user email from Clerk
-      const response = await fetch('https://api.clerk.com/v1/users/' + userId, {
-        headers: {
-          'Authorization': `Bearer ${process.env.CLERK_SECRET_KEY}`,
-        },
-      })
-      const userData = await response.json()
-      const email = userData.email_addresses?.[0]?.email_address
+      // Get user email from Clerk using the client
+      const { user } = await fetch('/api/admin/get-user-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+      }).then(res => res.json())
+
+      const email = user?.emailAddresses?.[0]?.emailAddress
 
       const { data: adminData } = await fetch('/api/admin/check-auth', {
         method: 'POST',
@@ -43,6 +43,7 @@ export default function AdminDashboard() {
       setIsAdmin(adminData?.isAdmin || false)
     } catch (error) {
       console.error('Failed to check admin status:', error)
+      setIsAdmin(false)
     } finally {
       setLoading(false)
     }
