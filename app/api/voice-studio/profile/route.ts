@@ -5,18 +5,22 @@ import { auth } from '@clerk/nextjs/server'
 export async function GET(req: NextRequest) {
   try {
     const { userId } = auth()
+    console.log('Profile check - userId:', userId)
+
     if (!userId) {
       return NextResponse.json({ hasProfile: false })
     }
 
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from('voice_profiles')
       .select('*')
       .eq('clerk_user_id', userId)
       .single()
 
+    console.log('Profile check result:', { hasProfile: !!data, data, error })
     return NextResponse.json({ hasProfile: !!data, profile: data })
   } catch (error) {
+    console.error('Profile check error:', error)
     return NextResponse.json({ hasProfile: false })
   }
 }
@@ -24,6 +28,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
+    console.log('Creating profile with data:', body)
+
     const { data, error } = await supabaseAdmin
       .from('voice_profiles')
       .insert({
@@ -33,7 +39,12 @@ export async function POST(req: NextRequest) {
       .select()
       .single()
 
-    if (error) throw error
+    if (error) {
+      console.error('Profile creation error:', error)
+      throw error
+    }
+
+    console.log('Profile created successfully:', data)
     return NextResponse.json(data)
   } catch (error) {
     console.error('Failed to create profile:', error)

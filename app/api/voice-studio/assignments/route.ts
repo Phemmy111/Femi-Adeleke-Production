@@ -23,13 +23,20 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
+    console.log('Creating assignment with data:', body)
+
     const { data, error } = await supabaseAdmin
       .from('voice_character_assignments')
       .insert(body)
       .select()
       .single()
 
-    if (error) throw error
+    if (error) {
+      console.error('Assignment creation error:', error)
+      throw error
+    }
+
+    console.log('Assignment created successfully:', data)
     return NextResponse.json(data)
   } catch (error) {
     console.error('Failed to create assignment:', error)
