@@ -3,6 +3,9 @@ import { supabaseAdmin } from '@/lib/supabase'
 
 export async function GET() {
   try {
+    console.log('Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL ? 'SET' : 'MISSING')
+    console.log('Service Key:', process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SET' : 'MISSING')
+
     const { data, error } = await supabaseAdmin
       .from('admins')
       .select('*')
