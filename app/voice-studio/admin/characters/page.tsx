@@ -33,11 +33,19 @@ export default function CharactersPage() {
     try {
       const prodRes = await fetch('/api/voice-studio/productions')
       const prodData = await prodRes.json()
-      if (prodRes.ok) setProductions(Array.isArray(prodData) ? prodData : [])
+      if (prodRes.ok) {
+        setProductions(Array.isArray(prodData) ? prodData : [])
+      } else {
+        console.error('Failed to load productions:', prodData)
+      }
 
       const charRes = await fetch('/api/voice-studio/characters')
       const charData = await charRes.json()
-      if (charRes.ok) setCharacters(Array.isArray(charData) ? charData : [])
+      if (charRes.ok) {
+        setCharacters(Array.isArray(charData) ? charData : [])
+      } else {
+        console.error('Failed to load characters:', charData)
+      }
     } catch (error) {
       console.error('Failed to load data:', error)
     } finally {
@@ -155,8 +163,35 @@ export default function CharactersPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {characters.map((character) => (
+        {productions.length === 0 ? (
+          <div className="bg-white/5 border border-white/10 rounded-xl p-12 text-center">
+            <User className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+            <h3 className="text-xl font-semibold mb-2">No productions yet</h3>
+            <p className="text-slate-400 mb-4">Create a production first before adding characters</p>
+            <Link
+              href="/voice-studio/admin/productions"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Create Production
+            </Link>
+          </div>
+        ) : characters.length === 0 ? (
+          <div className="bg-white/5 border border-white/10 rounded-xl p-12 text-center">
+            <User className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+            <h3 className="text-xl font-semibold mb-2">No characters yet</h3>
+            <p className="text-slate-400 mb-4">Create characters to define the voices for your productions</p>
+            <button
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Create First Character
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {characters.map((character) => (
             <div key={character.id} className="bg-white/5 border border-white/10 rounded-xl p-6">
               <div className="flex items-start justify-between mb-4">
                 <div className="w-16 h-16 bg-blue-500/20 rounded-lg flex items-center justify-center text-blue-400">
@@ -199,7 +234,8 @@ export default function CharactersPage() {
               </div>
             </div>
           ))}
-        </div>
+          </div>
+        )}
 
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
@@ -219,6 +255,11 @@ export default function CharactersPage() {
                       <option key={prod.id} value={prod.id}>{prod.title}</option>
                     ))}
                   </select>
+                  {productions.length === 0 && (
+                    <p className="text-xs text-slate-500 mt-1">
+                      No productions yet. <Link href="/voice-studio/admin/productions" className="text-emerald-400 hover:underline">Create a production first</Link>
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Character Name *</label>
