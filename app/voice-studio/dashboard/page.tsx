@@ -34,9 +34,8 @@ export default function VolunteerDashboard() {
         if (data.profile.status === 'approved') {
           loadAssignments()
         }
-      } else {
-        router.push('/voice-studio/register')
       }
+      // Don't redirect - let the UI handle no profile case
     } catch (error) {
       console.error('Failed to load profile:', error)
     } finally {
@@ -74,6 +73,35 @@ export default function VolunteerDashboard() {
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-400">Loading dashboard...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white">
+        <div className="max-w-4xl mx-auto px-4 py-8">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold mb-2">Voice Studio Dashboard</h1>
+            <p className="text-slate-400">Welcome, {user?.fullName}</p>
+          </div>
+
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+            <div className="w-16 h-16 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-4">
+              <User className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">No Profile Found</h2>
+            <p className="text-slate-400 mb-4">
+              You need to complete your volunteer registration to access the dashboard.
+            </p>
+            <Link
+              href="/voice-studio/register"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+            >
+              Complete Registration
+            </Link>
+          </div>
         </div>
       </div>
     )
