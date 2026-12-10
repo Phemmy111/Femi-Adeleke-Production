@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, ArrowRight, CheckCircle, UserPlus, Clock, AlertCircle, LayoutDashboard } from 'lucide-react'
+import { Mic, ArrowRight, CheckCircle, UserPlus, Clock, AlertCircle, LayoutDashboard, Search, X } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -19,6 +19,12 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false)
   const [profile, setProfile] = useState<any>(null)
   const [checkingProfile, setCheckingProfile] = useState(true)
+  const [showStatusLookup, setShowStatusLookup] = useState(false)
+  const [lookupEmail, setLookupEmail] = useState('')
+  const [lookupPhone, setLookupPhone] = useState('')
+  const [lookupLoading, setLookupLoading] = useState(false)
+  const [lookupError, setLookupError] = useState('')
+  const [lookupResult, setLookupResult] = useState<any>(null)
 
   useEffect(() => {
     if (userId && user) {
@@ -74,6 +80,35 @@ export default function RegisterPage() {
       console.error('Profile creation error:', err)
       setError('An unexpected error occurred. Please try again.')
       setIsLoading(false)
+    }
+  }
+
+  const handleStatusLookup = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLookupError('')
+    setLookupResult(null)
+    setLookupLoading(true)
+
+    try {
+      const res = await fetch('/api/voice-studio/profile/lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: lookupEmail,
+          whatsapp_number: lookupPhone,
+        }),
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        setLookupError(data.error || 'Failed to find registration')
+      } else {
+        setLookupResult(data)
+      }
+    } catch (err) {
+      setLookupError('An error occurred. Please try again.')
+    } finally {
+      setLookupLoading(false)
     }
   }
 
@@ -270,13 +305,133 @@ export default function RegisterPage() {
 
         <div className="text-center mt-4 pt-4 border-t border-white/10">
           <button
-            onClick={() => checkProfile()}
+            onClick={() => setShowStatusLookup(true)}
             className="text-sm text-slate-400 hover:text-white transition-colors"
           >
             Already registered? Check your status
           </button>
         </div>
       </div>
+
+      {/* Status Lookup Modal */}
+      {showStatusLookup && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center px-4 z-50">
+          <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold">Check Your Status</h3>
+              <button
+                onClick={() => {
+                  setShowStatusLookup(false)
+                  setLookupResult(null)
+                  setLookupError('')
+                  setLookupEmail('')
+                  setLookupPhone('')
+                }}
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleStatusLookup} className="space-y-4">
+              <div>
+                <label htmlFor="lookupEmail" className="block text-sm font-medium mb-2">
+                  Email Address
+                </label>
+                <input
+                  id="lookupEmail"
+                  type="email"
+                  value={lookupEmail}
+                  onChange={(e) => setLookupEmail(e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="you@example.com"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="lookupPhone" className="block text-sm font-medium mb-2">
+                  WhatsApp Number
+                </label>
+                <input
+                  id="lookupPhone"
+                  type="tel"
+                  value={lookupPhone}
+                  onChange={(e) => setLookupPhone(e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="+234 XXX XXX XXXX"
+                />
+                <p className="text-xs text-slate-500 mt-1">
+                  Enter either email or phone number
+                </p>
+              </div>
+
+              {lookupError && (
+                <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3 rounded-lg text-sm">
+                  {lookupError}
+                </div>
+              )}
+
+              {lookupResult && (
+                <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                  <p className="font-semibold mb-2">{lookupResult.full_name}</p>
+                  <p className="text-sm text-slate-400 mb-3">{lookupResult.email}</p>
+
+                  {lookupResult.status === 'pending' && (
+                    <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Clock className="w-4 h-4 text-yellow-400" />
+                        <span className="text-yellow-400 font-semibold text-sm">Pending</span>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Your application is being reviewed
+                      </p>
+                    </div>
+                  )}
+
+                  {lookupResult.status === 'approved' && (
+                    <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <CheckCircle className="w-4 h-4 text-emerald-400" />
+                        <span className="text-emerald-400 font-semibold text-sm">Approved</span>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Your account is active. Please sign in to access your dashboard.
+                      </p>
+                    </div>
+                  )}
+
+                  {lookupResult.status === 'rejected' && (
+                    <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <AlertCircle className="w-4 h-4 text-red-400" />
+                        <span className="text-red-400 font-semibold text-sm">Not Approved</span>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Contact the production team for more information
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={lookupLoading || (!lookupEmail && !lookupPhone)}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 disabled:cursor-not-allowed rounded-lg font-medium transition-colors"
+              >
+                {lookupLoading ? (
+                  'Searching...'
+                ) : (
+                  <>
+                    <Search className="w-4 h-4" />
+                    Check Status
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
