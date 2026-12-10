@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, ArrowRight, CheckCircle, UserPlus } from 'lucide-react'
+import { Mic, ArrowRight, CheckCircle, UserPlus, Clock, AlertCircle, LayoutDashboard } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -17,24 +17,28 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
-  const [hasProfile, setHasProfile] = useState(false)
+  const [profile, setProfile] = useState<any>(null)
+  const [checkingProfile, setCheckingProfile] = useState(true)
 
   useEffect(() => {
     if (userId && user) {
       checkProfile()
+    } else {
+      setCheckingProfile(false)
     }
   }, [userId, user])
 
   const checkProfile = async () => {
     try {
-      const res = await fetch('/api/voice-studio/profile/check')
+      const res = await fetch('/api/voice-studio/profile')
       const data = await res.json()
-      if (res.ok && data.hasProfile) {
-        setHasProfile(true)
-        router.push('/voice-studio/dashboard')
+      if (res.ok && data.profile) {
+        setProfile(data.profile)
       }
     } catch (error) {
       console.error('Failed to check profile:', error)
+    } finally {
+      setCheckingProfile(false)
     }
   }
 
@@ -73,15 +77,12 @@ export default function RegisterPage() {
     }
   }
 
-  if (hasProfile) {
+  if (checkingProfile) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
-          <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center text-emerald-400 mx-auto mb-6">
-            <CheckCircle className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-bold mb-2">Profile Already Exists</h2>
-          <p className="text-slate-400 mb-4">Redirecting to dashboard...</p>
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-slate-400">Checking your profile...</p>
         </div>
       </div>
     )
@@ -122,6 +123,79 @@ export default function RegisterPage() {
     )
   }
 
+  // User has a profile - show status
+  if (profile) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center px-4">
+        <div className="max-w-md w-full space-y-6">
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+            <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center text-emerald-400 mx-auto mb-6">
+              <CheckCircle className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-bold mb-2">You're Already Registered</h2>
+            <p className="text-slate-400 mb-4">
+              Welcome back, {profile.full_name}!
+            </p>
+
+            {profile.status === 'pending' && (
+              <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-4 mb-4">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <Clock className="w-5 h-5 text-yellow-400" />
+                  <span className="text-yellow-400 font-semibold">Application Pending</span>
+                </div>
+                <p className="text-sm text-slate-400">
+                  Your application is being reviewed by the production team. You'll be notified once approved.
+                </p>
+              </div>
+            )}
+
+            {profile.status === 'approved' && (
+              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 mb-4">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <CheckCircle className="w-5 h-5 text-emerald-400" />
+                  <span className="text-emerald-400 font-semibold">Application Approved</span>
+                </div>
+                <p className="text-sm text-slate-400">
+                  Your account is active and ready to use.
+                </p>
+              </div>
+            )}
+
+            {profile.status === 'rejected' && (
+              <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-4">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <AlertCircle className="w-5 h-5 text-red-400" />
+                  <span className="text-red-400 font-semibold">Application Not Approved</span>
+                </div>
+                <p className="text-sm text-slate-400">
+                  If you believe this is an error, please contact the production team.
+                </p>
+              </div>
+            )}
+
+            <Link
+              href="/voice-studio/dashboard"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Go to Dashboard
+            </Link>
+          </div>
+
+          <div className="text-center">
+            <Link
+              href="/voice-studio"
+              className="text-sm text-slate-400 hover:text-white transition-colors"
+            >
+              Return to Voice Studio Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // New user - show registration form
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center px-4">
       <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8">
@@ -191,7 +265,16 @@ export default function RegisterPage() {
 
         <div className="text-center text-xs text-slate-500 mt-4">
           By registering, you agree to volunteer for Femi Adeleke Production projects.
-          An administrator will assign you to characters before recording tasks become available.
+          An administrator will review your application before you can start recording.
+        </div>
+
+        <div className="text-center mt-4 pt-4 border-t border-white/10">
+          <Link
+            href="/voice-studio/dashboard"
+            className="text-sm text-slate-400 hover:text-white transition-colors"
+          >
+            Already registered? Check your status
+          </Link>
         </div>
       </div>
     </div>
