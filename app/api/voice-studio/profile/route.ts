@@ -4,7 +4,7 @@ import { auth } from '@clerk/nextjs/server'
 
 export async function GET(req: NextRequest) {
   try {
-    const { userId } = await auth()
+    const { userId } = auth()
     if (!userId) {
       return NextResponse.json({ hasProfile: false })
     }
