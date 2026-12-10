@@ -269,12 +269,12 @@ export default function RegisterPage() {
         </div>
 
         <div className="text-center mt-4 pt-4 border-t border-white/10">
-          <Link
-            href="/voice-studio/dashboard"
+          <button
+            onClick={() => checkProfile()}
             className="text-sm text-slate-400 hover:text-white transition-colors"
           >
             Already registered? Check your status
-          </Link>
+          </button>
         </div>
       </div>
     </div>
