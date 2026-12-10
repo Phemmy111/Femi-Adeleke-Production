@@ -121,6 +121,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Admin Management temporarily disabled due to Supabase permissions
           <Link
             href="/voice-studio/admin/admins"
             className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
@@ -133,6 +134,7 @@ export default function AdminDashboard() {
               Add and remove admin users
             </p>
           </Link>
+          */}
 
           <Link
             href="/voice-studio/admin/productions"
