@@ -3,13 +3,14 @@ import { supabaseAdmin } from '@/lib/supabase'
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params
     const { data, error } = await supabaseAdmin
       .from('voice_video_clips')
       .select('*')
-      .eq('scene_id', params.id)
+      .eq('scene_id', resolvedParams.id)
       .order('clip_number', { ascending: true })
 
     if (error) throw error
@@ -21,13 +22,14 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params
     const body = await req.json()
     const { data, error } = await supabaseAdmin
       .from('voice_video_clips')
-      .insert({ ...body, scene_id: params.id })
+      .insert({ ...body, scene_id: resolvedParams.id })
       .select()
       .single()
 

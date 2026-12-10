@@ -3,14 +3,15 @@ import { supabaseAdmin } from '@/lib/supabase'
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    console.log('Fetching episodes for production:', params.id)
+    const resolvedParams = await params
+    console.log('Fetching episodes for production:', resolvedParams.id)
     const { data, error } = await supabaseAdmin
       .from('voice_episodes')
       .select('*')
-      .eq('production_id', params.id)
+      .eq('production_id', resolvedParams.id)
       .order('episode_number', { ascending: true })
 
     if (error) {
@@ -27,16 +28,17 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    console.log('Creating episode for production:', params.id)
+    const resolvedParams = await params
+    console.log('Creating episode for production:', resolvedParams.id)
     const body = await req.json()
     console.log('Episode data:', body)
 
     const { data, error } = await supabaseAdmin
       .from('voice_episodes')
-      .insert({ ...body, production_id: params.id })
+      .insert({ ...body, production_id: resolvedParams.id })
       .select()
       .single()
 
