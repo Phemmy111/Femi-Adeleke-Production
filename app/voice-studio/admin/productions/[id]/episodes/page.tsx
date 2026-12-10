@@ -26,13 +26,25 @@ export default function EpisodesPage() {
 
   const loadEpisodes = async () => {
     try {
-      const prodData = await fetch(`/api/voice-studio/productions/${params.id}`).then(r => r.json())
-      setProduction(prodData)
-      
-      const epData = await fetch(`/api/voice-studio/productions/${params.id}/episodes`).then(r => r.json())
-      setEpisodes(epData || [])
+      const prodRes = await fetch(`/api/voice-studio/productions/${params.id}`)
+      const prodData = await prodRes.json()
+      if (prodRes.ok) {
+        setProduction(prodData)
+      } else {
+        console.error('Failed to load production:', prodData)
+      }
+
+      const epRes = await fetch(`/api/voice-studio/productions/${params.id}/episodes`)
+      const epData = await epRes.json()
+      if (epRes.ok) {
+        setEpisodes(Array.isArray(epData) ? epData : [])
+      } else {
+        console.error('Failed to load episodes:', epData)
+        setEpisodes([])
+      }
     } catch (error) {
       console.error('Failed to load episodes:', error)
+      setEpisodes([])
     } finally {
       setLoading(false)
     }
@@ -41,7 +53,7 @@ export default function EpisodesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await fetch(`/api/voice-studio/productions/${params.id}/episodes`, {
+      const res = await fetch(`/api/voice-studio/productions/${params.id}/episodes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -49,11 +61,18 @@ export default function EpisodesPage() {
           production_id: params.id,
         }),
       })
+      if (!res.ok) {
+        const errorData = await res.json()
+        console.error('Failed to create episode:', errorData)
+        alert('Failed to create episode: ' + (errorData.error || 'Unknown error'))
+        return
+      }
       setShowModal(false)
       setFormData({ episode_number: formData.episode_number + 1, title: '', description: '' })
       loadEpisodes()
     } catch (error) {
       console.error('Failed to create episode:', error)
+      alert('Failed to create episode. Please try again.')
     }
   }
 
@@ -90,7 +109,7 @@ export default function EpisodesPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {episodes.map((episode) => (
+          {Array.isArray(episodes) && episodes.map((episode) => (
             <div key={episode.id} className="bg-white/5 border border-white/10 rounded-xl p-6">
               <div className="flex items-start justify-between mb-4">
                 <div className="w-16 h-16 bg-blue-500/20 rounded-lg flex items-center justify-center text-blue-400">
