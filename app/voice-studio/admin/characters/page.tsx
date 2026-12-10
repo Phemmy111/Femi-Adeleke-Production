@@ -31,12 +31,16 @@ export default function CharactersPage() {
 
   const loadData = async () => {
     try {
+      console.log('Loading productions...')
       const prodRes = await fetch('/api/voice-studio/productions')
       const prodData = await prodRes.json()
+      console.log('Productions response:', prodRes.status, prodData)
       if (prodRes.ok) {
         setProductions(Array.isArray(prodData) ? prodData : [])
+        console.log('Productions loaded:', Array.isArray(prodData) ? prodData.length : 0)
       } else {
         console.error('Failed to load productions:', prodData)
+        alert('Failed to load productions: ' + (prodData.error || 'Unknown error'))
       }
 
       const charRes = await fetch('/api/voice-studio/characters')
@@ -48,6 +52,7 @@ export default function CharactersPage() {
       }
     } catch (error) {
       console.error('Failed to load data:', error)
+      alert('Failed to load data. Please check console for details.')
     } finally {
       setLoading(false)
     }
