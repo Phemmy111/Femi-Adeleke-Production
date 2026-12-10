@@ -39,6 +39,8 @@ export default function VideoClipsPage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [showPreview, setShowPreview] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [formData, setFormData] = useState({
     clip_number: 1,
@@ -78,30 +80,74 @@ export default function VideoClipsPage() {
         return
       }
 
-      const res = await fetch(`/api/voice-studio/scenes/${params.id}/clips`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          scene_id: params.id,
-          video_url: formData.video_url,
-        }),
-      })
+      if (editingId) {
+        const res = await fetch(`/api/voice-studio/clips/${editingId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to update clip: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      } else {
+        const res = await fetch(`/api/voice-studio/scenes/${params.id}/clips`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...formData,
+            scene_id: params.id,
+            video_url: formData.video_url,
+          }),
+        })
 
-      if (!res.ok) {
-        const errorData = await res.json()
-        alert('Failed to create clip: ' + (errorData.error || 'Unknown error'))
-        return
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to create clip: ' + (errorData.error || 'Unknown error'))
+          return
+        }
       }
 
       setShowModal(false)
+      setEditingId(null)
       setFormData({ clip_number: formData.clip_number + 1, title: '', description: '', video_url: '', duration_seconds: 0 })
       loadClips()
     } catch (error) {
-      console.error('Failed to create clip:', error)
-      alert('Failed to create clip. Please try again.')
+      console.error('Failed to save clip:', error)
+      alert('Failed to save clip. Please try again.')
     } finally {
       setUploading(false)
+    }
+  }
+
+  const handleEdit = (clip: any) => {
+    setEditingId(clip.id)
+    setFormData({
+      clip_number: clip.clip_number,
+      title: clip.title,
+      description: clip.description || '',
+      video_url: clip.video_url,
+      duration_seconds: clip.duration_seconds,
+    })
+    setShowModal(true)
+  }
+
+  const handleDelete = async (clipId: string) => {
+    try {
+      const res = await fetch(`/api/voice-studio/clips/${clipId}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) {
+        const errorData = await res.json()
+        alert('Failed to delete clip: ' + (errorData.error || 'Unknown error'))
+        return
+      }
+      setDeleteConfirm(null)
+      loadClips()
+    } catch (error) {
+      console.error('Failed to delete clip:', error)
+      alert('Failed to delete clip. Please try again.')
     }
   }
 
@@ -174,10 +220,16 @@ export default function VideoClipsPage() {
                   >
                     Preview
                   </button>
-                  <button className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors">
+                  <button
+                    onClick={() => handleEdit(clip)}
+                    className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
+                  >
                     <Edit className="w-4 h-4" />
                   </button>
-                  <button className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors">
+                  <button
+                    onClick={() => setDeleteConfirm(clip.id)}
+                    className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"
+                  >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -189,7 +241,7 @@ export default function VideoClipsPage() {
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
-              <h2 className="text-xl font-bold mb-4">Add Video Clip</h2>
+              <h2 className="text-xl font-bold mb-4">{editingId ? 'Edit Video Clip' : 'Add Video Clip'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Clip Number *</label>
@@ -248,7 +300,10 @@ export default function VideoClipsPage() {
                 <div className="flex gap-3 justify-end">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={() => {
+                      setShowModal(false)
+                      setEditingId(null)
+                    }}
                     disabled={uploading}
                     className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
                   >
@@ -259,10 +314,35 @@ export default function VideoClipsPage() {
                     disabled={uploading}
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
                   >
-                    {uploading ? 'Uploading...' : 'Upload Clip'}
+                    {uploading ? 'Saving...' : (editingId ? 'Update Clip' : 'Add Clip')}
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {deleteConfirm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
+              <h2 className="text-xl font-bold mb-4">Delete Video Clip</h2>
+              <p className="text-slate-400 mb-6">
+                Are you sure you want to delete this video clip? This will also delete all dialogue lines associated with it.
+              </p>
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleDelete(deleteConfirm)}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         )}
