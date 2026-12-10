@@ -5,35 +5,26 @@ import { useAuth, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut } from 'lucide-react'
 import Link from 'next/link'
+import { useUser } from '@clerk/nextjs'
 
 export const dynamic = 'force-dynamic'
 
 export default function AdminDashboard() {
   const { userId } = useAuth()
+  const { user } = useUser()
   const router = useRouter()
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     checkAdmin()
-  }, [userId, router])
+  }, [userId, user, router])
 
   const checkAdmin = async () => {
     try {
       if (!userId) {
         router.push('/sign-in?redirect_url=/voice-studio/admin')
         return
-      }
-
-      // Get user email from Clerk using the client
-      const { user, error: emailError } = await fetch('/api/admin/get-user-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
-      }).then(res => res.json())
-
-      if (emailError) {
-        console.error('Email fetch error:', emailError)
       }
 
       const email = user?.emailAddresses?.[0]?.emailAddress
