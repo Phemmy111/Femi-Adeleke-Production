@@ -12,6 +12,8 @@ export default function DialoguePage() {
   const [clips, setClips] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     character_id: '',
     video_clip_id: '',
@@ -29,14 +31,17 @@ export default function DialoguePage() {
 
   const loadData = async () => {
     try {
-      const charData = await fetch('/api/voice-studio/characters').then(r => r.json())
-      setCharacters(charData || [])
-      
-      const clipData = await fetch('/api/voice-studio/clips').then(r => r.json())
-      setClips(clipData || [])
-      
-      const dialogueData = await fetch('/api/voice-studio/dialogue').then(r => r.json())
-      setDialogueLines(dialogueData || [])
+      const charRes = await fetch('/api/voice-studio/characters')
+      const charData = await charRes.json()
+      if (charRes.ok) setCharacters(Array.isArray(charData) ? charData : [])
+
+      const clipRes = await fetch('/api/voice-studio/clips')
+      const clipData = await clipRes.json()
+      if (clipRes.ok) setClips(Array.isArray(clipData) ? clipData : [])
+
+      const dialogueRes = await fetch('/api/voice-studio/dialogue')
+      const dialogueData = await dialogueRes.json()
+      if (dialogueRes.ok) setDialogueLines(Array.isArray(dialogueData) ? dialogueData : [])
     } catch (error) {
       console.error('Failed to load data:', error)
     } finally {
@@ -49,18 +54,40 @@ export default function DialoguePage() {
     try {
       const clip = clips.find((c: any) => c.id === formData.video_clip_id)
       const character = characters.find((c: any) => c.id === formData.character_id)
-      
-      await fetch('/api/voice-studio/dialogue', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          production_id: character?.production_id,
-          episode_id: clip?.episode_id,
-          scene_id: clip?.scene_id,
-        }),
-      })
+
+      const dialogueData = {
+        ...formData,
+        production_id: character?.production_id,
+        episode_id: clip?.scene?.episode_id,
+        scene_id: clip?.scene_id,
+      }
+
+      if (editingId) {
+        const res = await fetch(`/api/voice-studio/dialogue/${editingId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(dialogueData),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to update dialogue: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      } else {
+        const res = await fetch('/api/voice-studio/dialogue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(dialogueData),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to create dialogue: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      }
+
       setShowModal(false)
+      setEditingId(null)
       setFormData({
         character_id: '',
         video_clip_id: '',
@@ -73,7 +100,41 @@ export default function DialoguePage() {
       })
       loadData()
     } catch (error) {
-      console.error('Failed to create dialogue:', error)
+      console.error('Failed to save dialogue:', error)
+      alert('Failed to save dialogue. Please try again.')
+    }
+  }
+
+  const handleEdit = (line: any) => {
+    setEditingId(line.id)
+    setFormData({
+      character_id: line.character_id,
+      video_clip_id: line.video_clip_id,
+      yoruba_dialogue: line.yoruba_dialogue,
+      english_interpretation: line.english_interpretation || '',
+      acting_instructions: line.acting_instructions || '',
+      emotion: line.emotion || '',
+      start_timestamp: line.start_timestamp,
+      end_timestamp: line.end_timestamp,
+    })
+    setShowModal(true)
+  }
+
+  const handleDelete = async (lineId: string) => {
+    try {
+      const res = await fetch(`/api/voice-studio/dialogue/${lineId}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) {
+        const errorData = await res.json()
+        alert('Failed to delete dialogue: ' + (errorData.error || 'Unknown error'))
+        return
+      }
+      setDeleteConfirm(null)
+      loadData()
+    } catch (error) {
+      console.error('Failed to delete dialogue:', error)
+      alert('Failed to delete dialogue. Please try again.')
     }
   }
 
@@ -136,10 +197,16 @@ export default function DialoguePage() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors">
+                  <button
+                    onClick={() => handleEdit(line)}
+                    className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
+                  >
                     <Edit className="w-4 h-4" />
                   </button>
-                  <button className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors">
+                  <button
+                    onClick={() => setDeleteConfirm(line.id)}
+                    className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"
+                  >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -151,7 +218,7 @@ export default function DialoguePage() {
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
             <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-2xl w-full my-8">
-              <h2 className="text-xl font-bold mb-4">Add Dialogue Line</h2>
+              <h2 className="text-xl font-bold mb-4">{editingId ? 'Edit Dialogue Line' : 'Add Dialogue Line'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -211,32 +278,21 @@ export default function DialoguePage() {
                     rows={2}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Emotion</label>
-                    <input
-                      type="text"
-                      value={formData.emotion}
-                      onChange={(e) => setFormData({ ...formData, emotion: e.target.value })}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Emotion</label>
-                    <select
-                      value={formData.emotion}
-                      onChange={(e) => setFormData({ ...formData, emotion: e.target.value })}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    >
-                      <option value="">Select emotion</option>
-                      <option value="happy">Happy</option>
-                      <option value="sad">Sad</option>
-                      <option value="angry">Angry</option>
-                      <option value="determined">Determined</option>
-                      <option value="confident">Confident</option>
-                      <option value="fearful">Fearful</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Emotion</label>
+                  <select
+                    value={formData.emotion}
+                    onChange={(e) => setFormData({ ...formData, emotion: e.target.value })}
+                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="">Select emotion</option>
+                    <option value="happy">Happy</option>
+                    <option value="sad">Sad</option>
+                    <option value="angry">Angry</option>
+                    <option value="determined">Determined</option>
+                    <option value="confident">Confident</option>
+                    <option value="fearful">Fearful</option>
+                  </select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -267,7 +323,10 @@ export default function DialoguePage() {
                 <div className="flex gap-3 justify-end">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={() => {
+                      setShowModal(false)
+                      setEditingId(null)
+                    }}
                     className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
                   >
                     Cancel
@@ -276,10 +335,35 @@ export default function DialoguePage() {
                     type="submit"
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
                   >
-                    Add Dialogue
+                    {editingId ? 'Update Dialogue' : 'Add Dialogue'}
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {deleteConfirm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
+              <h2 className="text-xl font-bold mb-4">Delete Dialogue Line</h2>
+              <p className="text-slate-400 mb-6">
+                Are you sure you want to delete this dialogue line?
+              </p>
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleDelete(deleteConfirm)}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         )}
