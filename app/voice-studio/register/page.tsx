@@ -323,13 +323,21 @@ export default function RegisterPage() {
           An administrator will review your application before you can start recording.
         </div>
 
-        <div className="text-center mt-4 pt-4 border-t border-white/10">
+        <div className="text-center mt-4 pt-4 border-t border-white/10 space-y-2">
           <button
             onClick={() => setShowStatusLookup(true)}
             className="text-sm text-slate-400 hover:text-white transition-colors"
           >
             Already registered? Check your status
           </button>
+          <div>
+            <Link
+              href="/voice-studio/sign-in"
+              className="text-sm text-slate-400 hover:text-white transition-colors"
+            >
+              Sign in to your account
+            </Link>
+          </div>
         </div>
       </div>
 
