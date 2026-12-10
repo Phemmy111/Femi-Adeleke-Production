@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
 
 export const dynamic = 'force-dynamic'
+// Redeploy to pick up environment variables
 
 export default function AdminDashboard() {
   const { userId } = useAuth()
