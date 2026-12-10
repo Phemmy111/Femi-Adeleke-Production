@@ -20,7 +20,7 @@ export async function GET(
   }
 }
 
-export async function POST(
+export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -28,14 +28,33 @@ export async function POST(
     const resolvedParams = await params
     const body = await req.json()
     const { data, error } = await supabaseAdmin
-      .from('voice_video_clips')
-      .insert(body)
+      .from('voice_scenes')
+      .update(body)
+      .eq('id', resolvedParams.id)
       .select()
       .single()
 
     if (error) throw error
     return NextResponse.json(data)
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to create clip' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to update scene' }, { status: 500 })
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const resolvedParams = await params
+    const { error } = await supabaseAdmin
+      .from('voice_scenes')
+      .delete()
+      .eq('id', resolvedParams.id)
+
+    if (error) throw error
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to delete scene' }, { status: 500 })
   }
 }

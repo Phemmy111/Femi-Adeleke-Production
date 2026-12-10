@@ -14,6 +14,8 @@ export default function EpisodesPage() {
   const [production, setProduction] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     episode_number: 1,
     title: '',
@@ -53,26 +55,67 @@ export default function EpisodesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const res = await fetch(`/api/voice-studio/productions/${params.id}/episodes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          production_id: params.id,
-        }),
-      })
-      if (!res.ok) {
-        const errorData = await res.json()
-        console.error('Failed to create episode:', errorData)
-        alert('Failed to create episode: ' + (errorData.error || 'Unknown error'))
-        return
+      if (editingId) {
+        const res = await fetch(`/api/voice-studio/episodes/${editingId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to update episode: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      } else {
+        const res = await fetch(`/api/voice-studio/productions/${params.id}/episodes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...formData,
+            production_id: params.id,
+          }),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to create episode: ' + (errorData.error || 'Unknown error'))
+          return
+        }
       }
       setShowModal(false)
+      setEditingId(null)
       setFormData({ episode_number: formData.episode_number + 1, title: '', description: '' })
       loadEpisodes()
     } catch (error) {
-      console.error('Failed to create episode:', error)
-      alert('Failed to create episode. Please try again.')
+      console.error('Failed to save episode:', error)
+      alert('Failed to save episode. Please try again.')
+    }
+  }
+
+  const handleEdit = (episode: any) => {
+    setEditingId(episode.id)
+    setFormData({
+      episode_number: episode.episode_number,
+      title: episode.title,
+      description: episode.description || '',
+    })
+    setShowModal(true)
+  }
+
+  const handleDelete = async (episodeId: string) => {
+    try {
+      const res = await fetch(`/api/voice-studio/episodes/${episodeId}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) {
+        const errorData = await res.json()
+        alert('Failed to delete episode: ' + (errorData.error || 'Unknown error'))
+        return
+      }
+      setDeleteConfirm(null)
+      loadEpisodes()
+    } catch (error) {
+      console.error('Failed to delete episode:', error)
+      alert('Failed to delete episode. Please try again.')
     }
   }
 
@@ -128,10 +171,16 @@ export default function EpisodesPage() {
                 >
                   Scenes
                 </Link>
-                <button className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors">
+                <button
+                  onClick={() => handleEdit(episode)}
+                  className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
+                >
                   <Edit className="w-4 h-4" />
                 </button>
-                <button className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors">
+                <button
+                  onClick={() => setDeleteConfirm(episode.id)}
+                  className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"
+                >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -142,7 +191,7 @@ export default function EpisodesPage() {
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
-              <h2 className="text-xl font-bold mb-4">New Episode</h2>
+              <h2 className="text-xl font-bold mb-4">{editingId ? 'Edit Episode' : 'New Episode'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Episode Number *</label>
@@ -177,7 +226,10 @@ export default function EpisodesPage() {
                 <div className="flex gap-3 justify-end">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={() => {
+                      setShowModal(false)
+                      setEditingId(null)
+                    }}
                     className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
                   >
                     Cancel
@@ -186,10 +238,35 @@ export default function EpisodesPage() {
                     type="submit"
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
                   >
-                    Create Episode
+                    {editingId ? 'Update Episode' : 'Create Episode'}
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {deleteConfirm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
+              <h2 className="text-xl font-bold mb-4">Delete Episode</h2>
+              <p className="text-slate-400 mb-6">
+                Are you sure you want to delete this episode? This will also delete all scenes and dialogue lines within it.
+              </p>
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleDelete(deleteConfirm)}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         )}
