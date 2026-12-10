@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { Plus, Edit, Trash2, PlayCircle, X } from 'lucide-react'
 import Link from 'next/link'
-import { getProductions, createProduction } from '@/lib/voice-studio'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +25,8 @@ export default function ProductionsPage() {
 
   const loadProductions = async () => {
     try {
-      const data = await getProductions(true)
+      const response = await fetch('/api/voice-studio/productions')
+      const data = await response.json()
       setProductions(data || [])
     } catch (error) {
       console.error('Failed to load productions:', error)
@@ -52,12 +52,17 @@ export default function ProductionsPage() {
         if (!response.ok) throw new Error('Failed to update production')
       } else {
         // Create new production
-        await createProduction({
-          title: formData.title,
-          description: formData.description,
-          artwork_url: formData.artwork_url,
-          is_published: false,
+        const response = await fetch('/api/voice-studio/productions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: formData.title,
+            description: formData.description,
+            artwork_url: formData.artwork_url,
+            is_published: false,
+          }),
         })
+        if (!response.ok) throw new Error('Failed to create production')
       }
       setShowModal(false)
       setEditingId(null)
