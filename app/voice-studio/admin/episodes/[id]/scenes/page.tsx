@@ -13,6 +13,8 @@ export default function ScenesPage() {
   const [episode, setEpisode] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     scene_number: 1,
     title: '',
@@ -25,13 +27,16 @@ export default function ScenesPage() {
 
   const loadScenes = async () => {
     try {
-      const epData = await fetch(`/api/voice-studio/episodes/${params.id}`).then(r => r.json())
-      setEpisode(epData)
-      
-      const scData = await fetch(`/api/voice-studio/episodes/${params.id}/scenes`).then(r => r.json())
-      setScenes(scData || [])
+      const epRes = await fetch(`/api/voice-studio/episodes/${params.id}`)
+      const epData = await epRes.json()
+      if (epRes.ok) setEpisode(epData)
+
+      const scRes = await fetch(`/api/voice-studio/episodes/${params.id}/scenes`)
+      const scData = await scRes.json()
+      if (scRes.ok) setScenes(Array.isArray(scData) ? scData : [])
     } catch (error) {
       console.error('Failed to load scenes:', error)
+      setScenes([])
     } finally {
       setLoading(false)
     }
@@ -40,19 +45,67 @@ export default function ScenesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await fetch(`/api/voice-studio/episodes/${params.id}/scenes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          episode_id: params.id,
-        }),
-      })
+      if (editingId) {
+        const res = await fetch(`/api/voice-studio/scenes/${editingId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to update scene: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      } else {
+        const res = await fetch(`/api/voice-studio/episodes/${params.id}/scenes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...formData,
+            episode_id: params.id,
+          }),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to create scene: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      }
       setShowModal(false)
+      setEditingId(null)
       setFormData({ scene_number: formData.scene_number + 1, title: '', description: '' })
       loadScenes()
     } catch (error) {
-      console.error('Failed to create scene:', error)
+      console.error('Failed to save scene:', error)
+      alert('Failed to save scene. Please try again.')
+    }
+  }
+
+  const handleEdit = (scene: any) => {
+    setEditingId(scene.id)
+    setFormData({
+      scene_number: scene.scene_number,
+      title: scene.title,
+      description: scene.description || '',
+    })
+    setShowModal(true)
+  }
+
+  const handleDelete = async (sceneId: string) => {
+    try {
+      const res = await fetch(`/api/voice-studio/scenes/${sceneId}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) {
+        const errorData = await res.json()
+        alert('Failed to delete scene: ' + (errorData.error || 'Unknown error'))
+        return
+      }
+      setDeleteConfirm(null)
+      loadScenes()
+    } catch (error) {
+      console.error('Failed to delete scene:', error)
+      alert('Failed to delete scene. Please try again.')
     }
   }
 
@@ -108,10 +161,16 @@ export default function ScenesPage() {
                 >
                   Video Clips
                 </Link>
-                <button className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors">
+                <button
+                  onClick={() => handleEdit(scene)}
+                  className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
+                >
                   <Edit className="w-4 h-4" />
                 </button>
-                <button className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors">
+                <button
+                  onClick={() => setDeleteConfirm(scene.id)}
+                  className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"
+                >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -122,7 +181,7 @@ export default function ScenesPage() {
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
-              <h2 className="text-xl font-bold mb-4">New Scene</h2>
+              <h2 className="text-xl font-bold mb-4">{editingId ? 'Edit Scene' : 'New Scene'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Scene Number *</label>
@@ -157,7 +216,10 @@ export default function ScenesPage() {
                 <div className="flex gap-3 justify-end">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={() => {
+                      setShowModal(false)
+                      setEditingId(null)
+                    }}
                     className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
                   >
                     Cancel
@@ -166,10 +228,35 @@ export default function ScenesPage() {
                     type="submit"
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
                   >
-                    Create Scene
+                    {editingId ? 'Update Scene' : 'Create Scene'}
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {deleteConfirm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
+              <h2 className="text-xl font-bold mb-4">Delete Scene</h2>
+              <p className="text-slate-400 mb-6">
+                Are you sure you want to delete this scene? This will also delete all video clips and dialogue lines within it.
+              </p>
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleDelete(deleteConfirm)}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         )}
