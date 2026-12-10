@@ -68,12 +68,19 @@ export default function AdminDashboard() {
           <p className="text-slate-400 mb-6">
             You don't have administrator privileges. Please contact the production team for access.
           </p>
-          <Link
-            href="/voice-studio"
-            className="inline-block px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
-          >
-            Return to Voice Studio
-          </Link>
+          <div className="flex flex-col gap-3">
+            <Link
+              href="/voice-studio"
+              className="inline-block px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
+            >
+              Return to Voice Studio
+            </Link>
+            <SignOutButton>
+              <button className="inline-block px-6 py-3 bg-red-600 hover:bg-red-500 text-white rounded-lg font-medium transition-colors">
+                Sign Out
+              </button>
+            </SignOutButton>
+          </div>
         </div>
       </div>
     )
