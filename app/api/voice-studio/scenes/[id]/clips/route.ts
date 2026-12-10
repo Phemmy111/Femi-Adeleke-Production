@@ -18,3 +18,22 @@ export async function GET(
     return NextResponse.json({ error: 'Failed to fetch clips' }, { status: 500 })
   }
 }
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const body = await req.json()
+    const { data, error } = await supabaseAdmin
+      .from('voice_video_clips')
+      .insert({ ...body, scene_id: params.id })
+      .select()
+      .single()
+
+    if (error) throw error
+    return NextResponse.json(data)
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to create clip' }, { status: 500 })
+  }
+}
