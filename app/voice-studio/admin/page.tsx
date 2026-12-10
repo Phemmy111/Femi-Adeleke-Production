@@ -30,6 +30,14 @@ export default function AdminDashboard() {
       const email = user?.emailAddresses?.[0]?.emailAddress
       console.log('Checking admin for email:', email, 'userId:', userId)
 
+      // Temporary client-side fallback
+      if (email === 'femiadeleke2020@gmail.com') {
+        console.log('Client-side admin fallback triggered')
+        setIsAdmin(true)
+        setLoading(false)
+        return
+      }
+
       const { data: adminData, error: authError } = await fetch('/api/admin/check-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
