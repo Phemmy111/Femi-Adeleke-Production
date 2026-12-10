@@ -227,11 +227,11 @@ export default function DialoguePage() {
                       required
                       value={formData.character_id}
                       onChange={(e) => setFormData({ ...formData, character_id: e.target.value })}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     >
-                      <option value="">Select character</option>
+                      <option value="" className="text-slate-400">Select character</option>
                       {characters.map((char) => (
-                        <option key={char.id} value={char.id}>
+                        <option key={char.id} value={char.id} className="text-white">
                           {char.name} {char.voice_description ? `- ${char.voice_description}` : ''}
                         </option>
                       ))}
@@ -248,11 +248,11 @@ export default function DialoguePage() {
                       required
                       value={formData.video_clip_id}
                       onChange={(e) => setFormData({ ...formData, video_clip_id: e.target.value })}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     >
-                      <option value="">Select clip</option>
+                      <option value="" className="text-slate-400">Select clip</option>
                       {clips.map((clip) => (
-                        <option key={clip.id} value={clip.id}>
+                        <option key={clip.id} value={clip.id} className="text-white">
                           {clip.title} ({clip.duration_seconds}s)
                         </option>
                       ))}
@@ -297,15 +297,15 @@ export default function DialoguePage() {
                   <select
                     value={formData.emotion}
                     onChange={(e) => setFormData({ ...formData, emotion: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
-                    <option value="">Select emotion</option>
-                    <option value="happy">Happy</option>
-                    <option value="sad">Sad</option>
-                    <option value="angry">Angry</option>
-                    <option value="determined">Determined</option>
-                    <option value="confident">Confident</option>
-                    <option value="fearful">Fearful</option>
+                    <option value="" className="text-slate-400">Select emotion</option>
+                    <option value="happy" className="text-white">Happy</option>
+                    <option value="sad" className="text-white">Sad</option>
+                    <option value="angry" className="text-white">Angry</option>
+                    <option value="determined" className="text-white">Determined</option>
+                    <option value="confident" className="text-white">Confident</option>
+                    <option value="fearful" className="text-white">Fearful</option>
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">

@@ -255,11 +255,11 @@ export default function CharactersPage() {
                     required
                     value={formData.production_id}
                     onChange={(e) => setFormData({ ...formData, production_id: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
-                    <option value="">Select production</option>
+                    <option value="" className="text-slate-400">Select production</option>
                     {productions.map((prod) => (
-                      <option key={prod.id} value={prod.id}>{prod.title}</option>
+                      <option key={prod.id} value={prod.id} className="text-white">{prod.title}</option>
                     ))}
                   </select>
                   {productions.length === 0 && (

@@ -170,11 +170,11 @@ export default function AssignmentsPage() {
                     required
                     value={formData.character_id}
                     onChange={(e) => setFormData({ ...formData, character_id: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
-                    <option value="">Select character</option>
+                    <option value="" className="text-slate-400">Select character</option>
                     {characters.map((char) => (
-                      <option key={char.id} value={char.id}>{char.name}</option>
+                      <option key={char.id} value={char.id} className="text-white">{char.name}</option>
                     ))}
                   </select>
                 </div>
@@ -184,11 +184,11 @@ export default function AssignmentsPage() {
                     required
                     value={formData.volunteer_id}
                     onChange={(e) => setFormData({ ...formData, volunteer_id: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
-                    <option value="">Select volunteer</option>
+                    <option value="" className="text-slate-400">Select volunteer</option>
                     {volunteers.map((vol) => (
-                      <option key={vol.id} value={vol.id}>{vol.full_name} ({vol.email})</option>
+                      <option key={vol.id} value={vol.id} className="text-white">{vol.full_name} ({vol.email})</option>
                     ))}
                   </select>
                 </div>
