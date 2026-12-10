@@ -87,14 +87,16 @@ export default function VolunteerAssignPage() {
       })
 
       if (!deleteRes.ok) {
-        alert('Failed to update assignments')
+        const errorData = await deleteRes.json()
+        console.error('Failed to delete assignments:', errorData)
+        alert(`Failed to update assignments: ${errorData.error || 'Unknown error'}`)
         setSaving(false)
         return
       }
 
       // Create new assignments
       for (const characterId of assignedCharacterIds) {
-        await fetch('/api/voice-studio/assignments', {
+        const createRes = await fetch('/api/voice-studio/assignments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -102,6 +104,14 @@ export default function VolunteerAssignPage() {
             volunteer_id: params.id,
           }),
         })
+
+        if (!createRes.ok) {
+          const errorData = await createRes.json()
+          console.error('Failed to create assignment:', errorData)
+          alert(`Failed to save assignment: ${errorData.error || 'Unknown error'}`)
+          setSaving(false)
+          return
+        }
       }
 
       alert('Assignments saved successfully!')
