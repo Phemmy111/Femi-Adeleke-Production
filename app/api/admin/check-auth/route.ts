@@ -10,6 +10,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ isAdmin: false }, { status: 401 })
     }
 
+    // Temporary fallback for initial admin
+    if (email === 'femiadeleke2020@gmail.com') {
+      return NextResponse.json({ isAdmin: true })
+    }
+
     // Check if user is admin by email or clerk_user_id
     const { data: adminData } = await supabase
       .from('admins')
