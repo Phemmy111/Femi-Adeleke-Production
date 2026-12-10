@@ -15,7 +15,6 @@ export async function GET(
     if (error) throw error
     return NextResponse.json(data)
   } catch (error) {
-    console.error('Failed to fetch scenes:', error)
     return NextResponse.json({ error: 'Failed to fetch scenes' }, { status: 500 })
   }
 }
@@ -28,14 +27,13 @@ export async function POST(
     const body = await req.json()
     const { data, error } = await supabaseAdmin
       .from('voice_scenes')
-      .insert(body)
+      .insert({ ...body, episode_id: params.id })
       .select()
       .single()
 
     if (error) throw error
     return NextResponse.json(data)
   } catch (error) {
-    console.error('Failed to create scene:', error)
     return NextResponse.json({ error: 'Failed to create scene' }, { status: 500 })
   }
 }

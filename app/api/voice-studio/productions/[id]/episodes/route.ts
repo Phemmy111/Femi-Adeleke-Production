@@ -28,7 +28,7 @@ export async function POST(
     const body = await req.json()
     const { data, error } = await supabaseAdmin
       .from('voice_episodes')
-      .insert(body)
+      .insert({ ...body, production_id: params.id })
       .select()
       .single()
 
