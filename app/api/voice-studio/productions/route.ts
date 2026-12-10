@@ -4,6 +4,9 @@ import { supabaseAdmin } from '@/lib/supabase'
 export async function GET() {
   try {
     console.log('Fetching productions...')
+    console.log('Supabase URL exists:', !!process.env.NEXT_PUBLIC_SUPABASE_URL)
+    console.log('Service key exists:', !!process.env.SUPABASE_SERVICE_ROLE_KEY)
+
     const { data, error } = await supabaseAdmin
       .from('voice_productions')
       .select('*')
@@ -14,6 +17,7 @@ export async function GET() {
       throw error
     }
     console.log('Productions fetched:', data?.length || 0)
+    console.log('Production data:', JSON.stringify(data, null, 2))
     return NextResponse.json(data || [])
   } catch (error: any) {
     console.error('Failed to fetch productions:', error?.message || error)
