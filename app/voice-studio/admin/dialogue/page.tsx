@@ -22,7 +22,7 @@ export default function DialoguePage() {
     acting_instructions: '',
     emotion: '',
     start_timestamp: 0,
-    end_timestamp: 0,
+    end_timestamp: 1,
   })
 
   useEffect(() => {
@@ -51,6 +51,13 @@ export default function DialoguePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Validate timestamps
+    if (formData.end_timestamp <= formData.start_timestamp) {
+      alert('End timestamp must be greater than start timestamp')
+      return
+    }
+
     try {
       const clip = clips.find((c: any) => c.id === formData.video_clip_id)
       const character = characters.find((c: any) => c.id === formData.character_id)
@@ -96,7 +103,7 @@ export default function DialoguePage() {
         acting_instructions: '',
         emotion: '',
         start_timestamp: 0,
-        end_timestamp: 0,
+        end_timestamp: 1,
       })
       loadData()
     } catch (error) {
@@ -115,7 +122,7 @@ export default function DialoguePage() {
       acting_instructions: line.acting_instructions || '',
       emotion: line.emotion || '',
       start_timestamp: line.start_timestamp,
-      end_timestamp: line.end_timestamp,
+      end_timestamp: line.end_timestamp || line.start_timestamp + 1,
     })
     setShowModal(true)
   }
@@ -318,7 +325,7 @@ export default function DialoguePage() {
                       step="0.1"
                       value={formData.start_timestamp}
                       onChange={(e) => setFormData({ ...formData, start_timestamp: parseFloat(e.target.value) })}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
                   <div>
@@ -330,8 +337,9 @@ export default function DialoguePage() {
                       step="0.1"
                       value={formData.end_timestamp}
                       onChange={(e) => setFormData({ ...formData, end_timestamp: parseFloat(e.target.value) })}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
+                    <p className="text-xs text-slate-500 mt-1">Must be greater than start timestamp</p>
                   </div>
                 </div>
                 <div className="flex gap-3 justify-end">
