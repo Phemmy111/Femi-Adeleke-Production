@@ -6,17 +6,22 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    console.log('Fetching production:', params.id)
     const { data, error } = await supabaseAdmin
       .from('voice_productions')
       .select('*')
       .eq('id', params.id)
       .single()
 
-    if (error) throw error
+    if (error) {
+      console.error('Supabase error:', error)
+      throw error
+    }
+    console.log('Production fetched:', data?.title)
     return NextResponse.json(data)
-  } catch (error) {
-    console.error('Failed to fetch production:', error)
-    return NextResponse.json({ error: 'Failed to fetch production' }, { status: 500 })
+  } catch (error: any) {
+    console.error('Failed to fetch production:', error?.message || error)
+    return NextResponse.json({ error: error?.message || 'Failed to fetch production' }, { status: 500 })
   }
 }
 
