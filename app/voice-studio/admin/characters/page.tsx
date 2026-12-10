@@ -200,13 +200,15 @@ export default function CharactersPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleEdit(character)}
-                    className="px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded text-sm transition-colors"
+                    className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
+                    title="Edit character"
                   >
                     <Edit className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setDeleteConfirm(character.id)}
-                    className="px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-sm transition-colors"
+                    className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"
+                    title="Delete character"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
