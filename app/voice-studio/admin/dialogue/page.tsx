@@ -231,9 +231,16 @@ export default function DialoguePage() {
                     >
                       <option value="">Select character</option>
                       {characters.map((char) => (
-                        <option key={char.id} value={char.id}>{char.name}</option>
+                        <option key={char.id} value={char.id}>
+                          {char.name} {char.voice_description ? `- ${char.voice_description}` : ''}
+                        </option>
                       ))}
                     </select>
+                    {characters.length === 0 && (
+                      <p className="text-xs text-slate-500 mt-1">
+                        No characters yet. <Link href="/voice-studio/admin/characters" className="text-emerald-400 hover:underline">Create characters first</Link>
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2">Video Clip *</label>
@@ -245,9 +252,16 @@ export default function DialoguePage() {
                     >
                       <option value="">Select clip</option>
                       {clips.map((clip) => (
-                        <option key={clip.id} value={clip.id}>{clip.title}</option>
+                        <option key={clip.id} value={clip.id}>
+                          {clip.title} ({clip.duration_seconds}s)
+                        </option>
                       ))}
                     </select>
+                    {clips.length === 0 && (
+                      <p className="text-xs text-slate-500 mt-1">
+                        No clips yet. Create productions, episodes, scenes, and clips first.
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div>

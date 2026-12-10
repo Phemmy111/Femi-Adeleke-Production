@@ -11,6 +11,8 @@ export default function CharactersPage() {
   const [productions, setProductions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     production_id: '',
     name: '',
@@ -29,11 +31,13 @@ export default function CharactersPage() {
 
   const loadData = async () => {
     try {
-      const prodData = await fetch('/api/voice-studio/productions').then(r => r.json())
-      setProductions(prodData || [])
-      
-      const charData = await fetch('/api/voice-studio/characters').then(r => r.json())
-      setCharacters(charData || [])
+      const prodRes = await fetch('/api/voice-studio/productions')
+      const prodData = await prodRes.json()
+      if (prodRes.ok) setProductions(Array.isArray(prodData) ? prodData : [])
+
+      const charRes = await fetch('/api/voice-studio/characters')
+      const charData = await charRes.json()
+      if (charRes.ok) setCharacters(Array.isArray(charData) ? charData : [])
     } catch (error) {
       console.error('Failed to load data:', error)
     } finally {
@@ -44,12 +48,31 @@ export default function CharactersPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await fetch('/api/voice-studio/characters', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      })
+      if (editingId) {
+        const res = await fetch(`/api/voice-studio/characters/${editingId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to update character: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      } else {
+        const res = await fetch('/api/voice-studio/characters', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        })
+        if (!res.ok) {
+          const errorData = await res.json()
+          alert('Failed to create character: ' + (errorData.error || 'Unknown error'))
+          return
+        }
+      }
       setShowModal(false)
+      setEditingId(null)
       setFormData({
         production_id: '',
         name: '',
@@ -63,7 +86,42 @@ export default function CharactersPage() {
       })
       loadData()
     } catch (error) {
-      console.error('Failed to create character:', error)
+      console.error('Failed to save character:', error)
+      alert('Failed to save character. Please try again.')
+    }
+  }
+
+  const handleEdit = (character: any) => {
+    setEditingId(character.id)
+    setFormData({
+      production_id: character.production_id,
+      name: character.name,
+      description: character.description || '',
+      reference_image_url: character.reference_image_url || '',
+      voice_description: character.voice_description || '',
+      age_range: character.age_range || '',
+      vocal_personality: character.vocal_personality || '',
+      speaking_style: character.speaking_style || '',
+      acting_instructions: character.acting_instructions || '',
+    })
+    setShowModal(true)
+  }
+
+  const handleDelete = async (characterId: string) => {
+    try {
+      const res = await fetch(`/api/voice-studio/characters/${characterId}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) {
+        const errorData = await res.json()
+        alert('Failed to delete character: ' + (errorData.error || 'Unknown error'))
+        return
+      }
+      setDeleteConfirm(null)
+      loadData()
+    } catch (error) {
+      console.error('Failed to delete character:', error)
+      alert('Failed to delete character. Please try again.')
     }
   }
 
@@ -105,10 +163,16 @@ export default function CharactersPage() {
                   <User className="w-8 h-8" />
                 </div>
                 <div className="flex gap-2">
-                  <button className="px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded text-sm transition-colors">
+                  <button
+                    onClick={() => handleEdit(character)}
+                    className="px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded text-sm transition-colors"
+                  >
                     <Edit className="w-4 h-4" />
                   </button>
-                  <button className="px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-sm transition-colors">
+                  <button
+                    onClick={() => setDeleteConfirm(character.id)}
+                    className="px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-sm transition-colors"
+                  >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -140,7 +204,7 @@ export default function CharactersPage() {
         {showModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
             <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-2xl w-full my-8">
-              <h2 className="text-xl font-bold mb-4">New Character</h2>
+              <h2 className="text-xl font-bold mb-4">{editingId ? 'Edit Character' : 'New Character'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Production *</label>
@@ -216,7 +280,10 @@ export default function CharactersPage() {
                 <div className="flex gap-3 justify-end">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={() => {
+                      setShowModal(false)
+                      setEditingId(null)
+                    }}
                     className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
                   >
                     Cancel
@@ -225,10 +292,35 @@ export default function CharactersPage() {
                     type="submit"
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
                   >
-                    Create Character
+                    {editingId ? 'Update Character' : 'Create Character'}
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {deleteConfirm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
+              <h2 className="text-xl font-bold mb-4">Delete Character</h2>
+              <p className="text-slate-400 mb-6">
+                Are you sure you want to delete this character? This will also delete all associated dialogue lines and assignments.
+              </p>
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleDelete(deleteConfirm)}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         )}

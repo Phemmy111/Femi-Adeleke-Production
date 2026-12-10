@@ -1,20 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(req: NextRequest) {
   try {
     const { data, error } = await supabaseAdmin
       .from('voice_characters')
       .select('*')
-      .eq('production_id', params.id)
       .order('name', { ascending: true })
 
     if (error) throw error
     return NextResponse.json(data)
   } catch (error) {
+    console.error('Failed to fetch characters:', error)
     return NextResponse.json({ error: 'Failed to fetch characters' }, { status: 500 })
   }
 }
@@ -31,6 +28,7 @@ export async function POST(req: NextRequest) {
     if (error) throw error
     return NextResponse.json(data)
   } catch (error) {
+    console.error('Failed to create character:', error)
     return NextResponse.json({ error: 'Failed to create character' }, { status: 500 })
   }
 }
