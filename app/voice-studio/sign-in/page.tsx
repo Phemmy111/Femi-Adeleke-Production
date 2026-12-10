@@ -50,12 +50,11 @@ export default function VolunteerSignInPage() {
         return
       }
 
-      // Profile found and approved - store in session and redirect
-      // For now, we'll use Clerk sign-in with the email
+      // Profile found and approved - redirect to Clerk sign-in
       setSuccess(true)
       setTimeout(() => {
-        // Redirect to Clerk sign-in with the email pre-filled
-        router.push(`/sign-in?redirect_url=/voice-studio/dashboard&identifier=${email}`)
+        // Redirect to Clerk's sign-in page (not our custom /voice-studio/sign-in)
+        window.location.href = '/sign-in?redirect_url=/voice-studio/dashboard'
       }, 1500)
     } catch (err) {
       setError('An error occurred. Please try again.')
@@ -71,7 +70,7 @@ export default function VolunteerSignInPage() {
             <CheckCircle className="w-8 h-8" />
           </div>
           <h2 className="text-2xl font-bold mb-2">Profile Found!</h2>
-          <p className="text-slate-400 mb-4">Redirecting to sign in...</p>
+          <p className="text-slate-400 mb-4">Redirecting to secure sign in...</p>
         </div>
       </div>
     )
