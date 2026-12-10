@@ -1,129 +1,204 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useAuth } from '@clerk/nextjs'
+import { useEffect, useState, useRef } from 'react'
+import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, Play, Pause, Square, RotateCcw, Check, ArrowLeft } from 'lucide-react'
+import { Mic, Play, Square, RotateCcw, Save, ArrowLeft, Clock } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
 
+// Extract YouTube video ID
+function getYouTubeId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([^&\n?#]+)/,
+  ]
+  for (const pattern of patterns) {
+    const match = url.match(pattern)
+    if (match) return match[1]
+  }
+  return null
+}
+
+// Generate YouTube embed URL with start time
+function getYouTubeEmbedUrl(videoId: string, startTime: number): string {
+  return `https://www.youtube.com/embed/${videoId}?` +
+    `start=${startTime}&` +
+    `rel=0&` +
+    `modestbranding=1&` +
+    `controls=1&` +
+    `disablekb=0&` +
+    `fs=1&` +
+    `iv_load_policy=3&` +
+    `showinfo=0&` +
+    `playsinline=1`
+}
+
 export default function RecordingPage() {
   const { userId } = useAuth()
+  const { user } = useUser()
   const router = useRouter()
-  const [dialogueLine, setDialogueLine] = useState<any>(null)
+  const [assignments, setAssignments] = useState<any[]>([])
+  const [selectedAssignment, setSelectedAssignment] = useState<any>(null)
+  const [dialogueLines, setDialogueLines] = useState<any[]>([])
+  const [selectedLine, setSelectedLine] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+
+  // Recording state
   const [isRecording, setIsRecording] = useState(false)
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [countdown, setCountdown] = useState(0)
+  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null)
+  const [recordedUrl, setRecordedUrl] = useState<string | null>(null)
   const [recordingTime, setRecordingTime] = useState(0)
-  const [countdown, setCountdown] = useState<number | null>(null)
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const audioChunksRef = useRef<Blob[]>([])
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
     if (!userId) {
-      router.push('/voice-studio/register')
+      router.push('/sign-in?redirect_url=/voice-studio/record')
       return
     }
-    loadDialogueLine()
-  }, [userId, router])
+    loadAssignments()
+  }, [userId])
 
-  const loadDialogueLine = async () => {
+  const loadAssignments = async () => {
     try {
-
-      const urlParams = new URLSearchParams(window.location.search)
-      const dialogueId = urlParams.get('dialogueId')
-
-      if (!dialogueId) {
-        router.push('/voice-studio/dashboard')
-        return
+      const res = await fetch('/api/voice-studio/assignments')
+      const data = await res.json()
+      if (res.ok) {
+        const userAssignments = data.filter((a: any) => a.volunteer?.email === user?.emailAddresses?.[0]?.emailAddress)
+        setAssignments(userAssignments)
       }
-
-      // TODO: Fetch dialogue line from database
-      setDialogueLine({
-        id: dialogueId,
-        yoruba_dialogue: 'Ọmọ̀ wà',
-        english_interpretation: 'He is there',
-        acting_instructions: 'Speak confidently',
-        emotion: 'determined',
-        character: { name: 'Bọ́lájí' },
-        video_clip: { video_url: '', duration_seconds: 30 },
-        start_timestamp: 5.0,
-        end_timestamp: 8.0
-      })
     } catch (error) {
-      console.error('Failed to load dialogue line:', error)
+      console.error('Failed to load assignments:', error)
     } finally {
       setLoading(false)
     }
   }
 
-  const startRecording = async () => {
+  const loadDialogueLines = async (characterId: string) => {
+    try {
+      const res = await fetch('/api/voice-studio/dialogue')
+      const data = await res.json()
+      if (res.ok) {
+        const characterLines = data.filter((d: any) => d.character_id === characterId)
+        setDialogueLines(characterLines)
+      }
+    } catch (error) {
+      console.error('Failed to load dialogue:', error)
+    }
+  }
+
+  const startCountdown = () => {
     setCountdown(3)
-    const countdownInterval = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev === null) return null
-        if (prev === 1) {
-          clearInterval(countdownInterval)
-          startActualRecording()
-          return null
-        }
-        return prev - 1
-      })
+    let count = 3
+    countdownIntervalRef.current = setInterval(() => {
+      count--
+      setCountdown(count)
+      if (count <= 0) {
+        clearInterval(countdownIntervalRef.current!)
+        startRecording()
+      }
     }, 1000)
   }
 
-  const startActualRecording = async () => {
+  const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const mediaRecorder = new MediaRecorder(stream)
-      const chunks: BlobPart[] = []
+      mediaRecorderRef.current = new MediaRecorder(stream)
+      audioChunksRef.current = []
 
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data)
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data)
+        }
       }
 
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'audio/webm' })
-        setAudioBlob(blob)
-        setIsRecording(false)
+      mediaRecorderRef.current.onstop = () => {
+        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        setRecordedBlob(blob)
+        setRecordedUrl(URL.createObjectURL(blob))
         stream.getTracks().forEach(track => track.stop())
       }
 
-      mediaRecorder.start(100)
+      mediaRecorderRef.current.start()
       setIsRecording(true)
+      setRecordingTime(0)
 
-      const timerInterval = setInterval(() => {
-        setRecordingTime((prev) => prev + 1)
-      }, 1000)
-
-      setTimeout(() => {
-        mediaRecorder.stop()
-        clearInterval(timerInterval)
-      }, 10000)
+      timerIntervalRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 0.1)
+      }, 100)
     } catch (error) {
       console.error('Failed to start recording:', error)
+      alert('Failed to access microphone. Please grant permission.')
     }
   }
 
   const stopRecording = () => {
-    setIsRecording(false)
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop()
+      setIsRecording(false)
+      clearInterval(timerIntervalRef.current!)
+    }
   }
 
   const playRecording = () => {
-    if (audioBlob) {
-      const audio = new Audio(URL.createObjectURL(audioBlob))
+    if (recordedUrl) {
+      const audio = new Audio(recordedUrl)
       audio.play()
+      setIsPlaying(true)
+      audio.onended = () => setIsPlaying(false)
     }
   }
 
   const retakeRecording = () => {
-    setAudioBlob(null)
+    setRecordedBlob(null)
+    setRecordedUrl(null)
     setRecordingTime(0)
+    setCountdown(0)
   }
 
   const saveRecording = async () => {
-    if (!audioBlob || !dialogueLine) return
-    // TODO: Save to Supabase storage and database
-    alert('Recording saved!')
+    if (!recordedBlob || !selectedLine) return
+
+    try {
+      const formData = new FormData()
+      formData.append('audio', recordedBlob, 'recording.webm')
+      formData.append('dialogue_line_id', selectedLine.id)
+      formData.append('volunteer_id', userId!)
+      formData.append('duration', recordingTime.toString())
+
+      const res = await fetch('/api/voice-studio/recordings', {
+        method: 'POST',
+        body: formData,
+      })
+
+      if (!res.ok) {
+        const errorData = await res.json()
+        alert('Failed to save recording: ' + (errorData.error || 'Unknown error'))
+        return
+      }
+
+      alert('Recording saved successfully!')
+      retakeRecording()
+    } catch (error) {
+      console.error('Failed to save recording:', error)
+      alert('Failed to save recording. Please try again.')
+    }
+  }
+
+  const playVideoAtTimestamp = (timestamp: number) => {
+    const video = document.querySelector('iframe') as HTMLIFrameElement
+    if (video) {
+      const youtubeId = getYouTubeId(selectedLine?.video_clip?.video_url || '')
+      if (youtubeId) {
+        video.src = getYouTubeEmbedUrl(youtubeId, timestamp)
+      }
+    }
   }
 
   if (loading) {
@@ -137,116 +212,212 @@ export default function RecordingPage() {
     )
   }
 
+  if (assignments.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+          <Mic className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold mb-4">No Assignments Yet</h2>
+          <p className="text-slate-400 mb-6">
+            You haven't been assigned to any characters yet. Contact the production team to get started.
+          </p>
+          <Link
+            href="/voice-studio/dashboard"
+            className="inline-block px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+          >
+            Back to Dashboard
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white">
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <Link
-          href="/voice-studio/dashboard"
-          className="inline-flex items-center gap-2 text-slate-400 hover:text-white mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Dashboard
-        </Link>
-
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mb-6">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h1 className="text-2xl font-bold mb-2">{dialogueLine?.character?.name}</h1>
-              <p className="text-sm text-slate-400">
-                {dialogueLine?.production?.title} • Episode {dialogueLine?.episode?.episode_number}
-              </p>
-            </div>
-            <span className="px-3 py-1 bg-emerald-500/20 text-emerald-400 text-xs rounded-full">
-              {dialogueLine?.emotion}
-            </span>
-          </div>
-
-          <div className="bg-white/5 rounded-xl p-4 mb-4">
-            <p className="text-2xl font-semibold mb-2 text-emerald-400">
-              {dialogueLine?.yoruba_dialogue}
-            </p>
-            <p className="text-slate-400 mb-2">{dialogueLine?.english_interpretation}</p>
-            <p className="text-sm text-slate-500 italic">
-              {dialogueLine?.acting_instructions}
-            </p>
-          </div>
-
-          <div className="text-sm text-slate-400 mb-4">
-            Timestamp: {dialogueLine?.start_timestamp}s - {dialogueLine?.end_timestamp}s
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <Link href="/voice-studio/dashboard" className="text-slate-400 hover:text-white mb-2 inline-block">
+              <ArrowLeft className="w-4 h-4 inline mr-1" />
+              Back to Dashboard
+            </Link>
+            <h1 className="text-3xl font-bold">Recording Studio</h1>
           </div>
         </div>
 
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-          <div className="text-center mb-6">
-            {countdown !== null ? (
-              <div className="text-6xl font-bold text-emerald-400 animate-pulse">
-                {countdown}
-              </div>
-            ) : (
-              <div className="text-2xl font-semibold mb-2">
-                {isRecording ? 'Recording...' : 'Ready to Record'}
-              </div>
-            )}
-            {isRecording && (
-              <div className="text-red-400 font-mono text-xl">
-                {Math.floor(recordingTime / 60)}:{(recordingTime % 60).toString().padStart(2, '0')}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-center gap-4">
-            {!isRecording && countdown === null && (
-              <>
-                <button
-                  onClick={startRecording}
-                  className="w-16 h-16 bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center justify-center transition-colors"
-                >
-                  <Mic className="w-8 h-8" />
-                </button>
-              </>
-            )}
-
-            {isRecording && (
+        {!selectedAssignment ? (
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold mb-4">Select Your Character</h2>
+            {assignments.map((assignment) => (
               <button
-                onClick={stopRecording}
-                className="w-16 h-16 bg-red-600 hover:bg-red-500 rounded-full flex items-center justify-center transition-colors"
+                key={assignment.id}
+                onClick={() => {
+                  setSelectedAssignment(assignment)
+                  loadDialogueLines(assignment.character_id)
+                }}
+                className="w-full bg-white/5 border border-white/10 rounded-xl p-6 text-left hover:bg-white/10 transition-colors"
               >
-                <Square className="w-8 h-8" />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xl font-semibold mb-1">{assignment.character?.name}</h3>
+                    <p className="text-sm text-slate-400">{assignment.character?.description}</p>
+                  </div>
+                  <Play className="w-8 h-8 text-emerald-400" />
+                </div>
               </button>
+            ))}
+          </div>
+        ) : !selectedLine ? (
+          <div className="space-y-4">
+            <button
+              onClick={() => {
+                setSelectedAssignment(null)
+                setDialogueLines([])
+              }}
+              className="text-slate-400 hover:text-white mb-4 inline-block"
+            >
+              ← Back to characters
+            </button>
+            <h2 className="text-xl font-semibold mb-4">Select Dialogue Line</h2>
+            {dialogueLines.map((line) => (
+              <button
+                key={line.id}
+                onClick={() => setSelectedLine(line)}
+                className="w-full bg-white/5 border border-white/10 rounded-xl p-6 text-left hover:bg-white/10 transition-colors"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <p className="text-2xl font-semibold text-emerald-400 mb-2">{line.yoruba_dialogue}</p>
+                    <p className="text-slate-400 mb-1">{line.english_interpretation}</p>
+                    <p className="text-sm text-slate-500 mt-2">
+                      {line.episode?.title} • Scene {line.scene?.scene_number} • {line.start_timestamp}s - {line.end_timestamp}s
+                    </p>
+                  </div>
+                  <Play className="w-8 h-8 text-emerald-400 ml-4" />
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <button
+              onClick={() => setSelectedLine(null)}
+              className="text-slate-400 hover:text-white mb-4 inline-block"
+            >
+              ← Back to dialogue lines
+            </button>
+
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h2 className="text-xl font-semibold mb-4">{selectedLine.yoruba_dialogue}</h2>
+              <p className="text-slate-400 mb-2">{selectedLine.english_interpretation}</p>
+              {selectedLine.acting_instructions && (
+                <p className="text-sm text-slate-500 italic mb-4">{selectedLine.acting_instructions}</p>
+              )}
+              <p className="text-sm text-slate-400">Emotion: {selectedLine.emotion}</p>
+              <p className="text-sm text-slate-400">Timestamp: {selectedLine.start_timestamp}s - {selectedLine.end_timestamp}s</p>
+            </div>
+
+            {selectedLine.video_clip?.video_url && (
+              <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+                <h3 className="text-lg font-semibold mb-4">Video Reference</h3>
+                <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                  <iframe
+                    src={getYouTubeEmbedUrl(
+                      getYouTubeId(selectedLine.video_clip.video_url)!,
+                      selectedLine.start_timestamp
+                    )}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+                <button
+                  onClick={() => playVideoAtTimestamp(selectedLine.start_timestamp)}
+                  className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition-colors"
+                >
+                  <Play className="w-4 h-4 inline mr-2" />
+                  Play from timestamp
+                </button>
+              </div>
             )}
 
-            {audioBlob && !isRecording && (
-              <>
-                <button
-                  onClick={playRecording}
-                  className="w-12 h-12 bg-blue-600 hover:bg-blue-500 rounded-full flex items-center justify-center transition-colors"
-                >
-                  <Play className="w-6 h-6" />
-                </button>
-                <button
-                  onClick={retakeRecording}
-                  className="w-12 h-12 bg-yellow-600 hover:bg-yellow-500 rounded-full flex items-center justify-center transition-colors"
-                >
-                  <RotateCcw className="w-6 h-6" />
-                </button>
-                <button
-                  onClick={saveRecording}
-                  className="w-12 h-12 bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center justify-center transition-colors"
-                >
-                  <Check className="w-6 h-6" />
-                </button>
-              </>
-            )}
-          </div>
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h3 className="text-lg font-semibold mb-4">Recording</h3>
 
-          <div className="mt-6 text-center text-sm text-slate-500">
-            {isRecording
-              ? 'Speak clearly into your microphone'
-              : audioBlob
-              ? 'Review your recording, retake if needed, or save when satisfied'
-              : 'Tap the microphone to start recording'}
+              {countdown > 0 && (
+                <div className="text-center py-8">
+                  <div className="text-6xl font-bold text-emerald-400 mb-4">{countdown}</div>
+                  <p className="text-slate-400">Recording in...</p>
+                </div>
+              )}
+
+              {isRecording && (
+                <div className="text-center py-8">
+                  <div className="flex items-center justify-center gap-4 mb-4">
+                    <div className="w-4 h-4 bg-red-500 rounded-full animate-pulse"></div>
+                    <span className="text-2xl font-bold text-red-400">Recording...</span>
+                  </div>
+                  <p className="text-slate-400 flex items-center justify-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    {recordingTime.toFixed(1)}s
+                  </p>
+                </div>
+              )}
+
+              {!countdown && !isRecording && (
+                <div className="space-y-4">
+                  {recordedUrl ? (
+                    <div className="space-y-4">
+                      <audio src={recordedUrl} controls className="w-full" />
+                      <div className="flex gap-3">
+                        <button
+                          onClick={playRecording}
+                          disabled={isPlaying}
+                          className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-medium transition-colors disabled:opacity-50"
+                        >
+                          <Play className="w-4 h-4 inline mr-2" />
+                          {isPlaying ? 'Playing...' : 'Play'}
+                        </button>
+                        <button
+                          onClick={retakeRecording}
+                          className="flex-1 px-4 py-3 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                        >
+                          <RotateCcw className="w-4 h-4 inline mr-2" />
+                          Retake
+                        </button>
+                        <button
+                          onClick={saveRecording}
+                          className="flex-1 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+                        >
+                          <Save className="w-4 h-4 inline mr-2" />
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={startCountdown}
+                      className="w-full px-6 py-4 bg-red-600 hover:bg-red-500 rounded-xl font-bold text-lg transition-colors"
+                    >
+                      <Mic className="w-6 h-6 inline mr-2" />
+                      Start Recording
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {isRecording && (
+                <button
+                  onClick={stopRecording}
+                  className="w-full px-6 py-4 bg-slate-600 hover:bg-slate-500 rounded-xl font-bold text-lg transition-colors"
+                >
+                  <Square className="w-6 h-6 inline mr-2" />
+                  Stop Recording
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )
