@@ -13,6 +13,7 @@ export default function RegisterPage() {
   const { user } = useUser()
   const router = useRouter()
   const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
   const [whatsappNumber, setWhatsappNumber] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -28,6 +29,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (userId && user) {
+      setEmail(user?.emailAddresses?.[0]?.emailAddress || '')
       checkProfile()
     } else {
       setCheckingProfile(false)
@@ -60,7 +62,7 @@ export default function RegisterPage() {
         body: JSON.stringify({
           clerk_user_id: userId,
           full_name: fullName,
-          email: user?.emailAddresses?.[0]?.emailAddress,
+          email: email,
           whatsapp_number: whatsappNumber || null,
         }),
       })
@@ -263,6 +265,24 @@ export default function RegisterPage() {
               className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
               placeholder="Enter your full name"
             />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium mb-2">
+              Email Address *
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+              placeholder="you@example.com"
+            />
+            <p className="text-xs text-slate-500 mt-1">
+              This will be used for communication and account verification
+            </p>
           </div>
 
           <div>
