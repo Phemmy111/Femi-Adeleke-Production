@@ -21,7 +21,9 @@ export default function VolunteerAssignPage() {
     // Handle async params in Next.js 15+
     const resolveParams = async () => {
       const resolvedParams = await Promise.resolve(params)
-      setVolunteerId(resolvedParams.id as string)
+      const id = resolvedParams.id as string
+      console.log('Resolved volunteerId:', id)
+      setVolunteerId(id)
     }
     resolveParams()
   }, [params])
@@ -93,6 +95,9 @@ export default function VolunteerAssignPage() {
   const handleSave = async () => {
     setSaving(true)
     try {
+      console.log('Saving assignments - volunteerId:', volunteerId)
+      console.log('Saving assignments - assignedCharacterIds:', Array.from(assignedCharacterIds))
+
       // Delete existing assignments for this volunteer
       const deleteRes = await fetch(`/api/voice-studio/assignments/volunteer/${volunteerId}`, {
         method: 'DELETE',
@@ -108,6 +113,7 @@ export default function VolunteerAssignPage() {
 
       // Create new assignments
       for (const characterId of assignedCharacterIds) {
+        console.log('Creating assignment for character:', characterId, 'volunteer:', volunteerId)
         const createRes = await fetch('/api/voice-studio/assignments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
