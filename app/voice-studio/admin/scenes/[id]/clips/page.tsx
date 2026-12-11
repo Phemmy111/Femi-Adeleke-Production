@@ -209,7 +209,7 @@ export default function VideoClipsPage() {
                       allowFullScreen
                     />
                     {/* Transparent overlay to prevent clicking through to YouTube */}
-                    <div className="absolute inset-0 bg-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-transparent" />
                   </div>
                 )}
 

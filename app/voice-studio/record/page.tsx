@@ -337,7 +337,7 @@ export default function RecordingPage() {
                                   allowFullScreen
                                 />
                                 {/* Transparent overlay to prevent clicking through to YouTube */}
-                                <div className="absolute inset-0 bg-transparent pointer-events-none" />
+                                <div className="absolute inset-0 bg-transparent" />
                               </>
                             )
                           }
@@ -406,7 +406,7 @@ export default function RecordingPage() {
                               title="YouTube video player"
                             />
                             {/* Transparent overlay to prevent clicking through to YouTube */}
-                            <div className="absolute inset-0 bg-transparent pointer-events-none" />
+                            <div className="absolute inset-0 bg-transparent" />
                           </>
                         )
                       }
