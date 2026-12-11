@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, Play, Square, RotateCcw, Save, ArrowLeft, Clock } from 'lucide-react'
+import { Mic, Play, Square, RotateCcw, Save, ArrowLeft, Clock, Volume2, VolumeX } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -21,8 +21,8 @@ function getYouTubeId(url: string): string | null {
 }
 
 // Generate YouTube embed URL with start time
-function getYouTubeEmbedUrl(videoId: string, startTime: number): string {
-  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0`
+function getYouTubeEmbedUrl(videoId: string, startTime: number, muted: boolean = false): string {
+  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0&mute=${muted ? 1 : 0}`
 }
 
 export default function RecordingPage() {
@@ -35,6 +35,7 @@ export default function RecordingPage() {
   const [selectedLine, setSelectedLine] = useState<any>(null)
   const [videoClips, setVideoClips] = useState<any[]>([])
   const [selectedScene, setSelectedScene] = useState<any>(null)
+  const [videoMuted, setVideoMuted] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Recording state
@@ -303,7 +304,7 @@ export default function RecordingPage() {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
                           return videoId ? (
                             <iframe
-                              src={getYouTubeEmbedUrl(videoId, 0)}
+                              src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
                               className="w-full h-full"
                               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                               allowFullScreen
@@ -341,19 +342,31 @@ export default function RecordingPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Video Section */}
               <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-                <h2 className="text-xl font-semibold mb-4">
-                  {selectedScene.episode_title} • Scene {selectedScene.scene_number}
-                </h2>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold">
+                    {selectedScene.episode_title} • Scene {selectedScene.scene_number}
+                  </h2>
+                  <button
+                    onClick={() => setVideoMuted(!videoMuted)}
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+                      videoMuted ? 'bg-red-600 hover:bg-red-500' : 'bg-slate-700 hover:bg-slate-600'
+                    }`}
+                  >
+                    {videoMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                    {videoMuted ? 'Muted' : 'Sound On'}
+                  </button>
+                </div>
                 {selectedScene.video_clip && (
                   <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4">
                     {(() => {
                       const videoId = getYouTubeId(selectedScene.video_clip.video_url)
                       console.log('Video URL:', selectedScene.video_clip.video_url)
                       console.log('Video ID:', videoId)
-                      console.log('Embed URL:', videoId ? getYouTubeEmbedUrl(videoId, 0) : 'No video ID')
+                      console.log('Embed URL:', videoId ? getYouTubeEmbedUrl(videoId, 0, videoMuted) : 'No video ID')
                       return videoId ? (
                         <iframe
-                          src={getYouTubeEmbedUrl(videoId, 0)}
+                          key={videoMuted ? 'muted' : 'unmuted'}
+                          src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
                           className="w-full h-full"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
@@ -367,7 +380,7 @@ export default function RecordingPage() {
                   </div>
                 )}
                 <p className="text-xs text-slate-500">
-                  💡 Click the video to play it. Use headphones to hear the video while recording without audio interference.
+                  💡 {videoMuted ? 'Video is muted to prevent audio interference during recording.' : 'Use headphones to hear the video while recording without audio interference.'}
                 </p>
               </div>
 
