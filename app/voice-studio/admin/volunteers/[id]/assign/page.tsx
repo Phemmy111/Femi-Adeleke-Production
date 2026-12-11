@@ -116,12 +116,12 @@ export default function VolunteerAssignPage() {
       console.log('Character IDs to assign:', characterIdsArray)
 
       for (let i = 0; i < characterIdsArray.length; i++) {
-        const characterId = characterIdsArray[i]
-        console.log(`Creating assignment ${i + 1}/${characterIdsArray.length} for character:`, characterId, 'volunteer:', volunteerId)
+        const charId = characterIdsArray[i]
+        console.log(`Creating assignment ${i + 1}/${characterIdsArray.length} for character:`, charId, 'volunteer:', volunteerId)
 
         try {
           const body = {
-            character_id,
+            character_id: charId,
             volunteer_id: volunteerId,
           }
           console.log('Request body:', body)
