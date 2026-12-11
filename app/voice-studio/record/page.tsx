@@ -64,21 +64,6 @@ export default function RecordingPage() {
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
-  // Inject CSS to hide YouTube Share and More videos elements
-  useEffect(() => {
-    const style = document.createElement('style')
-    style.textContent = `
-      .ytp-share-button, .ytp-youtube-button, .ytp-share-panel {
-        display: none !important;
-      }
-      .ytp-pause-overlay, .ytp-endscreen-content {
-        display: none !important;
-      }
-    `
-    document.head.appendChild(style)
-    return () => document.head.removeChild(style)
-  }, [])
-
   useEffect(() => {
     if (!userId) {
       router.push('/sign-in?redirect_url=/voice-studio/record')
@@ -339,27 +324,31 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
-                        {(() => {
-                          const videoId = getYouTubeId(scene.video_clip.video_url)
-                          if (videoId) {
-                            return (
-                              <>
+                      <div className="relative">
+                        <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                          {(() => {
+                            const videoId = getYouTubeId(scene.video_clip.video_url)
+                            if (videoId) {
+                              return (
                                 <iframe
                                   src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
                                   className="w-full h-full"
                                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                   allowFullScreen
                                 />
-                              </>
+                              )
+                            }
+                            return (
+                              <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm">
+                                Invalid video URL
+                              </div>
                             )
-                          }
-                          return (
-                            <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm">
-                              Invalid video URL
-                            </div>
-                          )
-                        })()}
+                          })()}
+                        </div>
+                        {/* Shield to block Share button (bottom-left of video controls) */}
+                        <div className="absolute bottom-3 left-2 w-28 h-14 bg-red-500/70 z-50 rounded" />
+                        {/* Shield to block More videos section (below video on left) */}
+                        <div className="absolute bottom-[-50px] left-0 w-48 h-24 bg-blue-500/70 z-50 rounded" />
                       </div>
                     )}
                   </button>
@@ -402,14 +391,14 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4 relative">
-                    {(() => {
-                      const videoUrl = selectedScene.video_clip.video_url
-                      const videoId = getYouTubeId(videoUrl)
-                      if (videoId) {
-                        const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
-                        return (
-                          <>
+                  <div className="relative mb-8">
+                    <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
+                      {(() => {
+                        const videoUrl = selectedScene.video_clip.video_url
+                        const videoId = getYouTubeId(videoUrl)
+                        if (videoId) {
+                          const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
+                          return (
                             <iframe
                               key={videoMuted ? 'muted' : 'unmuted'}
                               src={embedUrl}
@@ -418,6 +407,29 @@ export default function RecordingPage() {
                               allowFullScreen
                               title="YouTube video player"
                             />
+                          )
+                        }
+                        return (
+                          <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 p-4 text-center">
+                            <p className="font-semibold mb-2">Video not available</p>
+                            <a
+                              href={videoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-400 hover:text-blue-300 underline"
+                            >
+                              Open in YouTube
+                            </a>
+                          </div>
+                        )
+                      })()}
+                    </div>
+                    {/* Shield to block Share button (bottom-left of video controls) */}
+                    <div className="absolute bottom-3 left-2 w-28 h-14 bg-red-500/70 z-50 rounded" />
+                    {/* Shield to block More videos section (below video on left) */}
+                    <div className="absolute bottom-[-50px] left-0 w-48 h-24 bg-blue-500/70 z-50 rounded" />
+                  </div>
+                )}
                           </>
                         )
                       }
