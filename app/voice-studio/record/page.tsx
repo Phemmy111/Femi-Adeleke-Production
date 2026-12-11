@@ -324,31 +324,27 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="relative">
-                        <div className="aspect-video bg-black rounded-lg overflow-hidden">
-                          {(() => {
-                            const videoId = getYouTubeId(scene.video_clip.video_url)
-                            if (videoId) {
-                              return (
-                                <iframe
-                                  src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
-                                  className="w-full h-full"
-                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                  allowFullScreen
-                                />
-                              )
-                            }
+                      <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
+                        {(() => {
+                          const videoId = getYouTubeId(scene.video_clip.video_url)
+                          if (videoId) {
                             return (
-                              <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm">
-                                Invalid video URL
-                              </div>
+                              <iframe
+                                src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
+                                className="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
                             )
-                          })()}
-                        </div>
+                          }
+                          return (
+                            <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm">
+                              Invalid video URL
+                            </div>
+                          )
+                        })()}
                         {/* Shield to block Share button (bottom-left of video controls) */}
-                        <div className="absolute bottom-3 left-2 w-28 h-14 bg-red-500/70 z-50 rounded" />
-                        {/* Shield to block More videos section (below video on left) */}
-                        <div className="absolute bottom-[-50px] left-0 w-48 h-24 bg-blue-500/70 z-50 rounded" />
+                        <div className="absolute bottom-3 left-2 w-32 h-16 bg-red-500 z-50 rounded" />
                       </div>
                     )}
                   </button>
@@ -391,7 +387,7 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="relative mb-8">
+                  <div className="relative mb-4">
                     <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
                       {(() => {
                         const videoUrl = selectedScene.video_clip.video_url
@@ -425,9 +421,7 @@ export default function RecordingPage() {
                       })()}
                     </div>
                     {/* Shield to block Share button (bottom-left of video controls) */}
-                    <div className="absolute bottom-3 left-2 w-28 h-14 bg-red-500/70 z-50 rounded" />
-                    {/* Shield to block More videos section (below video on left) */}
-                    <div className="absolute bottom-[-50px] left-0 w-48 h-24 bg-blue-500/70 z-50 rounded" />
+                    <div className="absolute bottom-3 left-2 w-32 h-16 bg-red-500 z-50 rounded" />
                   </div>
                 )}
                           </>
