@@ -102,10 +102,13 @@ export default function RecordingPage() {
 
   const loadVideoClips = async (productionId: string) => {
     try {
+      console.log('Loading video clips for production:', productionId)
       const res = await fetch('/api/voice-studio/clips')
       const data = await res.json()
+      console.log('All clips loaded:', data)
       if (res.ok) {
         const productionClips = data.filter((c: any) => c.scene?.episode?.production_id === productionId)
+        console.log('Filtered clips for production:', productionClips)
         setVideoClips(productionClips)
       }
     } catch (error) {
@@ -308,23 +311,40 @@ export default function RecordingPage() {
               {videoClips.length === 0 ? (
                 <p className="text-slate-500">No video clips available for this production.</p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {videoClips.map((clip) => (
-                    <div key={clip.id} className="bg-white/5 border border-white/10 rounded-lg p-4">
-                      <h3 className="font-semibold mb-2">{clip.title}</h3>
-                      <p className="text-sm text-slate-400 mb-2">
-                        {clip.scene?.episode?.title} • Scene {clip.scene?.scene_number}
-                      </p>
-                      <div className="aspect-video bg-black rounded-lg overflow-hidden mb-3">
-                        <iframe
-                          src={getYouTubeEmbedUrl(
-                            getYouTubeId(clip.video_url)!,
-                            0
-                          )}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
+                <div className="space-y-6">
+                  {Object.entries(
+                    videoClips.reduce((acc: any, clip) => {
+                      const episodeTitle = clip.scene?.episode?.title || 'Unknown Episode'
+                      const sceneNumber = clip.scene?.scene_number || 0
+                      const key = `${episodeTitle}-Scene ${sceneNumber}`
+                      if (!acc[key]) {
+                        acc[key] = { episode: episodeTitle, scene: sceneNumber, clips: [] }
+                      }
+                      acc[key].clips.push(clip)
+                      return acc
+                    }, {})
+                  ).map(([key, group]: [string, any]) => (
+                    <div key={key} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                      <h3 className="font-semibold mb-3 text-emerald-400">
+                        {group.episode} - Scene {group.scene}
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {group.clips.map((clip: any) => (
+                          <div key={clip.id} className="bg-white/5 border border-white/10 rounded-lg p-3">
+                            <h4 className="font-medium mb-2 text-sm">{clip.title}</h4>
+                            <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                              <iframe
+                                src={getYouTubeEmbedUrl(
+                                  getYouTubeId(clip.video_url)!,
+                                  0
+                                )}
+                                className="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   ))}
