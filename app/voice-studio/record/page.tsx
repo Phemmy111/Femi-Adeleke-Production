@@ -344,7 +344,7 @@ export default function RecordingPage() {
                           )
                         })()}
                         {/* Shield to block More videos section (below video) */}
-                        <div className="absolute bottom-0 left-0 w-full h-16 bg-blue-500/50 z-50 rounded" />
+                        <div className="absolute bottom-0 left-0 w-full h-16 bg-transparent z-50 rounded" />
                       </div>
                     )}
                   </button>
@@ -421,7 +421,7 @@ export default function RecordingPage() {
                       })()}
                     </div>
                     {/* Shield to block More videos section (below video) */}
-                    <div className="absolute bottom-0 left-0 w-full h-16 bg-blue-500/50 z-50 rounded" />
+                    <div className="absolute bottom-0 left-0 w-full h-16 bg-transparent z-50 rounded" />
                   </div>
                 )}
                 <p className="text-xs text-slate-500">
