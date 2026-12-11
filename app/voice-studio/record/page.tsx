@@ -107,9 +107,8 @@ export default function RecordingPage() {
       const data = await res.json()
       console.log('All clips loaded:', data)
       if (res.ok) {
-        const productionClips = data.filter((c: any) => c.scene?.episode?.production_id === productionId)
-        console.log('Filtered clips for production:', productionClips)
-        setVideoClips(productionClips)
+        // Just use all clips for now - simpler approach
+        setVideoClips(data || [])
       }
     } catch (error) {
       console.error('Failed to load video clips:', error)
