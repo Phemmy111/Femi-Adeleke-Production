@@ -324,17 +324,23 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                      <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
                         {(() => {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
                           if (videoId) {
                             return (
-                              <iframe
-                                src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
-                                className="w-full h-full"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                              />
+                              <>
+                                <iframe
+                                  src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
+                                  className="w-full h-full"
+                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                  allowFullScreen
+                                />
+                                {/* Colored shield to block Share button (top-right) - TEMPORARY FOR POSITIONING */}
+                                <div className="absolute top-0 right-0 w-24 h-12 bg-red-500/50 z-10" />
+                                {/* Colored shield to block More videos (appears at end) - TEMPORARY FOR POSITIONING */}
+                                <div className="absolute bottom-16 right-0 w-32 h-20 bg-blue-500/50 z-10" />
+                              </>
                             )
                           }
                           return (
@@ -401,10 +407,10 @@ export default function RecordingPage() {
                               allowFullScreen
                               title="YouTube video player"
                             />
-                            {/* Transparent shield to block Share button (top-right) */}
-                            <div className="absolute top-0 right-0 w-24 h-12 bg-transparent z-10" />
-                            {/* Transparent shield to block More videos (appears at end) */}
-                            <div className="absolute bottom-16 right-0 w-32 h-20 bg-transparent z-10" />
+                            {/* Colored shield to block Share button (top-right) - TEMPORARY FOR POSITIONING */}
+                            <div className="absolute top-0 right-0 w-24 h-12 bg-red-500/50 z-10" />
+                            {/* Colored shield to block More videos (appears at end) - TEMPORARY FOR POSITIONING */}
+                            <div className="absolute bottom-16 right-0 w-32 h-20 bg-blue-500/50 z-10" />
                           </>
                         )
                       }
