@@ -22,17 +22,7 @@ function getYouTubeId(url: string): string | null {
 
 // Generate YouTube embed URL with start time
 function getYouTubeEmbedUrl(videoId: string, startTime: number): string {
-  return `https://www.youtube.com/embed/${videoId}?` +
-    `start=${startTime}&` +
-    `rel=0&` +
-    `modestbranding=1&` +
-    `controls=1&` +
-    `disablekb=0&` +
-    `fs=1&` +
-    `iv_load_policy=3&` +
-    `showinfo=0&` +
-    `playsinline=1&` +
-    `autoplay=0`
+  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0`
 }
 
 export default function RecordingPage() {
@@ -309,15 +299,21 @@ export default function RecordingPage() {
                     </p>
                     {scene.video_clip && (
                       <div className="aspect-video bg-black rounded-lg overflow-hidden">
-                        <iframe
-                          src={getYouTubeEmbedUrl(
-                            getYouTubeId(scene.video_clip.video_url)!,
-                            0
-                          )}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
+                        {(() => {
+                          const videoId = getYouTubeId(scene.video_clip.video_url)
+                          return videoId ? (
+                            <iframe
+                              src={getYouTubeEmbedUrl(videoId, 0)}
+                              className="w-full h-full"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm">
+                              Invalid video URL
+                            </div>
+                          )
+                        })()}
                       </div>
                     )}
                   </button>
@@ -350,15 +346,24 @@ export default function RecordingPage() {
                 </h2>
                 {selectedScene.video_clip && (
                   <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4">
-                    <iframe
-                      src={getYouTubeEmbedUrl(
-                        getYouTubeId(selectedScene.video_clip.video_url)!,
-                        0
-                      )}
-                      className="w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
+                    {(() => {
+                      const videoId = getYouTubeId(selectedScene.video_clip.video_url)
+                      console.log('Video URL:', selectedScene.video_clip.video_url)
+                      console.log('Video ID:', videoId)
+                      console.log('Embed URL:', videoId ? getYouTubeEmbedUrl(videoId, 0) : 'No video ID')
+                      return videoId ? (
+                        <iframe
+                          src={getYouTubeEmbedUrl(videoId, 0)}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-500">
+                          Invalid video URL
+                        </div>
+                      )
+                    })()}
                   </div>
                 )}
                 <p className="text-xs text-slate-500">
