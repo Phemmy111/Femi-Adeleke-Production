@@ -43,6 +43,7 @@ export default function RecordingPage() {
   const [selectedAssignment, setSelectedAssignment] = useState<any>(null)
   const [dialogueLines, setDialogueLines] = useState<any[]>([])
   const [selectedLine, setSelectedLine] = useState<any>(null)
+  const [videoClips, setVideoClips] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   // Recording state
@@ -88,9 +89,27 @@ export default function RecordingPage() {
       if (res.ok) {
         const characterLines = data.filter((d: any) => d.character_id === characterId)
         setDialogueLines(characterLines)
+
+        // Load video clips for this character's production
+        if (selectedAssignment?.character?.production_id) {
+          loadVideoClips(selectedAssignment.character.production_id)
+        }
       }
     } catch (error) {
       console.error('Failed to load dialogue:', error)
+    }
+  }
+
+  const loadVideoClips = async (productionId: string) => {
+    try {
+      const res = await fetch('/api/voice-studio/clips')
+      const data = await res.json()
+      if (res.ok) {
+        const productionClips = data.filter((c: any) => c.scene?.episode?.production_id === productionId)
+        setVideoClips(productionClips)
+      }
+    } catch (error) {
+      console.error('Failed to load video clips:', error)
     }
   }
 
@@ -269,16 +288,50 @@ export default function RecordingPage() {
             ))}
           </div>
         ) : !selectedLine ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <button
               onClick={() => {
                 setSelectedAssignment(null)
                 setDialogueLines([])
+                setVideoClips([])
               }}
               className="text-slate-400 hover:text-white mb-4 inline-block"
             >
               ← Back to characters
             </button>
+
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h2 className="text-xl font-semibold mb-4">Video Reference Clips</h2>
+              <p className="text-sm text-slate-400 mb-4">
+                Watch these clips to understand the scene before recording your dialogue lines.
+              </p>
+              {videoClips.length === 0 ? (
+                <p className="text-slate-500">No video clips available for this production.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {videoClips.map((clip) => (
+                    <div key={clip.id} className="bg-white/5 border border-white/10 rounded-lg p-4">
+                      <h3 className="font-semibold mb-2">{clip.title}</h3>
+                      <p className="text-sm text-slate-400 mb-2">
+                        {clip.scene?.episode?.title} • Scene {clip.scene?.scene_number}
+                      </p>
+                      <div className="aspect-video bg-black rounded-lg overflow-hidden mb-3">
+                        <iframe
+                          src={getYouTubeEmbedUrl(
+                            getYouTubeId(clip.video_url)!,
+                            0
+                          )}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <h2 className="text-xl font-semibold mb-4">Select Dialogue Line</h2>
             {dialogueLines.map((line) => (
               <button
