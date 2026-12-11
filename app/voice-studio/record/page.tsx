@@ -107,7 +107,6 @@ export default function RecordingPage() {
       const data = await res.json()
       console.log('All clips loaded:', data)
       if (res.ok) {
-        // Just use all clips for now - simpler approach
         setVideoClips(data || [])
       }
     } catch (error) {
@@ -276,6 +275,9 @@ export default function RecordingPage() {
                 onClick={() => {
                   setSelectedAssignment(assignment)
                   loadDialogueLines(assignment.character_id)
+                  if (assignment.character?.production_id) {
+                    loadVideoClips(assignment.character.production_id)
+                  }
                 }}
                 className="w-full bg-white/5 border border-white/10 rounded-xl p-6 text-left hover:bg-white/10 transition-colors"
               >
@@ -290,7 +292,7 @@ export default function RecordingPage() {
             ))}
           </div>
         ) : !selectedLine ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <button
               onClick={() => {
                 setSelectedAssignment(null)
@@ -301,6 +303,39 @@ export default function RecordingPage() {
             >
               ← Back to characters
             </button>
+
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h2 className="text-xl font-semibold mb-4">Video Reference Clips</h2>
+              <p className="text-sm text-slate-400 mb-4">
+                Watch these clips to understand the scene before recording your dialogue lines.
+              </p>
+              {videoClips.length === 0 ? (
+                <p className="text-slate-500">Loading video clips...</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {videoClips.map((clip) => (
+                    <div key={clip.id} className="bg-white/5 border border-white/10 rounded-lg p-4">
+                      <h3 className="font-semibold mb-2">{clip.title}</h3>
+                      <p className="text-sm text-slate-400 mb-2">
+                        {clip.scene?.episode?.title || 'Episode'} • Scene {clip.scene?.scene_number || '?'}
+                      </p>
+                      <div className="aspect-video bg-black rounded-lg overflow-hidden mb-3">
+                        <iframe
+                          src={getYouTubeEmbedUrl(
+                            getYouTubeId(clip.video_url)!,
+                            0
+                          )}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <h2 className="text-xl font-semibold mb-4">Select Dialogue Line</h2>
             {dialogueLines.map((line) => (
               <button
