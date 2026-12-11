@@ -112,7 +112,8 @@ export default function VolunteerAssignPage() {
       }
 
       // Create new assignments
-      for (const characterId of assignedCharacterIds) {
+      const characterIdsArray = Array.from(assignedCharacterIds)
+      for (const characterId of characterIdsArray) {
         console.log('Creating assignment for character:', characterId, 'volunteer:', volunteerId)
         const createRes = await fetch('/api/voice-studio/assignments', {
           method: 'POST',
