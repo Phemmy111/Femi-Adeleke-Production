@@ -113,27 +113,41 @@ export default function VolunteerAssignPage() {
 
       // Create new assignments
       const characterIdsArray = Array.from(assignedCharacterIds)
-      for (const characterId of characterIdsArray) {
-        console.log('Creating assignment for character:', characterId, 'volunteer:', volunteerId)
-        const createRes = await fetch('/api/voice-studio/assignments', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+      console.log('Character IDs to assign:', characterIdsArray)
+
+      for (let i = 0; i < characterIdsArray.length; i++) {
+        const characterId = characterIdsArray[i]
+        console.log(`Creating assignment ${i + 1}/${characterIdsArray.length} for character:`, characterId, 'volunteer:', volunteerId)
+
+        try {
+          const body = {
             character_id,
             volunteer_id: volunteerId,
-          }),
-        })
-
-        if (!createRes.ok) {
-          const errorText = await createRes.text()
-          console.error('Failed to create assignment - status:', createRes.status, 'response:', errorText)
-          let errorData
-          try {
-            errorData = JSON.parse(errorText)
-          } catch {
-            errorData = { error: errorText || 'Unknown error' }
           }
-          alert(`Failed to save assignment: ${errorData.error || 'Unknown error'}`)
+          console.log('Request body:', body)
+
+          const createRes = await fetch('/api/voice-studio/assignments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+
+          if (!createRes.ok) {
+            const errorText = await createRes.text()
+            console.error('Failed to create assignment - status:', createRes.status, 'response:', errorText)
+            let errorData
+            try {
+              errorData = JSON.parse(errorText)
+            } catch {
+              errorData = { error: errorText || 'Unknown error' }
+            }
+            alert(`Failed to save assignment: ${errorData.error || 'Unknown error'}`)
+            setSaving(false)
+            return
+          }
+        } catch (loopError) {
+          console.error('Error in assignment loop:', loopError)
+          alert(`Error creating assignment: ${loopError}`)
           setSaving(false)
           return
         }
