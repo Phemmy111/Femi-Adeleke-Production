@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle } from 'lucide-react'
+import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +15,7 @@ export default function VolunteerDashboard() {
   const [profile, setProfile] = useState<any>(null)
   const [assignments, setAssignments] = useState<any[]>([])
   const [dialogueLines, setDialogueLines] = useState<any[]>([])
+  const [recordings, setRecordings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export default function VolunteerDashboard() {
         setProfile(data.profile)
         if (data.profile.status === 'approved') {
           loadAssignments()
+          loadRecordings()
         }
       }
       // Don't redirect - let the UI handle no profile case
@@ -64,6 +66,18 @@ export default function VolunteerDashboard() {
       }
     } catch (error) {
       console.error('Failed to load assignments:', error)
+    }
+  }
+
+  const loadRecordings = async () => {
+    try {
+      const res = await fetch(`/api/voice-studio/recordings?userId=${userId}`)
+      const data = await res.json()
+      if (res.ok) {
+        setRecordings(data.recordings || [])
+      }
+    } catch (error) {
+      console.error('Failed to load recordings:', error)
     }
   }
 
@@ -220,6 +234,16 @@ export default function VolunteerDashboard() {
             </div>
             <p className="text-sm text-slate-400">Recording Studio</p>
           </div>
+
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 bg-orange-500/20 rounded-lg flex items-center justify-center text-orange-400">
+                <AudioLines className="w-5 h-5" />
+              </div>
+              <span className="text-2xl font-bold">{recordings.length}</span>
+            </div>
+            <p className="text-sm text-slate-400">Saved Recordings</p>
+          </div>
         </div>
 
         <div className="space-y-6">
@@ -283,6 +307,51 @@ export default function VolunteerDashboard() {
             )
           })}
         </div>
+
+        {recordings.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold mb-4">Your Recent Recordings</h2>
+            <div className="space-y-3">
+              {recordings.slice(0, 5).map((recording) => (
+                <div key={recording.id} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center text-orange-400">
+                          <AudioLines className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-sm">Version {recording.version_number}</h3>
+                          <p className="text-xs text-slate-400">
+                            <span className={`px-2 py-0.5 rounded text-xs ${
+                              recording.status === 'draft' ? 'bg-yellow-500/20 text-yellow-400' :
+                              recording.status === 'submitted' ? 'bg-blue-500/20 text-blue-400' :
+                              'bg-emerald-500/20 text-emerald-400'
+                            }`}>{recording.status}</span>
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      {new Date(recording.submitted_at).toLocaleDateString()} at {new Date(recording.submitted_at).toLocaleTimeString()}
+                    </p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-3">
+                    <p className="text-sm text-slate-400 mb-1">
+                      <span className="font-medium">Character:</span> {recording.dialogue_line?.character?.name || 'Unknown'}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {recording.dialogue_line?.yoruba_dialogue || ''} - {recording.dialogue_line?.english_interpretation || ''}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {recordings.length > 5 && (
+                <p className="text-xs text-slate-500 text-center">+ {recordings.length - 5} more recordings</p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

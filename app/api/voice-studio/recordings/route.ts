@@ -1,6 +1,50 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url)
+    const clerkUserId = searchParams.get('userId')
+
+    if (!clerkUserId) {
+      return NextResponse.json({ error: 'userId required' }, { status: 400 })
+    }
+
+    // Look up volunteer profile by Clerk user ID
+    const { data: volunteerProfile, error: profileError } = await supabaseAdmin
+      .from('voice_profiles')
+      .select('id')
+      .eq('clerk_user_id', clerkUserId)
+      .single()
+
+    if (profileError || !volunteerProfile) {
+      return NextResponse.json({ recordings: [] })
+    }
+
+    const volunteerId = volunteerProfile.id
+
+    // Fetch recordings with dialogue and character info
+    const { data, error } = await supabaseAdmin
+      .from('voice_recording_takes')
+      .select(`
+        *,
+        dialogue_line:voice_dialogue_lines(
+          yoruba_dialogue,
+          english_interpretation,
+          character:voice_characters(name)
+        )
+      `)
+      .eq('volunteer_id', volunteerId)
+      .order('submitted_at', { ascending: false })
+
+    if (error) throw error
+    return NextResponse.json({ recordings: data || [] })
+  } catch (error) {
+    console.error('Failed to fetch recordings:', error)
+    return NextResponse.json({ error: 'Failed to fetch recordings' }, { status: 500 })
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData()
