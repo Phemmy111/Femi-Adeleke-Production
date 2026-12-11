@@ -424,25 +424,6 @@ export default function RecordingPage() {
                     <div className="absolute bottom-3 left-2 w-32 h-16 bg-red-500 z-50 rounded" />
                   </div>
                 )}
-                          </>
-                        )
-                      }
-                      return (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 p-4 text-center">
-                          <p className="font-semibold mb-2">Video not available</p>
-                          <a
-                            href={videoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-400 hover:text-blue-300 underline"
-                          >
-                            Open in YouTube
-                          </a>
-                        </div>
-                      )
-                    })()}
-                  </div>
-                )}
                 <p className="text-xs text-slate-500">
                   💡 {videoMuted ? 'Video is muted to prevent audio interference during recording.' : 'Use headphones to hear the video while recording without audio interference.'}
                 </p>
