@@ -10,13 +10,16 @@ export const dynamic = 'force-dynamic'
 
 // Extract YouTube video ID
 function getYouTubeId(url: string): string | null {
+  if (!url) return null
   const patterns = [
     /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([^&\n?#]+)/,
+    /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
   ]
   for (const pattern of patterns) {
     const match = url.match(pattern)
     if (match) return match[1]
   }
+  console.log('No pattern matched for URL:', url)
   return null
 }
 
@@ -359,21 +362,38 @@ export default function RecordingPage() {
                 {selectedScene.video_clip && (
                   <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4">
                     {(() => {
-                      const videoId = getYouTubeId(selectedScene.video_clip.video_url)
-                      console.log('Video URL:', selectedScene.video_clip.video_url)
+                      const videoUrl = selectedScene.video_clip.video_url
+                      const videoId = getYouTubeId(videoUrl)
+                      console.log('=== VIDEO DEBUG ===')
+                      console.log('Raw URL:', videoUrl)
                       console.log('Video ID:', videoId)
-                      console.log('Embed URL:', videoId ? getYouTubeEmbedUrl(videoId, 0, videoMuted) : 'No video ID')
-                      return videoId ? (
-                        <iframe
-                          key={videoMuted ? 'muted' : 'unmuted'}
-                          src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-slate-500">
-                          Invalid video URL
+                      console.log('Is valid:', !!videoId)
+                      if (videoId) {
+                        const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
+                        console.log('Embed URL:', embedUrl)
+                        return (
+                          <iframe
+                            key={videoMuted ? 'muted' : 'unmuted'}
+                            src={embedUrl}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                            title="YouTube video player"
+                          />
+                        )
+                      }
+                      return (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 p-4 text-center">
+                          <p className="font-semibold mb-2">Video not available</p>
+                          <p className="text-sm mb-3">URL: {videoUrl?.substring(0, 50)}...</p>
+                          <a
+                            href={videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-400 hover:text-blue-300 underline"
+                          >
+                            Open video in new tab
+                          </a>
                         </div>
                       )
                     })()}
