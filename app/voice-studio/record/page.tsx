@@ -25,7 +25,7 @@ function getYouTubeId(url: string): string | null {
 
 // Generate YouTube embed URL with start time
 function getYouTubeEmbedUrl(videoId: string, startTime: number, muted: boolean = false): string {
-  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0&mute=${muted ? 1 : 0}&enablejsapi=1&origin=${window.location.origin}`
+  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0&mute=${muted ? 1 : 0}`
 }
 
 export default function RecordingPage() {
@@ -381,27 +381,50 @@ export default function RecordingPage() {
                         console.log('Embed URL:', embedUrl)
                         if (!videoLoaded) {
                           return (
-                            <div
-                              onClick={() => setVideoLoaded(true)}
-                              className="w-full h-full flex flex-col items-center justify-center bg-slate-800 cursor-pointer hover:bg-slate-700 transition-colors"
-                            >
-                              <Play className="w-16 h-16 text-emerald-400 mb-4" />
-                              <p className="text-white font-semibold">Click to play video</p>
-                              <p className="text-slate-400 text-sm mt-2">
-                                {videoMuted ? 'Video will start muted' : 'Video will start with sound'}
-                              </p>
+                            <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800">
+                              <div className="text-center">
+                                <Play className="w-16 h-16 text-emerald-400 mb-4 mx-auto" />
+                                <p className="text-white font-semibold mb-2">Click to play video</p>
+                                <p className="text-slate-400 text-sm mb-4">
+                                  {videoMuted ? 'Video will start muted' : 'Video will start with sound'}
+                                </p>
+                                <button
+                                  onClick={() => setVideoLoaded(true)}
+                                  className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+                                >
+                                  Load Video
+                                </button>
+                                <div className="mt-4 pt-4 border-t border-white/10">
+                                  <a
+                                    href={videoUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-400 hover:text-blue-300 text-sm underline"
+                                  >
+                                    Or open in YouTube
+                                  </a>
+                                </div>
+                              </div>
                             </div>
                           )
                         }
                         return (
-                          <iframe
-                            key={videoMuted ? 'muted' : 'unmuted'}
-                            src={embedUrl}
-                            className="w-full h-full"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                            allowFullScreen
-                            title="YouTube video player"
-                          />
+                          <div className="relative w-full h-full">
+                            <iframe
+                              key={videoMuted ? 'muted' : 'unmuted'}
+                              src={embedUrl}
+                              className="w-full h-full"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                              title="YouTube video player"
+                            />
+                            <button
+                              onClick={() => setVideoLoaded(false)}
+                              className="absolute top-2 right-2 px-3 py-1 bg-black/70 hover:bg-black/90 rounded text-white text-sm transition-colors"
+                            >
+                              Close
+                            </button>
+                          </div>
                         )
                       }
                       return (
