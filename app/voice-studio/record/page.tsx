@@ -64,6 +64,21 @@ export default function RecordingPage() {
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
+  // Inject CSS to hide YouTube Share and More videos elements
+  useEffect(() => {
+    const style = document.createElement('style')
+    style.textContent = `
+      .ytp-share-button, .ytp-youtube-button, .ytp-share-panel {
+        display: none !important;
+      }
+      .ytp-pause-overlay, .ytp-endscreen-content {
+        display: none !important;
+      }
+    `
+    document.head.appendChild(style)
+    return () => document.head.removeChild(style)
+  }, [])
+
   useEffect(() => {
     if (!userId) {
       router.push('/sign-in?redirect_url=/voice-studio/record')
@@ -324,7 +339,7 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="aspect-video bg-black rounded-lg overflow-visible relative">
+                      <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
                         {(() => {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
                           if (videoId) {
@@ -336,10 +351,6 @@ export default function RecordingPage() {
                                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                   allowFullScreen
                                 />
-                                {/* Colored shield to block Share button (bottom-left of controls) - TEMPORARY FOR POSITIONING */}
-                                <div className="absolute bottom-10 left-2 w-24 h-12 bg-red-500/50 z-50" />
-                                {/* Colored shield to block More videos (below video on left) - TEMPORARY FOR POSITIONING */}
-                                <div className="absolute bottom-[-60px] left-0 w-40 h-20 bg-blue-500/50 z-50" />
                               </>
                             )
                           }
@@ -391,7 +402,7 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="aspect-video bg-black rounded-lg overflow-visible mb-16 relative">
+                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4 relative">
                     {(() => {
                       const videoUrl = selectedScene.video_clip.video_url
                       const videoId = getYouTubeId(videoUrl)
@@ -407,10 +418,6 @@ export default function RecordingPage() {
                               allowFullScreen
                               title="YouTube video player"
                             />
-                            {/* Colored shield to block Share button (bottom-left of controls) - TEMPORARY FOR POSITIONING */}
-                            <div className="absolute bottom-10 left-2 w-24 h-12 bg-red-500/50 z-50" />
-                            {/* Colored shield to block More videos (below video on left) - TEMPORARY FOR POSITIONING */}
-                            <div className="absolute bottom-[-60px] left-0 w-40 h-20 bg-blue-500/50 z-50" />
                           </>
                         )
                       }
