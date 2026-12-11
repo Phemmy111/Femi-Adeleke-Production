@@ -93,8 +93,8 @@ export default function RecordingPage() {
         // Extract unique video clips from dialogue lines
         const uniqueClips = new Map()
         characterLines.forEach((line: any) => {
-          if (line.clip && !uniqueClips.has(line.clip.id)) {
-            uniqueClips.set(line.clip.id, line.clip)
+          if (line.video_clip && !uniqueClips.has(line.video_clip.id)) {
+            uniqueClips.set(line.video_clip.id, line.video_clip)
           }
         })
         setVideoClips(Array.from(uniqueClips.values()))
