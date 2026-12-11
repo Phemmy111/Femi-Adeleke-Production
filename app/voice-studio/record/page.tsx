@@ -44,6 +44,7 @@ export default function RecordingPage() {
   const [dialogueLines, setDialogueLines] = useState<any[]>([])
   const [selectedLine, setSelectedLine] = useState<any>(null)
   const [videoClips, setVideoClips] = useState<any[]>([])
+  const [loadingClips, setLoadingClips] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Recording state
@@ -101,16 +102,23 @@ export default function RecordingPage() {
   }
 
   const loadVideoClips = async (productionId: string) => {
+    setLoadingClips(true)
     try {
       console.log('Loading video clips for production:', productionId)
       const res = await fetch('/api/voice-studio/clips')
       const data = await res.json()
       console.log('All clips loaded:', data)
-      if (res.ok) {
-        setVideoClips(data || [])
+      if (!res.ok) {
+        console.error('Failed to load clips - status:', res.status)
+        setVideoClips([])
+        return
       }
+      setVideoClips(data || [])
     } catch (error) {
       console.error('Failed to load video clips:', error)
+      setVideoClips([])
+    } finally {
+      setLoadingClips(false)
     }
   }
 
@@ -298,6 +306,7 @@ export default function RecordingPage() {
                 setSelectedAssignment(null)
                 setDialogueLines([])
                 setVideoClips([])
+                setLoadingClips(false)
               }}
               className="text-slate-400 hover:text-white mb-4 inline-block"
             >
@@ -309,8 +318,10 @@ export default function RecordingPage() {
               <p className="text-sm text-slate-400 mb-4">
                 Watch these clips to understand the scene before recording your dialogue lines.
               </p>
-              {videoClips.length === 0 ? (
+              {loadingClips ? (
                 <p className="text-slate-500">Loading video clips...</p>
+              ) : videoClips.length === 0 ? (
+                <p className="text-slate-500">No video clips available for this production.</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {videoClips.map((clip) => (
