@@ -367,8 +367,8 @@ export default function RecordingPage() {
                     >
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="font-semibold text-lg mb-1">{line.yoruba_text}</p>
-                          <p className="text-sm text-slate-400 mb-2">{line.english_text}</p>
+                          <p className="font-semibold text-lg mb-1">{line.yoruba_dialogue || line.yoruba_text || 'Dialogue'}</p>
+                          <p className="text-sm text-slate-400 mb-2">{line.english_interpretation || line.english_text || ''}</p>
                           <p className="text-xs text-slate-500">
                             {line.episode?.title || 'Episode'} • Scene {line.scene?.scene_number || '?'} • {line.start_timestamp}s - {line.end_timestamp}s
                           </p>
@@ -384,8 +384,8 @@ export default function RecordingPage() {
             {/* Recording Section */}
             {selectedLine && (
               <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-                <h2 className="text-xl font-semibold mb-4">Record: {selectedLine.yoruba_text}</h2>
-                <p className="text-sm text-slate-400 mb-4">{selectedLine.english_text}</p>
+                <h2 className="text-xl font-semibold mb-4">Record: {selectedLine.yoruba_dialogue || selectedLine.yoruba_text || 'Dialogue'}</h2>
+                <p className="text-sm text-slate-400 mb-4">{selectedLine.english_interpretation || selectedLine.english_text || ''}</p>
 
                 {!recordedBlob ? (
                   <div className="space-y-4">
@@ -432,7 +432,7 @@ export default function RecordingPage() {
                         }}
                         className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
                       >
-                        <RefreshCw className="w-5 h-5 inline mr-2" />
+                        <RotateCcw className="w-5 h-5 inline mr-2" />
                         Retake
                       </button>
                       <button
