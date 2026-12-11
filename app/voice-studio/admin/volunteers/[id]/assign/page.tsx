@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic'
 export default function VolunteerAssignPage() {
   const params = useParams()
   const router = useRouter()
+  const [volunteerId, setVolunteerId] = useState<string>('')
   const [volunteer, setVolunteer] = useState<any>(null)
   const [characters, setCharacters] = useState<any[]>([])
   const [assignedCharacterIds, setAssignedCharacterIds] = useState<Set<string>>(new Set())
@@ -17,16 +18,27 @@ export default function VolunteerAssignPage() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    loadVolunteer()
-    loadCharacters()
-  }, [params.id])
+    // Handle async params in Next.js 15+
+    const resolveParams = async () => {
+      const resolvedParams = await Promise.resolve(params)
+      setVolunteerId(resolvedParams.id as string)
+    }
+    resolveParams()
+  }, [params])
+
+  useEffect(() => {
+    if (volunteerId) {
+      loadVolunteer()
+      loadCharacters()
+    }
+  }, [volunteerId])
 
   const loadVolunteer = async () => {
     try {
       const res = await fetch('/api/voice-studio/volunteers')
       const data = await res.json()
       if (res.ok) {
-        const found = data.find((v: any) => v.id === params.id)
+        const found = data.find((v: any) => v.id === volunteerId)
         setVolunteer(found)
       }
     } catch (error) {
@@ -53,7 +65,7 @@ export default function VolunteerAssignPage() {
       const res = await fetch('/api/voice-studio/assignments')
       const data = await res.json()
       if (res.ok) {
-        const volunteerAssignments = data.filter((a: any) => a.volunteer_id === params.id)
+        const volunteerAssignments = data.filter((a: any) => a.volunteer_id === volunteerId)
         const ids = new Set(volunteerAssignments.map((a: any) => a.character_id))
         setAssignedCharacterIds(ids)
       }
@@ -82,7 +94,7 @@ export default function VolunteerAssignPage() {
     setSaving(true)
     try {
       // Delete existing assignments for this volunteer
-      const deleteRes = await fetch(`/api/voice-studio/assignments/volunteer/${params.id}`, {
+      const deleteRes = await fetch(`/api/voice-studio/assignments/volunteer/${volunteerId}`, {
         method: 'DELETE',
       })
 
@@ -101,7 +113,7 @@ export default function VolunteerAssignPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             character_id,
-            volunteer_id: params.id,
+            volunteer_id: volunteerId,
           }),
         })
 
