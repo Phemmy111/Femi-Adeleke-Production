@@ -28,9 +28,9 @@ function getYouTubeEmbedUrl(videoId: string, startTime: number, muted: boolean =
   return `https://www.youtube.com/embed/${videoId}?` +
     `rel=0&` + // Don't show related videos
     `modestbranding=1&` + // Minimal YouTube branding
-    `controls=1&` + // Show video controls
-    `disablekb=0&` + // Enable keyboard controls
-    `fs=1&` + // Enable fullscreen
+    `controls=0&` + // Hide video controls
+    `disablekb=1&` + // Disable keyboard controls
+    `fs=0&` + // Disable fullscreen
     `iv_load_policy=3&` + // Hide annotations
     `showinfo=0&` + // Hide video info
     `playsinline=1&` + // Play inline on mobile
