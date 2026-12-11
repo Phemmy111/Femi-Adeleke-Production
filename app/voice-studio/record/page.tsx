@@ -324,7 +324,7 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="relative aspect-video bg-black rounded-lg overflow-hidden mb-8">
+                      <div className="relative aspect-video bg-black rounded-lg overflow-hidden mb-6">
                         {(() => {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
                           if (videoId) {
@@ -346,7 +346,7 @@ export default function RecordingPage() {
                         {/* Shield to block Share button (bottom-left of video controls) */}
                         <div className="absolute bottom-3 left-2 w-32 h-16 bg-red-500 z-50 rounded" />
                         {/* Shield to block More videos section (below video) */}
-                        <div className="absolute bottom-[-40px] left-0 w-full h-16 bg-blue-500 z-50 rounded" />
+                        <div className="absolute bottom-[-20px] left-0 w-full h-16 bg-blue-500 z-50 rounded" />
                       </div>
                     )}
                   </button>
@@ -389,7 +389,7 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="relative mb-8">
+                  <div className="relative mb-6">
                     <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
                       {(() => {
                         const videoUrl = selectedScene.video_clip.video_url
@@ -425,7 +425,7 @@ export default function RecordingPage() {
                     {/* Shield to block Share button (bottom-left of video controls) */}
                     <div className="absolute bottom-3 left-2 w-32 h-16 bg-red-500 z-50 rounded" />
                     {/* Shield to block More videos section (below video) */}
-                    <div className="absolute bottom-[-40px] left-0 w-full h-16 bg-blue-500 z-50 rounded" />
+                    <div className="absolute bottom-[-20px] left-0 w-full h-16 bg-blue-500 z-50 rounded" />
                   </div>
                 )}
                 <p className="text-xs text-slate-500">
