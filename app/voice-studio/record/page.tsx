@@ -25,7 +25,17 @@ function getYouTubeId(url: string): string | null {
 
 // Generate YouTube embed URL with start time
 function getYouTubeEmbedUrl(videoId: string, startTime: number, muted: boolean = false): string {
-  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0&mute=${muted ? 1 : 0}`
+  return `https://www.youtube.com/embed/${videoId}?` +
+    `rel=0&` + // Don't show related videos
+    `modestbranding=1&` + // Minimal YouTube branding
+    `controls=1&` + // Show video controls
+    `disablekb=0&` + // Enable keyboard controls
+    `fs=1&` + // Enable fullscreen
+    `iv_load_policy=3&` + // Hide annotations
+    `showinfo=0&` + // Hide video info
+    `playsinline=1&` + // Play inline on mobile
+    `start=${startTime}&` +
+    `mute=${muted ? 1 : 0}`
 }
 
 export default function RecordingPage() {
@@ -39,7 +49,6 @@ export default function RecordingPage() {
   const [videoClips, setVideoClips] = useState<any[]>([])
   const [selectedScene, setSelectedScene] = useState<any>(null)
   const [videoMuted, setVideoMuted] = useState(false)
-  const [videoLoaded, setVideoLoaded] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Recording state
@@ -124,8 +133,19 @@ export default function RecordingPage() {
 
   const startRecording = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      mediaRecorderRef.current = new MediaRecorder(stream)
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          sampleRate: 48000,
+          channelCount: 1
+        }
+      })
+      mediaRecorderRef.current = new MediaRecorder(stream, {
+        mimeType: 'audio/webm;codecs=opus',
+        audioBitsPerSecond: 128000
+      })
       audioChunksRef.current = []
 
       mediaRecorderRef.current.ondataavailable = (event) => {
@@ -135,7 +155,7 @@ export default function RecordingPage() {
       }
 
       mediaRecorderRef.current.onstop = () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm;codecs=opus' })
         setRecordedBlob(blob)
         setRecordedUrl(URL.createObjectURL(blob))
         stream.getTracks().forEach(track => track.stop())
@@ -293,10 +313,7 @@ export default function RecordingPage() {
                 {videoClips.map((scene) => (
                   <button
                     key={scene.id}
-                    onClick={() => {
-                      setSelectedScene(scene)
-                      setVideoLoaded(false)
-                    }}
+                    onClick={() => setSelectedScene(scene)}
                     className="bg-white/5 border border-white/10 rounded-xl p-6 text-left hover:bg-white/10 transition-colors"
                   >
                     <h3 className="text-xl font-semibold mb-2">
@@ -343,7 +360,6 @@ export default function RecordingPage() {
                 setRecordingTime(0)
                 setCountdown(0)
                 setIsRecording(false)
-                setVideoLoaded(false)
               }}
               className="text-slate-400 hover:text-white mb-4 inline-block"
             >
@@ -372,72 +388,29 @@ export default function RecordingPage() {
                     {(() => {
                       const videoUrl = selectedScene.video_clip.video_url
                       const videoId = getYouTubeId(videoUrl)
-                      console.log('=== VIDEO DEBUG ===')
-                      console.log('Raw URL:', videoUrl)
-                      console.log('Video ID:', videoId)
-                      console.log('Is valid:', !!videoId)
                       if (videoId) {
                         const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
-                        console.log('Embed URL:', embedUrl)
-                        if (!videoLoaded) {
-                          return (
-                            <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800">
-                              <div className="text-center">
-                                <Play className="w-16 h-16 text-emerald-400 mb-4 mx-auto" />
-                                <p className="text-white font-semibold mb-2">Click to play video</p>
-                                <p className="text-slate-400 text-sm mb-4">
-                                  {videoMuted ? 'Video will start muted' : 'Video will start with sound'}
-                                </p>
-                                <button
-                                  onClick={() => setVideoLoaded(true)}
-                                  className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
-                                >
-                                  Load Video
-                                </button>
-                                <div className="mt-4 pt-4 border-t border-white/10">
-                                  <a
-                                    href={videoUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-400 hover:text-blue-300 text-sm underline"
-                                  >
-                                    Or open in YouTube
-                                  </a>
-                                </div>
-                              </div>
-                            </div>
-                          )
-                        }
                         return (
-                          <div className="relative w-full h-full">
-                            <iframe
-                              key={videoMuted ? 'muted' : 'unmuted'}
-                              src={embedUrl}
-                              className="w-full h-full"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                              allowFullScreen
-                              title="YouTube video player"
-                            />
-                            <button
-                              onClick={() => setVideoLoaded(false)}
-                              className="absolute top-2 right-2 px-3 py-1 bg-black/70 hover:bg-black/90 rounded text-white text-sm transition-colors"
-                            >
-                              Close
-                            </button>
-                          </div>
+                          <iframe
+                            key={videoMuted ? 'muted' : 'unmuted'}
+                            src={embedUrl}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                            title="YouTube video player"
+                          />
                         )
                       }
                       return (
                         <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 p-4 text-center">
                           <p className="font-semibold mb-2">Video not available</p>
-                          <p className="text-sm mb-3">URL: {videoUrl?.substring(0, 50)}...</p>
                           <a
                             href={videoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-blue-400 hover:text-blue-300 underline"
                           >
-                            Open video in new tab
+                            Open in YouTube
                           </a>
                         </div>
                       )
