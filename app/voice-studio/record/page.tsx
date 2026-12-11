@@ -324,17 +324,21 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                      <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
                         {(() => {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
                           if (videoId) {
                             return (
-                              <iframe
-                                src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
-                                className="w-full h-full"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                              />
+                              <>
+                                <iframe
+                                  src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
+                                  className="w-full h-full"
+                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                  allowFullScreen
+                                />
+                                {/* Transparent overlay to prevent clicking through to YouTube */}
+                                <div className="absolute inset-0 bg-transparent pointer-events-none" />
+                              </>
                             )
                           }
                           return (
@@ -385,21 +389,25 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4">
+                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4 relative">
                     {(() => {
                       const videoUrl = selectedScene.video_clip.video_url
                       const videoId = getYouTubeId(videoUrl)
                       if (videoId) {
                         const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
                         return (
-                          <iframe
-                            key={videoMuted ? 'muted' : 'unmuted'}
-                            src={embedUrl}
-                            className="w-full h-full"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                            title="YouTube video player"
-                          />
+                          <>
+                            <iframe
+                              key={videoMuted ? 'muted' : 'unmuted'}
+                              src={embedUrl}
+                              className="w-full h-full"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                              title="YouTube video player"
+                            />
+                            {/* Transparent overlay to prevent clicking through to YouTube */}
+                            <div className="absolute inset-0 bg-transparent pointer-events-none" />
+                          </>
                         )
                       }
                       return (
