@@ -124,8 +124,14 @@ export default function VolunteerAssignPage() {
         })
 
         if (!createRes.ok) {
-          const errorData = await createRes.json()
-          console.error('Failed to create assignment:', errorData)
+          const errorText = await createRes.text()
+          console.error('Failed to create assignment - status:', createRes.status, 'response:', errorText)
+          let errorData
+          try {
+            errorData = JSON.parse(errorText)
+          } catch {
+            errorData = { error: errorText || 'Unknown error' }
+          }
           alert(`Failed to save assignment: ${errorData.error || 'Unknown error'}`)
           setSaving(false)
           return
