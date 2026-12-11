@@ -64,18 +64,6 @@ export default function RecordingPage() {
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
-  // Inject CSS to hide YouTube UI elements while keeping controls
-  useEffect(() => {
-    const style = document.createElement('style')
-    style.textContent = `
-      .ytp-large-play-button, .ytp-title, .ytp-chrome-top, .ytp-chrome-bottom .ytp-chrome-controls .ytp-subtitles-button, .ytp-chrome-bottom .ytp-chrome-controls .ytp-settings-button {
-        display: none !important;
-      }
-    `
-    document.head.appendChild(style)
-    return () => document.head.removeChild(style)
-  }, [])
-
   useEffect(() => {
     if (!userId) {
       router.push('/sign-in?redirect_url=/voice-studio/record')
@@ -397,21 +385,27 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4">
+                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4 relative">
                     {(() => {
                       const videoUrl = selectedScene.video_clip.video_url
                       const videoId = getYouTubeId(videoUrl)
                       if (videoId) {
                         const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
                         return (
-                          <iframe
-                            key={videoMuted ? 'muted' : 'unmuted'}
-                            src={embedUrl}
-                            className="w-full h-full"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                            title="YouTube video player"
-                          />
+                          <>
+                            <iframe
+                              key={videoMuted ? 'muted' : 'unmuted'}
+                              src={embedUrl}
+                              className="w-full h-full"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                              title="YouTube video player"
+                            />
+                            {/* Transparent shield to block Share button (top-right) */}
+                            <div className="absolute top-0 right-0 w-24 h-12 bg-transparent z-10" />
+                            {/* Transparent shield to block More videos (appears at end) */}
+                            <div className="absolute bottom-16 right-0 w-32 h-20 bg-transparent z-10" />
+                          </>
                         )
                       }
                       return (
