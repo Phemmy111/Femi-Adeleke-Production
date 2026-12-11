@@ -25,7 +25,7 @@ function getYouTubeId(url: string): string | null {
 
 // Generate YouTube embed URL with start time
 function getYouTubeEmbedUrl(videoId: string, startTime: number, muted: boolean = false): string {
-  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0&mute=${muted ? 1 : 0}`
+  return `https://www.youtube.com/embed/${videoId}?start=${startTime}&autoplay=0&controls=1&rel=0&mute=${muted ? 1 : 0}&enablejsapi=1&origin=${window.location.origin}`
 }
 
 export default function RecordingPage() {
@@ -39,6 +39,7 @@ export default function RecordingPage() {
   const [videoClips, setVideoClips] = useState<any[]>([])
   const [selectedScene, setSelectedScene] = useState<any>(null)
   const [videoMuted, setVideoMuted] = useState(false)
+  const [videoLoaded, setVideoLoaded] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Recording state
@@ -292,7 +293,10 @@ export default function RecordingPage() {
                 {videoClips.map((scene) => (
                   <button
                     key={scene.id}
-                    onClick={() => setSelectedScene(scene)}
+                    onClick={() => {
+                      setSelectedScene(scene)
+                      setVideoLoaded(false)
+                    }}
                     className="bg-white/5 border border-white/10 rounded-xl p-6 text-left hover:bg-white/10 transition-colors"
                   >
                     <h3 className="text-xl font-semibold mb-2">
@@ -305,14 +309,17 @@ export default function RecordingPage() {
                       <div className="aspect-video bg-black rounded-lg overflow-hidden">
                         {(() => {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
-                          return videoId ? (
-                            <iframe
-                              src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
-                              className="w-full h-full"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                            />
-                          ) : (
+                          if (videoId) {
+                            return (
+                              <iframe
+                                src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
+                                className="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            )
+                          }
+                          return (
                             <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm">
                               Invalid video URL
                             </div>
@@ -336,6 +343,7 @@ export default function RecordingPage() {
                 setRecordingTime(0)
                 setCountdown(0)
                 setIsRecording(false)
+                setVideoLoaded(false)
               }}
               className="text-slate-400 hover:text-white mb-4 inline-block"
             >
@@ -371,6 +379,20 @@ export default function RecordingPage() {
                       if (videoId) {
                         const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
                         console.log('Embed URL:', embedUrl)
+                        if (!videoLoaded) {
+                          return (
+                            <div
+                              onClick={() => setVideoLoaded(true)}
+                              className="w-full h-full flex flex-col items-center justify-center bg-slate-800 cursor-pointer hover:bg-slate-700 transition-colors"
+                            >
+                              <Play className="w-16 h-16 text-emerald-400 mb-4" />
+                              <p className="text-white font-semibold">Click to play video</p>
+                              <p className="text-slate-400 text-sm mt-2">
+                                {videoMuted ? 'Video will start muted' : 'Video will start with sound'}
+                              </p>
+                            </div>
+                          )
+                        }
                         return (
                           <iframe
                             key={videoMuted ? 'muted' : 'unmuted'}
