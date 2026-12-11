@@ -32,7 +32,7 @@ function getYouTubeEmbedUrl(videoId: string, startTime: number): string {
     `iv_load_policy=3&` +
     `showinfo=0&` +
     `playsinline=1&` +
-    `mute=1`
+    `autoplay=0`
 }
 
 export default function RecordingPage() {
@@ -112,6 +112,19 @@ export default function RecordingPage() {
     } catch (error) {
       console.error('Failed to load dialogue:', error)
     }
+  }
+
+  const startCountdown = () => {
+    setCountdown(3)
+    let count = 3
+    countdownIntervalRef.current = setInterval(() => {
+      count--
+      setCountdown(count)
+      if (count <= 0) {
+        clearInterval(countdownIntervalRef.current!)
+        startRecording()
+      }
+    }, 1000)
   }
 
   const startRecording = async () => {
@@ -321,6 +334,8 @@ export default function RecordingPage() {
                 setRecordedBlob(null)
                 setRecordedUrl(null)
                 setRecordingTime(0)
+                setCountdown(0)
+                setIsRecording(false)
               }}
               className="text-slate-400 hover:text-white mb-4 inline-block"
             >
@@ -347,7 +362,7 @@ export default function RecordingPage() {
                   </div>
                 )}
                 <p className="text-xs text-slate-500">
-                  💡 Use headphones to hear the video while recording without audio interference
+                  💡 Click the video to play it. Use headphones to hear the video while recording without audio interference.
                 </p>
               </div>
 
@@ -391,7 +406,7 @@ export default function RecordingPage() {
                   <div className="space-y-4">
                     {!isRecording && countdown === 0 ? (
                       <button
-                        onClick={startRecording}
+                        onClick={startCountdown}
                         className="w-full py-4 bg-red-600 hover:bg-red-500 rounded-xl text-lg font-semibold transition-colors flex items-center justify-center gap-2"
                       >
                         <Mic className="w-6 h-6" />
@@ -429,6 +444,7 @@ export default function RecordingPage() {
                           setRecordedBlob(null)
                           setRecordedUrl(null)
                           setRecordingTime(0)
+                          setCountdown(0)
                         }}
                         className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
                       >
