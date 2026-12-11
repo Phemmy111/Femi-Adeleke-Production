@@ -14,6 +14,9 @@ export async function GET(req: NextRequest) {
       `)
       .order('created_at', { ascending: false })
 
+    console.log('Clips fetched:', data?.length || 0)
+    console.log('First clip data:', data?.[0])
+
     if (error) throw error
     return NextResponse.json(data)
   } catch (error) {
