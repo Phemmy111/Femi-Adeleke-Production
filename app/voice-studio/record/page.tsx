@@ -290,7 +290,7 @@ export default function RecordingPage() {
             ))}
           </div>
         ) : !selectedLine ? (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <button
               onClick={() => {
                 setSelectedAssignment(null)
@@ -301,56 +301,6 @@ export default function RecordingPage() {
             >
               ← Back to characters
             </button>
-
-            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-              <h2 className="text-xl font-semibold mb-4">Video Reference Clips</h2>
-              <p className="text-sm text-slate-400 mb-4">
-                Watch these clips to understand the scene before recording your dialogue lines.
-              </p>
-              {videoClips.length === 0 ? (
-                <p className="text-slate-500">No video clips available for this production.</p>
-              ) : (
-                <div className="space-y-6">
-                  {Object.entries(
-                    videoClips.reduce((acc: any, clip) => {
-                      const episodeTitle = clip.scene?.episode?.title || 'Unknown Episode'
-                      const sceneNumber = clip.scene?.scene_number || 0
-                      const key = `${episodeTitle}-Scene ${sceneNumber}`
-                      if (!acc[key]) {
-                        acc[key] = { episode: episodeTitle, scene: sceneNumber, clips: [] }
-                      }
-                      acc[key].clips.push(clip)
-                      return acc
-                    }, {})
-                  ).map(([key, group]: [string, any]) => (
-                    <div key={key} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                      <h3 className="font-semibold mb-3 text-emerald-400">
-                        {group.episode} - Scene {group.scene}
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {group.clips.map((clip: any) => (
-                          <div key={clip.id} className="bg-white/5 border border-white/10 rounded-lg p-3">
-                            <h4 className="font-medium mb-2 text-sm">{clip.title}</h4>
-                            <div className="aspect-video bg-black rounded-lg overflow-hidden">
-                              <iframe
-                                src={getYouTubeEmbedUrl(
-                                  getYouTubeId(clip.video_url)!,
-                                  0
-                                )}
-                                className="w-full h-full"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
             <h2 className="text-xl font-semibold mb-4">Select Dialogue Line</h2>
             {dialogueLines.map((line) => (
               <button
