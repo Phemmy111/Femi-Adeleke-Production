@@ -324,7 +324,7 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
+                      <div className="aspect-video bg-black rounded-lg overflow-visible relative">
                         {(() => {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
                           if (videoId) {
@@ -339,7 +339,7 @@ export default function RecordingPage() {
                                 {/* Colored shield to block Share button (bottom-right of controls) - TEMPORARY FOR POSITIONING */}
                                 <div className="absolute bottom-12 right-0 w-32 h-16 bg-red-500/50 z-50" />
                                 {/* Colored shield to block More videos (below video) - TEMPORARY FOR POSITIONING */}
-                                <div className="absolute bottom-0 right-0 w-full h-24 bg-blue-500/50 z-50" />
+                                <div className="absolute bottom-[-80px] right-0 w-full h-24 bg-blue-500/50 z-50" />
                               </>
                             )
                           }
@@ -391,7 +391,7 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4 relative">
+                  <div className="aspect-video bg-black rounded-lg overflow-visible mb-20 relative">
                     {(() => {
                       const videoUrl = selectedScene.video_clip.video_url
                       const videoId = getYouTubeId(videoUrl)
@@ -410,7 +410,7 @@ export default function RecordingPage() {
                             {/* Colored shield to block Share button (bottom-right of controls) - TEMPORARY FOR POSITIONING */}
                             <div className="absolute bottom-12 right-0 w-32 h-16 bg-red-500/50 z-50" />
                             {/* Colored shield to block More videos (below video) - TEMPORARY FOR POSITIONING */}
-                            <div className="absolute bottom-0 right-0 w-full h-24 bg-blue-500/50 z-50" />
+                            <div className="absolute bottom-[-80px] right-0 w-full h-24 bg-blue-500/50 z-50" />
                           </>
                         )
                       }
