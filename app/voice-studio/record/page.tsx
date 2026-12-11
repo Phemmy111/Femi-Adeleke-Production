@@ -34,6 +34,7 @@ function getYouTubeEmbedUrl(videoId: string, startTime: number, muted: boolean =
     `iv_load_policy=3&` + // Hide annotations
     `showinfo=0&` + // Hide video info
     `playsinline=1&` + // Play inline on mobile
+    `autoplay=1&` + // Autoplay the video
     `start=${startTime}&` +
     `mute=${muted ? 1 : 0}`
 }
