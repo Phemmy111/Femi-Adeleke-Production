@@ -24,8 +24,8 @@ function getYouTubeEmbedUrl(videoId: string): string {
   return `https://www.youtube.com/embed/${videoId}?` +
     `rel=0&` + // Don't show related videos
     `modestbranding=1&` + // Minimal YouTube branding
-    `controls=0&` + // Hide video controls
-    `disablekb=1&` + // Disable keyboard controls
+    `controls=1&` + // Show video controls (play/pause, seek)
+    `disablekb=0&` + // Enable keyboard controls
     `fs=0&` + // Disable fullscreen
     `iv_load_policy=3&` + // Hide annotations
     `showinfo=0&` + // Hide video info
@@ -201,15 +201,13 @@ export default function VideoClipsPage() {
                 <p className="text-sm text-slate-500 mb-4">Duration: {clip.duration_seconds}s</p>
 
                 {youtubeId && (
-                  <div className="relative aspect-video bg-black rounded-lg mb-4 overflow-hidden">
+                  <div className="aspect-video bg-black rounded-lg mb-4 overflow-hidden">
                     <iframe
                       src={getYouTubeEmbedUrl(youtubeId)}
                       className="w-full h-full"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
                     />
-                    {/* Transparent overlay to prevent clicking through to YouTube */}
-                    <div className="absolute inset-0 bg-transparent" />
                   </div>
                 )}
 

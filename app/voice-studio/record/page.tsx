@@ -28,8 +28,8 @@ function getYouTubeEmbedUrl(videoId: string, startTime: number, muted: boolean =
   return `https://www.youtube.com/embed/${videoId}?` +
     `rel=0&` + // Don't show related videos
     `modestbranding=1&` + // Minimal YouTube branding
-    `controls=0&` + // Hide video controls
-    `disablekb=1&` + // Disable keyboard controls
+    `controls=1&` + // Show video controls (play/pause, seek)
+    `disablekb=0&` + // Enable keyboard controls
     `fs=0&` + // Disable fullscreen
     `iv_load_policy=3&` + // Hide annotations
     `showinfo=0&` + // Hide video info
@@ -63,6 +63,18 @@ export default function RecordingPage() {
   const audioChunksRef = useRef<Blob[]>([])
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Inject CSS to hide YouTube UI elements while keeping controls
+  useEffect(() => {
+    const style = document.createElement('style')
+    style.textContent = `
+      .ytp-large-play-button, .ytp-title, .ytp-chrome-top, .ytp-chrome-bottom .ytp-chrome-controls .ytp-subtitles-button, .ytp-chrome-bottom .ytp-chrome-controls .ytp-settings-button {
+        display: none !important;
+      }
+    `
+    document.head.appendChild(style)
+    return () => document.head.removeChild(style)
+  }, [])
 
   useEffect(() => {
     if (!userId) {
@@ -324,21 +336,17 @@ export default function RecordingPage() {
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
                     {scene.video_clip && (
-                      <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
+                      <div className="aspect-video bg-black rounded-lg overflow-hidden">
                         {(() => {
                           const videoId = getYouTubeId(scene.video_clip.video_url)
                           if (videoId) {
                             return (
-                              <>
-                                <iframe
-                                  src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
-                                  className="w-full h-full"
-                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                  allowFullScreen
-                                />
-                                {/* Transparent overlay to prevent clicking through to YouTube */}
-                                <div className="absolute inset-0 bg-transparent" />
-                              </>
+                              <iframe
+                                src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
+                                className="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
                             )
                           }
                           return (
@@ -389,25 +397,21 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4 relative">
+                  <div className="aspect-video bg-black rounded-lg overflow-hidden mb-4">
                     {(() => {
                       const videoUrl = selectedScene.video_clip.video_url
                       const videoId = getYouTubeId(videoUrl)
                       if (videoId) {
                         const embedUrl = getYouTubeEmbedUrl(videoId, 0, videoMuted)
                         return (
-                          <>
-                            <iframe
-                              key={videoMuted ? 'muted' : 'unmuted'}
-                              src={embedUrl}
-                              className="w-full h-full"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              title="YouTube video player"
-                            />
-                            {/* Transparent overlay to prevent clicking through to YouTube */}
-                            <div className="absolute inset-0 bg-transparent" />
-                          </>
+                          <iframe
+                            key={videoMuted ? 'muted' : 'unmuted'}
+                            src={embedUrl}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                            title="YouTube video player"
+                          />
                         )
                       }
                       return (
