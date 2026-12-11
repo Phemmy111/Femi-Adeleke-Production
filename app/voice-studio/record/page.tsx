@@ -336,10 +336,10 @@ export default function RecordingPage() {
                                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                   allowFullScreen
                                 />
-                                {/* Colored shield to block Share button (top-right) - TEMPORARY FOR POSITIONING */}
-                                <div className="absolute top-0 right-0 w-24 h-12 bg-red-500/50 z-10" />
-                                {/* Colored shield to block More videos (appears at end) - TEMPORARY FOR POSITIONING */}
-                                <div className="absolute bottom-16 right-0 w-32 h-20 bg-blue-500/50 z-10" />
+                                {/* Colored shield to block Share button (bottom-right of controls) - TEMPORARY FOR POSITIONING */}
+                                <div className="absolute bottom-12 right-0 w-32 h-16 bg-red-500/50 z-50" />
+                                {/* Colored shield to block More videos (below video) - TEMPORARY FOR POSITIONING */}
+                                <div className="absolute bottom-0 right-0 w-full h-24 bg-blue-500/50 z-50" />
                               </>
                             )
                           }
@@ -407,10 +407,10 @@ export default function RecordingPage() {
                               allowFullScreen
                               title="YouTube video player"
                             />
-                            {/* Colored shield to block Share button (top-right) - TEMPORARY FOR POSITIONING */}
-                            <div className="absolute top-0 right-0 w-24 h-12 bg-red-500/50 z-10" />
-                            {/* Colored shield to block More videos (appears at end) - TEMPORARY FOR POSITIONING */}
-                            <div className="absolute bottom-16 right-0 w-32 h-20 bg-blue-500/50 z-10" />
+                            {/* Colored shield to block Share button (bottom-right of controls) - TEMPORARY FOR POSITIONING */}
+                            <div className="absolute bottom-12 right-0 w-32 h-16 bg-red-500/50 z-50" />
+                            {/* Colored shield to block More videos (below video) - TEMPORARY FOR POSITIONING */}
+                            <div className="absolute bottom-0 right-0 w-full h-24 bg-blue-500/50 z-50" />
                           </>
                         )
                       }
