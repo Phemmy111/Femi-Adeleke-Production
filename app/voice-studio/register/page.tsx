@@ -38,7 +38,7 @@ export default function RegisterPage() {
 
   const checkProfile = async () => {
     try {
-      const res = await fetch('/api/voice-studio/profile')
+      const res = await fetch(`/api/voice-studio/profile?userId=${userId}`)
       const data = await res.json()
       if (res.ok && data.profile) {
         setProfile(data.profile)

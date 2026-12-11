@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { auth } from '@clerk/nextjs/server'
 
 export async function GET(req: NextRequest) {
   try {
-    const { userId } = auth()
+    const { searchParams } = new URL(req.url)
+    const userId = searchParams.get('userId')
     console.log('Profile check - userId:', userId)
 
     if (!userId) {
