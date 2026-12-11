@@ -31,7 +31,8 @@ function getYouTubeEmbedUrl(videoId: string, startTime: number): string {
     `fs=1&` +
     `iv_load_policy=3&` +
     `showinfo=0&` +
-    `playsinline=1`
+    `playsinline=1&` +
+    `mute=1`
 }
 
 export default function RecordingPage() {
@@ -331,6 +332,9 @@ export default function RecordingPage() {
                     allowFullScreen
                   />
                 </div>
+                <p className="text-xs text-slate-500 mt-2">
+                  Video is muted during recording to prevent audio interference
+                </p>
                 <button
                   onClick={() => playVideoAtTimestamp(selectedLine.start_timestamp)}
                   className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition-colors"
