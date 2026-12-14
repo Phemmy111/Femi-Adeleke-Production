@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Upload, FileText, Sparkles, AlertCircle, CheckCircle, Loader2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -11,6 +11,25 @@ export default function ScriptAnalysisPage() {
   const [analysisResult, setAnalysisResult] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
   const [useAI, setUseAI] = useState(false)
+  const [productions, setProductions] = useState<any[]>([])
+  const [selectedProduction, setSelectedProduction] = useState<string>('')
+  const [newProductionName, setNewProductionName] = useState('')
+
+  useEffect(() => {
+    loadProductions()
+  }, [])
+
+  const loadProductions = async () => {
+    try {
+      const response = await fetch('/api/voice-studio/productions')
+      const data = await response.json()
+      if (response.ok) {
+        setProductions(data || [])
+      }
+    } catch (error) {
+      console.error('Error loading productions:', error)
+    }
+  }
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0]
@@ -56,6 +75,11 @@ export default function ScriptAnalysisPage() {
   const handleImport = async () => {
     if (!file || !analysisResult) return
 
+    if (!selectedProduction && !newProductionName) {
+      alert('Please select an existing production or enter a new production name')
+      return
+    }
+
     setIsAnalyzing(true)
     setError(null)
 
@@ -63,6 +87,12 @@ export default function ScriptAnalysisPage() {
       const formData = new FormData()
       formData.append('file', file)
       formData.append('action', 'import')
+      if (selectedProduction) {
+        formData.append('productionId', selectedProduction)
+      }
+      if (newProductionName) {
+        formData.append('newProductionName', newProductionName)
+      }
 
       const response = await fetch('/api/voice-studio/script-analysis', {
         method: 'POST',
@@ -91,6 +121,49 @@ export default function ScriptAnalysisPage() {
         <p className="text-slate-400">
           Upload a script file and let AI automatically extract characters, episodes, scenes, and dialogue lines
         </p>
+      </div>
+
+      {/* Production Selection */}
+      <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+        <h3 className="text-lg font-semibold mb-4">Select Production</h3>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Existing Production</label>
+            <select
+              value={selectedProduction}
+              onChange={(e) => {
+                setSelectedProduction(e.target.value)
+                setNewProductionName('')
+              }}
+              className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="">-- Select a production --</option>
+              {productions.map((prod) => (
+                <option key={prod.id} value={prod.id} className="bg-slate-800 text-white">
+                  {prod.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-px bg-white/10"></div>
+            <span className="text-sm text-slate-400">or create new</span>
+            <div className="flex-1 h-px bg-white/10"></div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">New Production Name</label>
+            <input
+              type="text"
+              value={newProductionName}
+              onChange={(e) => {
+                setNewProductionName(e.target.value)
+                setSelectedProduction('')
+              }}
+              placeholder="e.g., ASÁN (VANITY)"
+              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+        </div>
       </div>
 
       {/* Upload Section */}

@@ -31,6 +31,8 @@ export async function POST(request: NextRequest) {
     const file = formData.get('file') as File
     const action = formData.get('action') as string // 'analyze', 'import', or 'analyze-ai'
     const useAI = formData.get('useAI') === 'true'
+    const productionId = formData.get('productionId') as string | null
+    const newProductionName = formData.get('newProductionName') as string | null
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
@@ -70,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     // If action is 'import', also save to database
     if (action === 'import') {
-      const importResult = await importToDatabase(analysis)
+      const importResult = await importToDatabase(analysis, productionId, newProductionName)
       return NextResponse.json({ ...analysis, importResult })
     }
 
@@ -84,7 +86,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function importToDatabase(analysis: any) {
+async function importToDatabase(analysis: any, existingProductionId: string | null, newProductionName: string | null) {
   const result = {
     production: null,
     episodes: [],
@@ -96,31 +98,75 @@ async function importToDatabase(analysis: any) {
   try {
     // Create or get production
     let productionId: string | null = null
-    const productionTitle = analysis.production || 'Untitled Production'
 
-    const { data: existingProd, error: prodError } = await supabase
-      .from('voice_productions')
-      .select('id')
-      .eq('title', productionTitle)
-      .single()
-
-    if (existingProd) {
-      productionId = existingProd.id
-    } else if (prodError && prodError.code === 'PGRST116') {
-      // Not found, create new
+    // If user selected an existing production
+    if (existingProductionId) {
+      productionId = existingProductionId
+      const { data: prod } = await supabase
+        .from('voice_productions')
+        .select('title')
+        .eq('id', existingProductionId)
+        .single()
+      if (prod) {
+        result.production = { id: productionId, title: prod.title }
+      }
+    }
+    // If user entered a new production name
+    else if (newProductionName) {
       const { data: newProd, error: createProdError } = await supabase
         .from('voice_productions')
-        .insert({ title: productionTitle, description: 'Imported from script analysis' })
+        .insert({ title: newProductionName, description: 'Imported from script analysis' })
         .select('id')
         .single()
 
       if (newProd) {
         productionId = newProd.id
+        result.production = { id: productionId, title: newProductionName }
       } else {
         result.errors.push(`Failed to create production: ${createProdError?.message}`)
       }
-    } else {
-      result.errors.push(`Production check error: ${prodError?.message}`)
+    }
+    // Fallback to extracted production title
+    else if (analysis.production) {
+      const productionTitle = analysis.production
+      const { data: existingProd, error: prodError } = await supabase
+        .from('voice_productions')
+        .select('id')
+        .eq('title', productionTitle)
+        .single()
+
+      if (existingProd) {
+        productionId = existingProd.id
+      } else if (prodError && prodError.code === 'PGRST116') {
+        const { data: newProd, error: createProdError } = await supabase
+          .from('voice_productions')
+          .insert({ title: productionTitle, description: 'Imported from script analysis' })
+          .select('id')
+          .single()
+
+        if (newProd) {
+          productionId = newProd.id
+        } else {
+          result.errors.push(`Failed to create production: ${createProdError?.message}`)
+        }
+      } else {
+        result.errors.push(`Production check error: ${prodError?.message}`)
+      }
+    }
+    // Last resort: create "Untitled Production"
+    else {
+      const { data: newProd, error: createProdError } = await supabase
+        .from('voice_productions')
+        .insert({ title: 'Untitled Production', description: 'Imported from script analysis' })
+        .select('id')
+        .single()
+
+      if (newProd) {
+        productionId = newProd.id
+        result.production = { id: productionId, title: 'Untitled Production' }
+      } else {
+        result.errors.push(`Failed to create production: ${createProdError?.message}`)
+      }
     }
 
     if (!productionId) {
