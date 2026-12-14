@@ -416,6 +416,10 @@ function parseScript(text: string) {
 
 // AI-powered script analysis using multiple providers
 async function analyzeWithAI(text: string, providerType: string = 'auto'): Promise<any> {
+  // Truncate text to fit within token limits (approx 4000 tokens ~ 10,000 characters)
+  const MAX_CHARS = 10000
+  const truncatedText = text.length > MAX_CHARS ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
+
   const prompt = `Analyze this film script and extract the following information in JSON format:
 {
   "production": "Title of the production",
@@ -454,7 +458,7 @@ Important guidelines:
 - If format is different, still extract the dialogue pairs
 
 Script content:
-${text.substring(0, 15000)}`
+${truncatedText}`
 
   // Get active providers from database
   const providers = await getActiveProviders()
@@ -481,6 +485,10 @@ ${text.substring(0, 15000)}`
       }
     } catch (error) {
       console.error(`AI provider ${provider.display_name} failed:`, error)
+      // Check if it's a token limit error
+      if (error instanceof Error && error.message.includes('token')) {
+        throw new Error(`Token limit exceeded. The script is too large for ${provider.display_name}. Please use a model with higher token limits or split the script into smaller parts.`)
+      }
       continue
     }
   }
