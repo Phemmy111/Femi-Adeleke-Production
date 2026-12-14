@@ -10,6 +10,7 @@ export default function ScriptAnalysisPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [analysisResult, setAnalysisResult] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
+  const [useAI, setUseAI] = useState(false)
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0]
@@ -31,6 +32,7 @@ export default function ScriptAnalysisPage() {
       const formData = new FormData()
       formData.append('file', file)
       formData.append('action', 'analyze')
+      formData.append('useAI', useAI.toString())
 
       const response = await fetch('/api/voice-studio/script-analysis', {
         method: 'POST',
@@ -120,28 +122,47 @@ export default function ScriptAnalysisPage() {
         </div>
 
         {file && (
-          <div className="mt-6 flex items-center justify-between p-4 bg-white/5 rounded-lg">
-            <div className="flex items-center gap-3">
-              <FileText className="w-5 h-5 text-emerald-400" />
-              <div>
-                <p className="font-medium">{file.name}</p>
-                <p className="text-sm text-slate-400">{(file.size / 1024).toFixed(2)} KB</p>
+          <div className="mt-6 space-y-4">
+            <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+              <div className="flex items-center gap-3">
+                <FileText className="w-5 h-5 text-emerald-400" />
+                <div>
+                  <p className="font-medium">{file.name}</p>
+                  <p className="text-sm text-slate-400">{(file.size / 1024).toFixed(2)} KB</p>
+                </div>
               </div>
             </div>
+
+            <div className="flex items-center gap-3 p-4 bg-white/5 rounded-lg">
+              <input
+                type="checkbox"
+                id="use-ai"
+                checked={useAI}
+                onChange={(e) => setUseAI(e.target.checked)}
+                className="w-5 h-5 rounded border-white/20 bg-white/10 text-emerald-600 focus:ring-emerald-500"
+              />
+              <label htmlFor="use-ai" className="flex-1">
+                <p className="font-medium">Use AI for Analysis</p>
+                <p className="text-sm text-slate-400">
+                  AI will use Gemini, OpenRouter, or Groq for more accurate extraction
+                </p>
+              </label>
+            </div>
+
             <button
               onClick={handleAnalyze}
               disabled={isAnalyzing}
-              className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+              className="w-full px-6 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
             >
               {isAnalyzing ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Analyzing...
+                  {useAI ? 'Analyzing with AI...' : 'Analyzing...'}
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  Analyze Script
+                  {useAI ? 'Analyze with AI' : 'Analyze Script'}
                 </>
               )}
             </button>
@@ -163,9 +184,22 @@ export default function ScriptAnalysisPage() {
       {/* Results Display */}
       {analysisResult && (
         <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6">
-          <div className="flex items-center gap-3">
-            <CheckCircle className="w-6 h-6 text-emerald-400" />
-            <h2 className="text-xl font-bold">Analysis Complete</h2>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <CheckCircle className="w-6 h-6 text-emerald-400" />
+              <h2 className="text-xl font-bold">Analysis Complete</h2>
+            </div>
+            {analysisResult.aiUsed && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-indigo-500/20 text-indigo-400 rounded-full text-sm">
+                <Sparkles className="w-4 h-4" />
+                AI Used: {analysisResult.aiProvider || 'Auto'}
+              </div>
+            )}
+            {analysisResult.manualParserFallback && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-orange-500/20 text-orange-400 rounded-full text-sm">
+                Manual Parser Fallback
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

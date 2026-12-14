@@ -9,21 +9,64 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
+// AI Provider configuration
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY
+const GROQ_API_KEY = process.env.GROQ_API_KEY
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File
-    const action = formData.get('action') as string // 'analyze' or 'import'
+    const action = formData.get('action') as string // 'analyze', 'import', or 'analyze-ai'
+    const useAI = formData.get('useAI') === 'true'
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
     }
 
     // Read file content
-    const text = await file.text()
+    let text: string
+    if (file.name.endsWith('.docx')) {
+      // For .docx files, we need to extract text
+      // For now, we'll skip .docx and ask for .txt
+      return NextResponse.json(
+        { error: 'Please save .docx files as .txt format before uploading. The current parser works with plain text files.' },
+        { status: 400 }
+      )
+    } else {
+      text = await file.text()
+    }
 
-    // Parse the script
-    const analysis = parseScript(text)
+    let analysis: any
+
+    if (useAI || action === 'analyze-ai') {
+      // Use AI for analysis
+      try {
+        analysis = await analyzeWithAI(text)
+      } catch (aiError) {
+        console.error('AI analysis failed, falling back to manual parser:', aiError)
+        analysis = parseScript(text)
+        analysis.aiUsed = false
+        analysis.aiError = aiError instanceof Error ? aiError.message : 'AI analysis failed'
+      }
+    } else {
+      // Use manual parser
+      analysis = parseScript(text)
+      analysis.aiUsed = false
+
+      // If manual parser didn't extract much data, try AI as fallback
+      if (!analysis.production || analysis.dialogueLines.length < 5) {
+        console.log('Manual parser extracted limited data, trying AI as fallback')
+        try {
+          const aiAnalysis = await analyzeWithAI(text)
+          analysis = { ...aiAnalysis, manualParserFallback: true }
+        } catch (aiError) {
+          console.error('AI fallback also failed:', aiError)
+          analysis.aiError = aiError instanceof Error ? aiError.message : 'AI fallback failed'
+        }
+      }
+    }
 
     // If action is 'import', also save to database
     if (action === 'import') {
@@ -374,4 +417,177 @@ function parseScript(text: string) {
   }
 
   return result
+}
+
+// AI-powered script analysis using multiple providers
+async function analyzeWithAI(text: string, provider: string = 'auto'): Promise<any> {
+  const prompt = `Analyze this film script and extract the following information in JSON format:
+{
+  "production": "Title of the production",
+  "episodes": [
+    {
+      "number": 1,
+      "title": "Episode title",
+      "scenes": number of scenes,
+      "dialogueLines": number of dialogue lines
+    }
+  ],
+  "characters": [
+    {
+      "name": "Character name",
+      "isNew": true
+    }
+  ],
+  "dialogueLines": [
+    {
+      "character": "Character name",
+      "yoruba": "Yoruba dialogue text",
+      "english": "English interpretation",
+      "scene": scene number,
+      "episode": episode number,
+      "lineNumber": line number in episode
+    }
+  ]
+}
+
+Important guidelines:
+- Extract ALL characters who speak dialogue
+- Extract ALL dialogue lines with both Yoruba and English text
+- Match dialogue to the correct episode and scene
+- Character names are in ALL CAPS
+- Look for YORUBA: and ENGLISH INTERPRETATION: labels
+- If format is different, still extract the dialogue pairs
+
+Script content:
+${text.substring(0, 15000)}`
+
+  // Try providers in order
+  const providers = provider === 'auto' 
+    ? ['gemini', 'openrouter', 'groq'].filter(p => {
+        const key = p === 'gemini' ? GEMINI_API_KEY : p === 'openrouter' ? OPENROUTER_API_KEY : GROQ_API_KEY
+        return !!key
+      })
+    : [provider]
+
+  for (const p of providers) {
+    try {
+      const result = await callAIProvider(p, prompt)
+      if (result) {
+        return { ...result, aiProvider: p, aiUsed: true }
+      }
+    } catch (error) {
+      console.error(`AI provider ${p} failed:`, error)
+      continue
+    }
+  }
+
+  throw new Error('All AI providers failed')
+}
+
+async function callAIProvider(provider: string, prompt: string): Promise<any> {
+  switch (provider) {
+    case 'gemini':
+      return await callGemini(prompt)
+    case 'openrouter':
+      return await callOpenRouter(prompt)
+    case 'groq':
+      return await callGroq(prompt)
+    default:
+      throw new Error(`Unknown AI provider: ${provider}`)
+  }
+}
+
+async function callGemini(prompt: string): Promise<any> {
+  if (!GEMINI_API_KEY) throw new Error('Gemini API key not configured')
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 8192,
+        },
+      }),
+    }
+  )
+
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'Gemini API error')
+  }
+
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text
+  if (!text) throw new Error('No response from Gemini')
+
+  // Extract JSON from response
+  const jsonMatch = text.match(/\{[\s\S]*\}/)
+  if (!jsonMatch) throw new Error('No JSON found in Gemini response')
+
+  return JSON.parse(jsonMatch[0])
+}
+
+async function callOpenRouter(prompt: string): Promise<any> {
+  if (!OPENROUTER_API_KEY) throw new Error('OpenRouter API key not configured')
+
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: 'anthropic/claude-3-haiku',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.1,
+      max_tokens: 8192,
+    }),
+  })
+
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'OpenRouter API error')
+  }
+
+  const text = data.choices?.[0]?.message?.content
+  if (!text) throw new Error('No response from OpenRouter')
+
+  const jsonMatch = text.match(/\{[\s\S]*\}/)
+  if (!jsonMatch) throw new Error('No JSON found in OpenRouter response')
+
+  return JSON.parse(jsonMatch[0])
+}
+
+async function callGroq(prompt: string): Promise<any> {
+  if (!GROQ_API_KEY) throw new Error('Groq API key not configured')
+
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${GROQ_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.1,
+      max_tokens: 8192,
+    }),
+  })
+
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'Groq API error')
+  }
+
+  const text = data.choices?.[0]?.message?.content
+  if (!text) throw new Error('No response from Groq')
+
+  const jsonMatch = text.match(/\{[\s\S]*\}/)
+  if (!jsonMatch) throw new Error('No JSON found in Groq response response')
+
+  return JSON.parse(jsonMatch[0])
 }
