@@ -788,23 +788,25 @@ async function analyzeWithAI(text: string, providerType: string = 'auto'): Promi
   const prompt = `Analyze this film script and extract the following information in JSON format.
 
 CRITICAL INSTRUCTIONS:
-1. Extract EVERY character name from the script - do not skip any character that speaks
-2. Character names with Yoruba diacritical marks (GBỌ́LÁHÀN, Ọ̀TÚN, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, BÀBÁ TẸ́WỌ́GBÁFÀ, etc.) MUST be preserved exactly
-3. Extract the ACTUAL scene numbers from script headers (e.g., "SCENE 1", "SCENE 2", "SCENE 13", "SCENE 14", "SCENE 15", "SCENE 16")
-4. For each dialogue line, associate it with the EXACT scene number where it appears in the script
-5. If dialogue appears in PROLOGUE (before Scene 1), use scene number 0
-6. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do NOT normalize, transliterate, or change them
-7. Do NOT invent dialogue - only extract what is explicitly in the script
-8. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it EXACTLY as-is
-9. Character names like "ATTENDANT 1", "ATTENDANT 2", "THIRD CHIEF" should be included
-10. The scene number for each dialogue line MUST match the scene header above it in the script
+1. ALWAYS include the "episodes" array - it MUST have at least one episode with number 1
+2. Extract EVERY character name from the script - do not skip any character that speaks
+3. Character names with Yoruba diacritical marks (GBỌ́LÁHÀN, Ọ̀TÚN, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, BÀBÁ TẸ́WỌ́GBÁFÀ, etc.) MUST be preserved exactly
+4. Extract the ACTUAL scene numbers from script headers (e.g., "SCENE 1", "SCENE 2", "SCENE 13", "SCENE 14", "SCENE 15", "SCENE 16")
+5. For each dialogue line, associate it with the EXACT scene number where it appears in the script
+6. If dialogue appears in PROLOGUE (before Scene 1), use scene number 0
+7. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do NOT normalize, transliterate, or change them
+8. Do NOT invent dialogue - only extract what is explicitly in the script
+9. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it EXACTLY as-is
+10. Character names like "ATTENDANT 1", "ATTENDANT 2", "THIRD CHIEF" should be included
+11. The scene number for each dialogue line MUST match the scene header above it in the script
+12. The "episodes" array is REQUIRED - do not return an empty array
 
 {
   "production": "Title of the production",
   "episodes": [
     {
       "number": 1,
-      "title": "Episode title",
+      "title": "Episode title (extract from EPISODE header or 'Episode 1')",
       "scenes": number of scenes,
       "dialogueLines": number of dialogue lines
     }
@@ -821,7 +823,7 @@ CRITICAL INSTRUCTIONS:
       "yoruba": "Yoruba dialogue text (exact characters)",
       "english": "English interpretation",
       "scene": ACTUAL scene number from script header (e.g., 1, 2, 3, 13, 14, 15, 16 - use 0 only for prologue),
-      "episode": episode number,
+      "episode": episode number (should be 1 for single episode scripts),
       "lineNumber": line number in episode
     }
   ]
@@ -833,8 +835,10 @@ CRITICAL INSTRUCTIONS:
 - Maintain exact spelling, accents, and diacritics from the original text
 - Character names are in ALL CAPS with Yoruba characters preserved
 - The Yoruba text contains UTF-8 Unicode characters - do not encode or decode them
-- Extract ALL characters who speak dialogue
+- Extract ALL characters who speak dialogue - don't skip any
 - Extract ALL dialogue lines with both Yoruba and English text
+- Characters to extract: ADÉGÚN, ATTENDANT 1, ATTENDANT 2, BÀBÁ TẸ́WỌ́GBÁFÀ, ÀKÀNNÍ, GBỌ́LÁHÀN, ỌBA ỌLÁTÚNDÉ, ELDERLY WITNESS, ADÉṢÍNÀ, BASHORUN, Ọ̀TÚN, THIRD CHIEF, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, ADÉWÁLÉ
+- Do NOT skip GBỌ́LÁHÀN, Ọ̀TÚN, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, or BÀBÁ TẸ́WỌ́GBÁFÀ
 - Match dialogue to the correct episode and scene
 - Look for YORUBA: and ENGLISH INTERPRETATION: labels
 - If format is different, still extract the dialogue pairs
@@ -863,6 +867,25 @@ ${truncatedText}`
     try {
       const result = await callAIProvider(provider, prompt)
       if (result) {
+        // Ensure episodes array exists and has at least one episode
+        if (!result.episodes || result.episodes.length === 0) {
+          console.warn('AI did not extract episodes, adding default episode')
+          result.episodes = [{
+            number: 1,
+            title: result.production || 'Episode 1',
+            scenes: 0,
+            dialogueLines: result.dialogueLines?.length || 0,
+          }]
+        }
+
+        // Ensure all dialogue lines have episode number
+        if (result.dialogueLines) {
+          result.dialogueLines = result.dialogueLines.map((d: any) => ({
+            ...d,
+            episode: d.episode || 1,
+          }))
+        }
+
         return { ...result, aiProvider: provider.display_name, aiUsed: true, providerId: provider.id, scriptTruncated: wasTruncated }
       }
     } catch (error) {
