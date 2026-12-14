@@ -30,6 +30,7 @@ export default function ScriptAnalysisPage() {
     try {
       const formData = new FormData()
       formData.append('file', file)
+      formData.append('action', 'analyze')
 
       const response = await fetch('/api/voice-studio/script-analysis', {
         method: 'POST',
@@ -43,6 +44,37 @@ export default function ScriptAnalysisPage() {
       }
 
       setAnalysisResult(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred')
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
+
+  const handleImport = async () => {
+    if (!file || !analysisResult) return
+
+    setIsAnalyzing(true)
+    setError(null)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('action', 'import')
+
+      const response = await fetch('/api/voice-studio/script-analysis', {
+        method: 'POST',
+        body: formData,
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to import to database')
+      }
+
+      setAnalysisResult(data)
+      alert('Import completed successfully!')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')
     } finally {
@@ -199,15 +231,32 @@ export default function ScriptAnalysisPage() {
               Upload Another Script
             </button>
             <button
-              onClick={() => {
-                // TODO: Implement import to database
-                alert('Import to database - coming soon!')
-              }}
-              className="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all"
+              onClick={handleImport}
+              disabled={isAnalyzing}
+              className="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 text-white font-semibold rounded-xl transition-all flex items-center justify-center gap-2"
             >
-              Import to Database
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Importing...
+                </>
+              ) : (
+                'Import to Database'
+              )}
             </button>
           </div>
+
+          {/* Import Errors */}
+          {analysisResult.importResult?.errors && analysisResult.importResult.errors.length > 0 && (
+            <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl p-4">
+              <h3 className="font-medium text-orange-400 mb-2">Import Warnings/Errors</h3>
+              <ul className="text-sm text-orange-300 space-y-1">
+                {analysisResult.importResult.errors.map((err: string, idx: number) => (
+                  <li key={idx}>• {err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+// Initialize Supabase client with service role for admin operations
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File
+    const action = formData.get('action') as string // 'analyze' or 'import'
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
@@ -18,6 +25,12 @@ export async function POST(request: NextRequest) {
     // Parse the script
     const analysis = parseScript(text)
 
+    // If action is 'import', also save to database
+    if (action === 'import') {
+      const importResult = await importToDatabase(analysis)
+      return NextResponse.json({ ...analysis, importResult })
+    }
+
     return NextResponse.json(analysis)
   } catch (error) {
     console.error('Script analysis error:', error)
@@ -25,6 +38,197 @@ export async function POST(request: NextRequest) {
       { error: 'Failed to analyze script' },
       { status: 500 }
     )
+  }
+}
+
+async function importToDatabase(analysis: any) {
+  const result = {
+    production: null,
+    episodes: [],
+    characters: [],
+    dialogueLines: [],
+    errors: [] as string[],
+  }
+
+  try {
+    // Create or get production
+    let productionId: string | null = null
+    if (analysis.production) {
+      const { data: existingProd, error: prodError } = await supabase
+        .from('voice_productions')
+        .select('id')
+        .eq('title', analysis.production)
+        .single()
+
+      if (existingProd) {
+        productionId = existingProd.id
+      } else if (prodError && prodError.code === 'PGRST116') {
+        // Not found, create new
+        const { data: newProd, error: createProdError } = await supabase
+          .from('voice_productions')
+          .insert({ title: analysis.production, description: 'Imported from script analysis' })
+          .select('id')
+          .single()
+
+        if (newProd) {
+          productionId = newProd.id
+        } else {
+          result.errors.push(`Failed to create production: ${createProdError?.message}`)
+        }
+      } else {
+        result.errors.push(`Production check error: ${prodError?.message}`)
+      }
+    }
+
+    if (!productionId) {
+      result.errors.push('Could not create or find production')
+      return result
+    }
+
+    result.production = { id: productionId, title: analysis.production }
+
+    // Create or get characters
+    const characterMap = new Map<string, string>()
+    for (const char of analysis.characters) {
+      const { data: existingChar, error: charError } = await supabase
+        .from('voice_characters')
+        .select('id')
+        .eq('name', char.name)
+        .eq('production_id', productionId)
+        .single()
+
+      if (existingChar) {
+        characterMap.set(char.name, existingChar.id)
+        result.characters.push({ id: existingChar.id, name: char.name, isNew: false })
+      } else if (charError && charError.code === 'PGRST116') {
+        const { data: newChar, error: createCharError } = await supabase
+          .from('voice_characters')
+          .insert({
+            name: char.name,
+            production_id: productionId,
+            description: `Character from ${analysis.production}`,
+          })
+          .select('id')
+          .single()
+
+        if (newChar) {
+          characterMap.set(char.name, newChar.id)
+          result.characters.push({ id: newChar.id, name: char.name, isNew: true })
+        } else {
+          result.errors.push(`Failed to create character ${char.name}: ${createCharError?.message}`)
+        }
+      }
+    }
+
+    // Create episodes and scenes
+    for (const ep of analysis.episodes) {
+      const { data: existingEp, error: epError } = await supabase
+        .from('voice_episodes')
+        .select('id')
+        .eq('production_id', productionId)
+        .eq('episode_number', ep.number)
+        .single()
+
+      let episodeId: string | null = null
+
+      if (existingEp) {
+        episodeId = existingEp.id
+      } else if (epError && epError.code === 'PGRST116') {
+        const { data: newEp, error: createEpError } = await supabase
+          .from('voice_episodes')
+          .insert({
+            production_id: productionId,
+            episode_number: ep.number,
+            title: ep.title,
+          })
+          .select('id')
+          .single()
+
+        if (newEp) {
+          episodeId = newEp.id
+        } else {
+          result.errors.push(`Failed to create episode ${ep.number}: ${createEpError?.message}`)
+          continue
+        }
+      } else {
+        result.errors.push(`Episode check error: ${epError?.message}`)
+        continue
+      }
+
+      result.episodes.push({ id: episodeId, number: ep.number, title: ep.title })
+
+      // Create dialogue lines
+      for (const dialogue of analysis.dialogueLines) {
+        if (dialogue.episode !== ep.number) continue
+
+        const characterId = characterMap.get(dialogue.character)
+        if (!characterId) {
+          result.errors.push(`Character not found for dialogue: ${dialogue.character}`)
+          continue
+        }
+
+        // Get or create scene
+        let sceneId: string | null = null
+        if (dialogue.scene) {
+          const { data: existingScene, error: sceneError } = await supabase
+            .from('voice_scenes')
+            .select('id')
+            .eq('episode_id', episodeId)
+            .eq('scene_number', dialogue.scene)
+            .single()
+
+          if (existingScene) {
+            sceneId = existingScene.id
+          } else if (sceneError && sceneError.code === 'PGRST116') {
+            const { data: newScene, error: createSceneError } = await supabase
+              .from('voice_scenes')
+              .insert({
+                episode_id: episodeId,
+                scene_number: dialogue.scene,
+                title: `Scene ${dialogue.scene}`,
+              })
+              .select('id')
+              .single()
+
+            if (newScene) {
+              sceneId = newScene.id
+            } else {
+              result.errors.push(`Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
+            }
+          }
+        }
+
+        if (!sceneId) {
+          result.errors.push(`Scene not found for dialogue line`)
+          continue
+        }
+
+        // Create dialogue line
+        const { data: newDialogue, error: createDialogueError } = await supabase
+          .from('voice_dialogue_lines')
+          .insert({
+            scene_id: sceneId,
+            character_id: characterId,
+            yoruba_dialogue: dialogue.yoruba,
+            english_dialogue: dialogue.english,
+            line_number: dialogue.lineNumber || 0,
+          })
+          .select('id')
+          .single()
+
+        if (newDialogue) {
+          result.dialogueLines.push({ id: newDialogue.id, character: dialogue.character })
+        } else {
+          result.errors.push(`Failed to create dialogue line: ${createDialogueError?.message}`)
+        }
+      }
+    }
+
+    return result
+  } catch (error) {
+    console.error('Import error:', error)
+    result.errors.push(`Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    return result
   }
 }
 
@@ -46,16 +250,17 @@ function parseScript(text: string) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
 
-    // Extract production title
-    if (line.match(/^[A-Z\s]+$/i) && i < 10 && !result.production) {
-      const potentialTitle = line.trim()
-      if (potentialTitle.length > 2 && potentialTitle.length < 50) {
-        result.production = potentialTitle
-      }
+    // Skip empty lines
+    if (!line) continue
+
+    // Extract production title (first all-caps line with parentheses)
+    if (!result.production && line.match(/^[A-Z\s]+\([A-Z\s]+\)$/)) {
+      result.production = line
+      continue
     }
 
-    // Extract episode
-    const episodeMatch = line.match(/^EPISODE\s+(\d+):\s*(.+)$/i)
+    // Extract episode (EPISODE 1 THE NIGHT OF BLOOD or EPISODE 1: THE NIGHT OF BLOOD)
+    const episodeMatch = line.match(/^EPISODE\s+(\d+)\s*[:—]?\s*(.+)$/i)
     if (episodeMatch) {
       if (currentEpisode) {
         result.episodes.push(currentEpisode)
@@ -70,8 +275,8 @@ function parseScript(text: string) {
       continue
     }
 
-    // Extract scene
-    const sceneMatch = line.match(/^SCENE\s+(\d+)\s*—\s*(.+)$/i)
+    // Extract scene (SCENE 1 — A KINGDOM UNDER A WISE KING)
+    const sceneMatch = line.match(/^SCENE\s+(\d+)\s*[—–-]\s*(.+)$/i)
     if (sceneMatch) {
       currentScene = {
         number: parseInt(sceneMatch[1]),
@@ -84,35 +289,44 @@ function parseScript(text: string) {
       continue
     }
 
-    // Extract character name (all caps, followed by dialogue)
-    const characterMatch = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞ\s]+)$/)
-    if (characterMatch && line.length > 2 && line.length < 30) {
+    // Extract character name (all caps with Yoruba characters, reasonable length)
+    // Must be followed by YORUBA or dialogue in next few lines
+    const characterMatch = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)$/)
+    if (characterMatch && line.length > 2 && line.length < 40) {
       const charName = characterMatch[1].trim()
-      // Check if next line has YORUBA or dialogue
-      if (i + 1 < lines.length) {
-        const nextLine = lines[i + 1].trim()
-        if (nextLine.startsWith('YORUBA:') || nextLine.match(/^[A-ZÀ-Ú\s]+$/i)) {
-          currentCharacter = charName
-          if (!characterSet.has(charName)) {
-            characterSet.add(charName)
-            result.characters.push({ name: charName, isNew: true })
-          }
-          currentDialogue = {
-            character: charName,
-            yoruba: '',
-            english: '',
-            scene: currentScene?.number || null,
-            episode: currentEpisode?.number || null,
-          }
-          continue
+
+      // Check if this is likely a character name by looking ahead
+      let isCharacter = false
+      for (let j = 1; j <= 3 && i + j < lines.length; j++) {
+        const nextLine = lines[i + j].trim()
+        if (nextLine.startsWith('YORUBA:') || nextLine.startsWith('ENGLISH INTERPRETATION:')) {
+          isCharacter = true
+          break
         }
+      }
+
+      if (isCharacter) {
+        currentCharacter = charName
+        if (!characterSet.has(charName)) {
+          characterSet.add(charName)
+          result.characters.push({ name: charName, isNew: true })
+        }
+        currentDialogue = {
+          character: charName,
+          yoruba: '',
+          english: '',
+          scene: currentScene?.number || null,
+          episode: currentEpisode?.number || null,
+          lineNumber: result.dialogueLines.length + 1,
+        }
+        continue
       }
     }
 
     // Extract Yoruba dialogue
     if (line.startsWith('YORUBA:')) {
       if (currentDialogue) {
-        currentDialogue.yoruba = line.replace('YORUBA:', '').trim()
+        currentDialogue.yoruba = line.replace(/^YORUBA:\s*/, '').trim()
       }
       continue
     }
@@ -120,7 +334,7 @@ function parseScript(text: string) {
     // Extract English interpretation
     if (line.startsWith('ENGLISH INTERPRETATION:')) {
       if (currentDialogue) {
-        currentDialogue.english = line.replace('ENGLISH INTERPRETATION:', '').trim()
+        currentDialogue.english = line.replace(/^ENGLISH INTERPRETATION:\s*/, '').trim()
         // Save dialogue line
         result.dialogueLines.push({ ...currentDialogue })
         if (currentEpisode) {
@@ -135,11 +349,11 @@ function parseScript(text: string) {
       continue
     }
 
-    // Simple dialogue format (no YORUBA/ENGLISH labels)
-    if (currentCharacter && !line.startsWith('YORUBA:') && !line.startsWith('ENGLISH INTERPRETATION:') && line.length > 0) {
-      if (!currentDialogue.yoruba) {
+    // Handle multi-line Yoruba or English (if not labeled)
+    if (currentCharacter && currentDialogue) {
+      if (!currentDialogue.yoruba && !line.startsWith('ENGLISH') && !line.startsWith('YORUBA')) {
         currentDialogue.yoruba = line
-      } else if (!currentDialogue.english) {
+      } else if (currentDialogue.yoruba && !currentDialogue.english && !line.startsWith('ENGLISH') && !line.startsWith('YORUBA')) {
         currentDialogue.english = line
         result.dialogueLines.push({ ...currentDialogue })
         if (currentEpisode) {
