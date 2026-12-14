@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
     }
 
-    // Read file content
+    // Read file content with proper UTF-8 encoding
     let text: string
     if (file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
       // For .docx files, we need to extract text
@@ -44,12 +44,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: 'DOCX files are not yet supported. Please save your file as a .txt (Plain Text) file before uploading.',
-          hint: 'To convert: Open in Word → File → Save As → Select "Plain Text (*.txt)" → Save'
+          hint: 'To convert: Open in Word → File → Save As → Select "Plain Text (*.txt)" → Save (choose UTF-8 encoding if available)'
         },
         { status: 400 }
       )
     } else {
-      text = await file.text()
+      // Read as ArrayBuffer and decode with UTF-8 to preserve special characters
+      const buffer = await file.arrayBuffer()
+      const decoder = new TextDecoder('utf-8')
+      text = decoder.decode(buffer)
     }
 
     let analysis: any
