@@ -322,14 +322,14 @@ export default function AIProvidersPage() {
                 <select
                   value={formData.provider_type}
                   onChange={(e) => setFormData({ ...formData, provider_type: e.target.value })}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="groq">Groq</option>
-                  <option value="openrouter">OpenRouter</option>
-                  <option value="google_gemini">Google Gemini</option>
-                  <option value="openai">OpenAI</option>
-                  <option value="self_hosted">Self-Hosted (Ollama, vLLM)</option>
-                  <option value="custom">OpenAI-Compatible Custom</option>
+                  <option value="groq" className="bg-slate-800 text-white">Groq</option>
+                  <option value="openrouter" className="bg-slate-800 text-white">OpenRouter</option>
+                  <option value="google_gemini" className="bg-slate-800 text-white">Google Gemini</option>
+                  <option value="openai" className="bg-slate-800 text-white">OpenAI</option>
+                  <option value="self_hosted" className="bg-slate-800 text-white">Self-Hosted (Ollama, vLLM)</option>
+                  <option value="custom" className="bg-slate-800 text-white">OpenAI-Compatible Custom</option>
                 </select>
               </div>
 
