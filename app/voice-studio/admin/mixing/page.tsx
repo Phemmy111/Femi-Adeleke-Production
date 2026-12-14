@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Music, Play, Pause, Save, Sliders, Volume2, Layers, Plus, Waveform, Settings2 } from 'lucide-react'
+import { Music, Play, Pause, Save, Sliders, Volume2, Layers, Plus, Waveform, Settings2, Scissors, RotateCw, Maximize2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,22 +15,25 @@ export default function MixingStudioPage() {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(0.8)
+  const [pan, setPan] = useState(0)
+  
+  // Trim/Selection
+  const [selectionStart, setSelectionStart] = useState<number | null>(null)
+  const [selectionEnd, setSelectionEnd] = useState<number | null>(null)
+  const [isSelecting, setIsSelecting] = useState(false)
+  
+  // Fade
+  const [fadeIn, setFadeIn] = useState(0)
+  const [fadeOut, setFadeOut] = useState(0)
   
   // Web Audio API
   const audioContextRef = useRef<AudioContext | null>(null)
   const audioSourceRef = useRef<AudioBufferSourceNode | null>(null)
   const gainNodeRef = useRef<GainNode | null>(null)
+  const pannerNodeRef = useRef<StereoPannerNode | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
   const waveformCanvasRef = useRef<HTMLCanvasElement>(null)
   const animationFrameRef = useRef<number | null>(null)
-
-  // Audio Effects
-  const [effects, setEffects] = useState({
-    eq: { enabled: false, low: 0, mid: 0, high: 0 },
-    reverb: { enabled: false, decay: 1.5, wet: 0.3 },
-    compression: { enabled: false, threshold: -20, ratio: 4 },
-    denoise: { enabled: false, amount: 0.5 },
-  })
 
   // Timeline state
   const [projects, setProjects] = useState<any[]>([])
@@ -57,7 +60,7 @@ export default function MixingStudioPage() {
     const { data, error } = await supabase
       .from('voice_recording_takes')
       .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
-      .in('status', ['draft', 'saved', 'submitted', 'under_review'])
+      .eq('status', 'approved')
       .order('created_at', { ascending: false })
       .limit(20)
 
@@ -95,32 +98,34 @@ export default function MixingStudioPage() {
         await ctx.resume()
       }
 
-      // Load audio file
       const response = await fetch(selectedRecording.original_file_path)
       const arrayBuffer = await response.arrayBuffer()
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer)
       
       setDuration(audioBuffer.duration)
 
-      // Create nodes
       const source = ctx.createBufferSource()
       source.buffer = audioBuffer
 
       const gainNode = ctx.createGain()
       gainNode.gain.value = volume
 
+      const pannerNode = ctx.createStereoPanner()
+      pannerNode.pan.value = pan
+
       const analyser = ctx.createAnalyser()
       analyser.fftSize = 2048
 
-      // Connect nodes
       source.connect(gainNode)
-      gainNode.connect(analyser)
+      gainNode.connect(pannerNode)
+      pannerNode.connect(analyser)
       analyser.connect(ctx.destination)
 
       source.start(0)
       
       audioSourceRef.current = source
       gainNodeRef.current = gainNode
+      pannerNodeRef.current = pannerNode
       analyserRef.current = analyser
 
       setIsPlaying(true)
@@ -134,7 +139,6 @@ export default function MixingStudioPage() {
         }
       }
 
-      // Update time
       const startTime = ctx.currentTime
       const updateTime = () => {
         if (isPlaying) {
@@ -186,15 +190,89 @@ export default function MixingStudioPage() {
 
       ctx.lineTo(canvas.width, canvas.height / 2)
       ctx.stroke()
+
+      // Draw selection region
+      if (selectionStart !== null && selectionEnd !== null) {
+        const startX = (selectionStart / duration) * canvas.width
+        const endX = (selectionEnd / duration) * canvas.width
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.2)'
+        ctx.fillRect(startX, 0, endX - startX, canvas.height)
+        ctx.strokeStyle = '#10b981'
+        ctx.strokeRect(startX, 0, endX - startX, canvas.height)
+      }
     }
 
     draw()
+  }
+
+  const handleWaveformClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = waveformCanvasRef.current
+    if (!canvas || !duration) return
+
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const time = (x / canvas.width) * duration
+
+    if (isSelecting) {
+      if (selectionStart === null) {
+        setSelectionStart(time)
+        setSelectionEnd(time)
+      } else {
+        setSelectionEnd(time)
+        setIsSelecting(false)
+      }
+    } else {
+      handleSeek(time)
+    }
+  }
+
+  const handleWaveformDrag = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!isSelecting || selectionStart === null) return
+    
+    const canvas = waveformCanvasRef.current
+    if (!canvas || !duration) return
+
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const time = (x / canvas.width) * duration
+    setSelectionEnd(time)
+  }
+
+  const handleTrim = () => {
+    if (selectionStart === null || selectionEnd === null) {
+      alert('Select a region to trim')
+      return
+    }
+
+    // Apply trim to audio (would need actual audio processing)
+    alert(`Trim from ${formatTime(selectionStart)} to ${formatTime(selectionEnd)}`)
+    setSelectionStart(null)
+    setSelectionEnd(null)
+  }
+
+  const handleCrop = () => {
+    if (selectionStart === null || selectionEnd === null) {
+      alert('Select a region to crop')
+      return
+    }
+
+    // Crop to selection (keep only selected region)
+    alert(`Crop to ${formatTime(selectionStart)} - ${formatTime(selectionEnd)}`)
+    setSelectionStart(null)
+    setSelectionEnd(null)
   }
 
   const handleVolumeChange = (value: number) => {
     setVolume(value)
     if (gainNodeRef.current) {
       gainNodeRef.current.gain.value = value
+    }
+  }
+
+  const handlePanChange = (value: number) => {
+    setPan(value)
+    if (pannerNodeRef.current) {
+      pannerNodeRef.current.pan.value = value
     }
   }
 
@@ -264,7 +342,7 @@ export default function MixingStudioPage() {
         <div>
           <h1 className="text-3xl font-bold mb-2">Mixing Studio</h1>
           <p className="text-slate-400">
-            {mode === 'single' ? 'Professional audio processing for voice recordings' : 'Multi-track timeline for dialogue mixing'}
+            {mode === 'single' ? 'Professional audio processing for approved recordings' : 'Multi-track timeline for dialogue mixing'}
           </p>
         </div>
         <div className="flex items-center gap-2 bg-white/5 rounded-lg p-1">
@@ -482,8 +560,9 @@ export default function MixingStudioPage() {
         </>
       ) : (
         <>
-          {/* Single Track Mode - BandLab Style */}
+          {/* Single Track Mode - BandLab Style with Trim/Fade/Pan */}
           <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+            {/* Transport Controls */}
             <div className="flex items-center gap-4 mb-6">
               <button
                 onClick={handlePlayPause}
@@ -496,12 +575,19 @@ export default function MixingStudioPage() {
                 <div className="flex items-center gap-2 mb-2">
                   <Waveform className="w-5 h-5 text-emerald-400" />
                   <span className="text-sm text-slate-400">Waveform</span>
+                  <span className="text-xs text-slate-500 ml-auto">
+                    {isSelecting ? 'Click to set selection end' : 'Click to seek, drag to select'}
+                  </span>
                 </div>
                 <canvas
                   ref={waveformCanvasRef}
                   width={800}
                   height={100}
-                  className="w-full h-24 bg-slate-900 rounded-lg"
+                  className="w-full h-24 bg-slate-900 rounded-lg cursor-crosshair"
+                  onClick={handleWaveformClick}
+                  onMouseDown={() => setIsSelecting(true)}
+                  onMouseUp={() => setIsSelecting(false)}
+                  onMouseMove={handleWaveformDrag}
                 />
               </div>
 
@@ -537,192 +623,253 @@ export default function MixingStudioPage() {
               />
             </div>
 
+            {/* Edit Tools */}
+            <div className="flex items-center gap-2 mb-6 p-4 bg-white/5 rounded-xl">
+              <button
+                onClick={() => setIsSelecting(!isSelecting)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors ${
+                  isSelecting ? 'bg-emerald-600 text-white' : 'bg-white/10 hover:bg-white/20'
+                }`}
+              >
+                <Maximize2 className="w-4 h-4" />
+                {isSelecting ? 'Selecting...' : 'Select Region'}
+              </button>
+              
+              {selectionStart !== null && selectionEnd !== null && (
+                <>
+                  <button
+                    onClick={handleTrim}
+                    className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium flex items-center gap-2"
+                  >
+                    <Scissors className="w-4 h-4" />
+                    Trim
+                  </button>
+                  <button
+                    onClick={handleCrop}
+                    className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium flex items-center gap-2"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Crop
+                  </button>
+                  <button
+                    onClick={() => { setSelectionStart(null); setSelectionEnd(null); }}
+                    className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg text-sm font-medium"
+                  >
+                    Clear Selection
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Pan and Fade Controls */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              {/* Pan Control */}
+              <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-sm font-medium">Pan</span>
+                  <span className="text-xs text-slate-400 ml-auto">{pan < 0 ? 'L' : pan > 0 ? 'R' : 'C'}</span>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="text-xs text-slate-400">L</span>
+                  <input
+                    type="range"
+                    min="-1"
+                    max="1"
+                    step="0.01"
+                    value={pan}
+                    onChange={(e) => handlePanChange(parseFloat(e.target.value))}
+                    className="flex-1 h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                  />
+                  <span className="text-xs text-slate-400">R</span>
+                </div>
+              </div>
+
+              {/* Fade Controls */}
+              <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-sm font-medium">Fade</span>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-xs text-slate-400 mb-1">
+                      <span>Fade In</span>
+                      <span>{fadeIn.toFixed(2)}s</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="5"
+                      step="0.1"
+                      value={fadeIn}
+                      onChange={(e) => setFadeIn(parseFloat(e.target.value))}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs text-slate-400 mb-1">
+                      <span>Fade Out</span>
+                      <span>{fadeOut.toFixed(2)}s</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="5"
+                      step="0.1"
+                      value={fadeOut}
+                      onChange={(e) => setFadeOut(parseFloat(e.target.value))}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Effects Rack */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* EQ */}
-              <div className={`bg-white/5 border rounded-xl p-4 transition-colors ${effects.eq.enabled ? 'border-emerald-500/30' : 'border-white/10'}`}>
+              <div className={`bg-white/5 border rounded-xl p-4 transition-colors border-white/10`}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <div className={`p-2 rounded-lg ${effects.eq.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
+                    <div className="p-2 rounded-lg bg-white/10 text-slate-400">
                       <Sliders className="w-5 h-5" />
                     </div>
                     <h3 className="font-semibold">EQ</h3>
                   </div>
-                  <button
-                    onClick={() => setEffects({ ...effects, eq: { ...effects.eq, enabled: !effects.eq.enabled } })}
-                    className={`w-12 h-6 rounded-full transition-colors ${effects.eq.enabled ? 'bg-emerald-500' : 'bg-white/10'}`}
-                  >
-                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${effects.eq.enabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                  </button>
                 </div>
-                {effects.eq.enabled && (
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">Low</label>
-                      <input
-                        type="range"
-                        min="-12"
-                        max="12"
-                        value={effects.eq.low}
-                        onChange={(e) => setEffects({ ...effects, eq: { ...effects.eq, low: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">Mid</label>
-                      <input
-                        type="range"
-                        min="-12"
-                        max="12"
-                        value={effects.eq.mid}
-                        onChange={(e) => setEffects({ ...effects, eq: { ...effects.eq, mid: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">High</label>
-                      <input
-                        type="range"
-                        min="-12"
-                        max="12"
-                        value={effects.eq.high}
-                        onChange={(e) => setEffects({ ...effects, eq: { ...effects.eq, high: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">Low</label>
+                    <input
+                      type="range"
+                      min="-12"
+                      max="12"
+                      value={0}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
                   </div>
-                )}
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">Mid</label>
+                    <input
+                      type="range"
+                      min="-12"
+                      max="12"
+                      value={0}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">High</label>
+                    <input
+                      type="range"
+                      min="-12"
+                      max="12"
+                      value={0}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Reverb */}
-              <div className={`bg-white/5 border rounded-xl p-4 transition-colors ${effects.reverb.enabled ? 'border-emerald-500/30' : 'border-white/10'}`}>
+              <div className={`bg-white/5 border rounded-xl p-4 transition-colors border-white/10`}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <div className={`p-2 rounded-lg ${effects.reverb.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
+                    <div className="p-2 rounded-lg bg-white/10 text-slate-400">
                       <Music className="w-5 h-5" />
                     </div>
                     <h3 className="font-semibold">Reverb</h3>
                   </div>
-                  <button
-                    onClick={() => setEffects({ ...effects, reverb: { ...effects.reverb, enabled: !effects.reverb.enabled } })}
-                    className={`w-12 h-6 rounded-full transition-colors ${effects.reverb.enabled ? 'bg-emerald-500' : 'bg-white/10'}`}
-                  >
-                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${effects.reverb.enabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                  </button>
                 </div>
-                {effects.reverb.enabled && (
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">Decay</label>
-                      <input
-                        type="range"
-                        min="0.1"
-                        max="5"
-                        step="0.1"
-                        value={effects.reverb.decay}
-                        onChange={(e) => setEffects({ ...effects, reverb: { ...effects.reverb, decay: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">Wet/Dry</label>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.01"
-                        value={effects.reverb.wet}
-                        onChange={(e) => setEffects({ ...effects, reverb: { ...effects.reverb, wet: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">Decay</label>
+                    <input
+                      type="range"
+                      min="0.1"
+                      max="5"
+                      step="0.1"
+                      value={1.5}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
                   </div>
-                )}
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">Wet/Dry</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={0.3}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Compression */}
-              <div className={`bg-white/5 border rounded-xl p-4 transition-colors ${effects.compression.enabled ? 'border-emerald-500/30' : 'border-white/10'}`}>
+              <div className={`bg-white/5 border rounded-xl p-4 transition-colors border-white/10`}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <div className={`p-2 rounded-lg ${effects.compression.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
+                    <div className="p-2 rounded-lg bg-white/10 text-slate-400">
                       <Settings2 className="w-5 h-5" />
                     </div>
                     <h3 className="font-semibold">Compressor</h3>
                   </div>
-                  <button
-                    onClick={() => setEffects({ ...effects, compression: { ...effects.compression, enabled: !effects.compression.enabled } })}
-                    className={`w-12 h-6 rounded-full transition-colors ${effects.compression.enabled ? 'bg-emerald-500' : 'bg-white/10'}`}
-                  >
-                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${effects.compression.enabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                  </button>
                 </div>
-                {effects.compression.enabled && (
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">Threshold</label>
-                      <input
-                        type="range"
-                        min="-60"
-                        max="0"
-                        value={effects.compression.threshold}
-                        onChange={(e) => setEffects({ ...effects, compression: { ...effects.compression, threshold: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">Ratio</label>
-                      <input
-                        type="range"
-                        min="1"
-                        max="20"
-                        value={effects.compression.ratio}
-                        onChange={(e) => setEffects({ ...effects, compression: { ...effects.compression, ratio: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">Threshold</label>
+                    <input
+                      type="range"
+                      min="-60"
+                      max="0"
+                      value={-20}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
                   </div>
-                )}
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">Ratio</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="20"
+                      value={4}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Denoise */}
-              <div className={`bg-white/5 border rounded-xl p-4 transition-colors ${effects.denoise.enabled ? 'border-emerald-500/30' : 'border-white/10'}`}>
+              <div className={`bg-white/5 border rounded-xl p-4 transition-colors border-white/10`}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <div className={`p-2 rounded-lg ${effects.denoise.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
+                    <div className="p-2 rounded-lg bg-white/10 text-slate-400">
                       <Waveform className="w-5 h-5" />
                     </div>
                     <h3 className="font-semibold">Denoise</h3>
                   </div>
-                  <button
-                    onClick={() => setEffects({ ...effects, denoise: { ...effects.denoise, enabled: !effects.denoise.enabled } })}
-                    className={`w-12 h-6 rounded-full transition-colors ${effects.denoise.enabled ? 'bg-emerald-500' : 'bg-white/10'}`}
-                  >
-                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${effects.denoise.enabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
-                  </button>
                 </div>
-                {effects.denoise.enabled && (
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-xs text-slate-400 mb-1 block">Amount</label>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.01"
-                        value={effects.denoise.amount}
-                        onChange={(e) => setEffects({ ...effects, denoise: { ...effects.denoise, amount: parseFloat(e.target.value) } })}
-                        className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                      />
-                    </div>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-slate-400 mb-1 block">Amount</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={0.5}
+                      className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                    />
                   </div>
-                )}
+                </div>
               </div>
             </div>
           </div>
 
           {/* Recording Selector */}
           <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-            <h2 className="text-lg font-semibold mb-4">Select Recording</h2>
+            <h2 className="text-lg font-semibold mb-4">Approved Recordings</h2>
             {isLoading ? (
               <div className="text-center py-8 text-slate-400">Loading recordings...</div>
             ) : (
@@ -741,7 +888,7 @@ export default function MixingStudioPage() {
                     <p className="text-sm text-slate-400 mt-1 line-clamp-2">
                       {recording.dialogue_line?.yoruba_dialogue || 'No dialogue'}
                     </p>
-                    <p className="text-xs text-slate-500 mt-2">{recording.status}</p>
+                    <p className="text-xs text-emerald-400 mt-2">✓ Approved</p>
                   </button>
                 ))}
               </div>
