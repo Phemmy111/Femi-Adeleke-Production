@@ -202,6 +202,14 @@ export default function ScriptAnalysisPage() {
             )}
           </div>
 
+          {analysisResult.scriptTruncated && (
+            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
+              <p className="text-sm text-yellow-400">
+                ⚠️ Script was truncated to 10,000 characters to fit within AI token limits. For full analysis, consider splitting the script into smaller parts or using a model with higher token limits.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white/5 rounded-lg p-4">
               <p className="text-sm text-slate-400 mb-1">Production</p>

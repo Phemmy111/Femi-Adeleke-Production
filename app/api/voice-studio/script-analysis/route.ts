@@ -61,6 +61,7 @@ export async function POST(request: NextRequest) {
       // Use manual parser
       analysis = parseScript(text)
       analysis.aiUsed = false
+      analysis.scriptTruncated = false
     }
 
     // If action is 'import', also save to database
@@ -418,7 +419,8 @@ function parseScript(text: string) {
 async function analyzeWithAI(text: string, providerType: string = 'auto'): Promise<any> {
   // Truncate text to fit within token limits (approx 4000 tokens ~ 10,000 characters)
   const MAX_CHARS = 10000
-  const truncatedText = text.length > MAX_CHARS ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
+  const wasTruncated = text.length > MAX_CHARS
+  const truncatedText = wasTruncated ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
 
   const prompt = `Analyze this film script and extract the following information in JSON format:
 {
@@ -481,7 +483,7 @@ ${truncatedText}`
     try {
       const result = await callAIProvider(provider, prompt)
       if (result) {
-        return { ...result, aiProvider: provider.display_name, aiUsed: true, providerId: provider.id }
+        return { ...result, aiProvider: provider.display_name, aiUsed: true, providerId: provider.id, scriptTruncated: wasTruncated }
       }
     } catch (error) {
       console.error(`AI provider ${provider.display_name} failed:`, error)
