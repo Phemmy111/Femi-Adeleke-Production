@@ -738,13 +738,17 @@ async function analyzeWithAI(text: string, providerType: string = 'auto'): Promi
 
   const prompt = `Analyze this film script and extract the following information in JSON format.
 
-IMPORTANT INSTRUCTIONS:
-1. Extract the ACTUAL scene numbers from the script headers (e.g., "SCENE 1", "SCENE 2", "SCENE 13")
-2. For each dialogue line, associate it with the scene number where it appears
-3. If a dialogue line appears in the prologue (before Scene 1), use scene number 0
-4. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do not normalize or change them
-5. Do not invent dialogue - only extract what is in the script
-6. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it as-is
+CRITICAL INSTRUCTIONS:
+1. Extract EVERY character name from the script - do not skip any character that speaks
+2. Character names with Yoruba diacritical marks (GBỌ́LÁHÀN, Ọ̀TÚN, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, BÀBÁ TẸ́WỌ́GBÁFÀ, etc.) MUST be preserved exactly
+3. Extract the ACTUAL scene numbers from script headers (e.g., "SCENE 1", "SCENE 2", "SCENE 13", "SCENE 14", "SCENE 15", "SCENE 16")
+4. For each dialogue line, associate it with the EXACT scene number where it appears in the script
+5. If dialogue appears in PROLOGUE (before Scene 1), use scene number 0
+6. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do NOT normalize, transliterate, or change them
+7. Do NOT invent dialogue - only extract what is explicitly in the script
+8. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it EXACTLY as-is
+9. Character names like "ATTENDANT 1", "ATTENDANT 2", "THIRD CHIEF" should be included
+10. The scene number for each dialogue line MUST match the scene header above it in the script
 
 {
   "production": "Title of the production",
@@ -758,16 +762,16 @@ IMPORTANT INSTRUCTIONS:
   ],
   "characters": [
     {
-      "name": "Character name",
+      "name": "Character name (preserve exact spelling including Yoruba diacritics)",
       "isNew": true
     }
   ],
   "dialogueLines": [
     {
-      "character": "Character name",
-      "yoruba": "Yoruba dialogue text",
+      "character": "Character name (exact spelling)",
+      "yoruba": "Yoruba dialogue text (exact characters)",
       "english": "English interpretation",
-      "scene": ACTUAL scene number from the script (e.g., 1, 2, 3, 13, 14, 15, 16 - use 0 only for prologue),
+      "scene": ACTUAL scene number from script header (e.g., 1, 2, 3, 13, 14, 15, 16 - use 0 only for prologue),
       "episode": episode number,
       "lineNumber": line number in episode
     }
