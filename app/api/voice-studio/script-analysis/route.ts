@@ -356,13 +356,9 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       log(`Episode ${ep.number}: ${episodeDialogues.length} dialogues to process`)
 
       for (const dialogue of episodeDialogues) {
-        // Skip dialogue lines without scene numbers
-        if (!dialogue.scene) {
-          log(`Skipping dialogue for ${dialogue.character} - no scene number`)
-          continue
-        }
-
-        log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
+        // If scene is null, use scene 0 (prologue)
+        const sceneNumber = dialogue.scene || 0
+        log(`Processing dialogue for character: ${dialogue.character}, scene: ${sceneNumber}`)
 
         const characterId = characterMap.get(dialogue.character)
         if (!characterId) {
@@ -373,43 +369,41 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
         // Get or create scene
         let sceneId: string | null = null
-        if (dialogue.scene) {
-          const { data: existingScene, error: sceneError } = await supabase
+        const { data: existingScene, error: sceneError } = await supabase
+          .from('voice_scenes')
+          .select('id')
+          .eq('episode_id', episodeId)
+          .eq('scene_number', sceneNumber)
+          .single()
+
+        if (existingScene) {
+          sceneId = existingScene.id
+        } else if (sceneError && sceneError.code === 'PGRST116') {
+          const { data: newScene, error: createSceneError } = await supabase
             .from('voice_scenes')
+            .insert({
+              episode_id: episodeId,
+              scene_number: sceneNumber,
+              title: sceneNumber === 0 ? 'Prologue' : `Scene ${sceneNumber}`,
+            })
             .select('id')
-            .eq('episode_id', episodeId)
-            .eq('scene_number', dialogue.scene)
             .single()
 
-          if (existingScene) {
-            sceneId = existingScene.id
-          } else if (sceneError && sceneError.code === 'PGRST116') {
-            const { data: newScene, error: createSceneError } = await supabase
-              .from('voice_scenes')
-              .insert({
-                episode_id: episodeId,
-                scene_number: dialogue.scene,
-                title: `Scene ${dialogue.scene}`,
-              })
-              .select('id')
-              .single()
-
-            if (newScene) {
-              sceneId = newScene.id
-              log(`Created scene ${dialogue.scene} for episode ${ep.number}`)
-            } else {
-              result.errors.push(`Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
-              log(`ERROR: Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
-            }
+          if (newScene) {
+            sceneId = newScene.id
+            log(`Created scene ${sceneNumber} for episode ${ep.number}`)
           } else {
-            result.errors.push(`Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
-            log(`ERROR: Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
+            result.errors.push(`Failed to create scene ${sceneNumber}: ${createSceneError?.message}`)
+            log(`ERROR: Failed to create scene ${sceneNumber}: ${createSceneError?.message}`)
           }
+        } else {
+          result.errors.push(`Scene check error for ${sceneNumber}: ${sceneError?.message}`)
+          log(`ERROR: Scene check error for ${sceneNumber}: ${sceneError?.message}`)
         }
 
         if (!sceneId) {
-          result.errors.push(`Scene not found for dialogue line (scene ${dialogue.scene})`)
-          log(`ERROR: Scene not found for dialogue line (scene ${dialogue.scene})`)
+          result.errors.push(`Scene not found for dialogue line (scene ${sceneNumber})`)
+          log(`ERROR: Scene not found for dialogue line (scene ${sceneNumber})`)
           continue
         }
 
@@ -474,13 +468,9 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
       let dialogueCount = 0
       for (const dialogue of episodeDialogues) {
-        // Skip dialogue lines without scene numbers
-        if (!dialogue.scene) {
-          log(`Skipping dialogue for ${dialogue.character} - no scene number`)
-          continue
-        }
-
-        log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
+        // If scene is null, use scene 0 (prologue)
+        const sceneNumber = dialogue.scene || 0
+        log(`Processing dialogue for character: ${dialogue.character}, scene: ${sceneNumber}`)
 
         const characterId = characterMap.get(dialogue.character)
         if (!characterId) {
@@ -491,43 +481,41 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
         // Get or create scene
         let sceneId: string | null = null
-        if (dialogue.scene) {
-          const { data: existingScene, error: sceneError } = await supabase
+        const { data: existingScene, error: sceneError } = await supabase
+          .from('voice_scenes')
+          .select('id')
+          .eq('episode_id', targetEpisodeId)
+          .eq('scene_number', sceneNumber)
+          .single()
+
+        if (existingScene) {
+          sceneId = existingScene.id
+        } else if (sceneError && sceneError.code === 'PGRST116') {
+          const { data: newScene, error: createSceneError } = await supabase
             .from('voice_scenes')
+            .insert({
+              episode_id: targetEpisodeId,
+              scene_number: sceneNumber,
+              title: sceneNumber === 0 ? 'Prologue' : `Scene ${sceneNumber}`,
+            })
             .select('id')
-            .eq('episode_id', targetEpisodeId)
-            .eq('scene_number', dialogue.scene)
             .single()
 
-          if (existingScene) {
-            sceneId = existingScene.id
-          } else if (sceneError && sceneError.code === 'PGRST116') {
-            const { data: newScene, error: createSceneError } = await supabase
-              .from('voice_scenes')
-              .insert({
-                episode_id: targetEpisodeId,
-                scene_number: dialogue.scene,
-                title: `Scene ${dialogue.scene}`,
-              })
-              .select('id')
-              .single()
-
-            if (newScene) {
-              sceneId = newScene.id
-              log(`Created scene ${dialogue.scene} for selected episode`)
-            } else {
-              result.errors.push(`Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
-              log(`ERROR: Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
-            }
+          if (newScene) {
+            sceneId = newScene.id
+            log(`Created scene ${sceneNumber} for selected episode`)
           } else {
-            result.errors.push(`Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
-            log(`ERROR: Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
+            result.errors.push(`Failed to create scene ${sceneNumber}: ${createSceneError?.message}`)
+            log(`ERROR: Failed to create scene ${sceneNumber}: ${createSceneError?.message}`)
           }
+        } else {
+          result.errors.push(`Scene check error for ${sceneNumber}: ${sceneError?.message}`)
+          log(`ERROR: Scene check error for ${sceneNumber}: ${sceneError?.message}`)
         }
 
         if (!sceneId) {
-          result.errors.push(`Scene not found for dialogue line (scene ${dialogue.scene})`)
-          log(`ERROR: Scene not found for dialogue line (scene ${dialogue.scene})`)
+          result.errors.push(`Scene not found for dialogue line (scene ${sceneNumber})`)
+          log(`ERROR: Scene not found for dialogue line (scene ${sceneNumber})`)
           continue
         }
 
@@ -957,14 +945,15 @@ CRITICAL INSTRUCTIONS:
 3. Character names with Yoruba diacritical marks (GBỌ́LÁHÀN, Ọ̀TÚN, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, BÀBÁ TẸ́WỌ́GBÁFÀ, etc.) MUST be preserved exactly
 4. Extract the ACTUAL scene numbers from script headers (e.g., "SCENE 1", "SCENE 2", "SCENE 13", "SCENE 14", "SCENE 15", "SCENE 16")
 5. For each dialogue line, associate it with the EXACT scene number where it appears in the script
-6. If dialogue appears in PROLOGUE (before Scene 1), use scene number 0 - NEVER use null for scene
-7. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do NOT normalize, transliterate, or change them
-8. Do NOT invent dialogue - only extract what is explicitly in the script
-9. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it EXACTLY as-is
-10. Character names like "ATTENDANT 1", "ATTENDANT 2", "THIRD CHIEF" should be included
-11. The scene number for each dialogue line MUST match the scene header above it in the script
-12. The "episodes" array is REQUIRED - do not return an empty array
-13. SCENE NUMBER MUST NEVER BE NULL - if no scene header, use 0 for prologue
+6. If dialogue appears BEFORE "SCENE 1" (prologue), use scene number 0 - NEVER use null
+7. If dialogue has no scene header above it, use scene number 0 (prologue)
+8. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do NOT normalize, transliterate, or change them
+9. Do NOT invent dialogue - only extract what is explicitly in the script
+10. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it EXACTLY as-is
+11. Character names like "ATTENDANT 1", "ATTENDANT 2", "THIRD CHIEF" should be included
+12. The scene number for each dialogue line MUST match the scene header above it in the script
+13. The "episodes" array is REQUIRED - do not return an empty array
+14. SCENE NUMBER MUST NEVER BE NULL - if no scene header or before Scene 1, use 0
 
 {
   "production": "Title of the production",
