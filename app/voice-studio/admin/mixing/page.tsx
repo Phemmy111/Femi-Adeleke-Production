@@ -174,14 +174,10 @@ export default function MixingStudioPage() {
     console.log('Selected recording:', selectedRecording)
     if (selectedRecording?.original_file_path) {
       console.log('Original file path:', selectedRecording.original_file_path)
-      try {
-        const { data } = supabase.storage.from('voice-recordings').getPublicUrl(selectedRecording.original_file_path)
-        console.log('Generated audio URL:', data.publicUrl)
-        setAudioUrl(data.publicUrl)
-      } catch (error) {
-        console.error('Error getting audio URL:', error)
-        setAudioUrl(null)
-      }
+      // The original_file_path already contains the full URL, use it directly
+      const url = selectedRecording.original_file_path
+      console.log('Audio URL:', url)
+      setAudioUrl(url)
     } else {
       console.log('No original_file_path in recording')
       setAudioUrl(null)
