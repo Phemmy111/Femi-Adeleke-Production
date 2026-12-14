@@ -168,6 +168,16 @@ export default function ReviewsPage() {
                   <span>•</span>
                   <span>Offset: {recording.recording_start_offset}s</span>
                 </div>
+
+                {recording.original_file_path && (
+                  <div className="mt-4">
+                    <audio
+                      controls
+                      src={recording.original_file_path}
+                      className="w-full"
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>

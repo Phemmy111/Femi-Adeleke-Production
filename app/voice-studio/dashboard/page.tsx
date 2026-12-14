@@ -344,6 +344,16 @@ export default function VolunteerDashboard() {
                       {recording.dialogue_line?.yoruba_dialogue || ''} - {recording.dialogue_line?.english_interpretation || ''}
                     </p>
                   </div>
+
+                  {recording.original_file_path && (
+                    <div className="mt-3">
+                      <audio
+                        controls
+                        src={recording.original_file_path}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
               {recordings.length > 5 && (

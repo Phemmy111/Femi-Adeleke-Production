@@ -53,6 +53,10 @@ export async function POST(req: NextRequest) {
     const clerkUserId = formData.get('volunteer_id') as string
     const duration = parseFloat(formData.get('duration') as string)
 
+    if (!audio) {
+      return NextResponse.json({ error: 'Audio file required' }, { status: 400 })
+    }
+
     // Look up volunteer profile by Clerk user ID to get the actual UUID
     const { data: volunteerProfile, error: profileError } = await supabaseAdmin
       .from('voice_profiles')
@@ -77,8 +81,30 @@ export async function POST(req: NextRequest) {
 
     const nextVersion = (existingTakes?.[0]?.version_number || 0) + 1
 
-    // In a real implementation, you would upload the audio to Supabase Storage here
-    // For now, we'll just store metadata
+    // Upload audio to Supabase Storage
+    const fileName = `${dialogueLineId}/${volunteerId}_v${nextVersion}_${Date.now()}.webm`
+    const { data: uploadData, error: uploadError } = await supabaseAdmin
+      .storage
+      .from('voice-recordings')
+      .upload(fileName, audio, {
+        contentType: audio.type || 'audio/webm',
+        upsert: true,
+      })
+
+    if (uploadError) {
+      console.error('Failed to upload audio:', uploadError)
+      return NextResponse.json({ error: 'Failed to upload audio' }, { status: 500 })
+    }
+
+    // Get public URL for the uploaded file
+    const { data: urlData } = supabaseAdmin
+      .storage
+      .from('voice-recordings')
+      .getPublicUrl(fileName)
+
+    const audioUrl = urlData.publicUrl
+
+    // Save recording metadata with audio URL
     const { data, error } = await supabaseAdmin
       .from('voice_recording_takes')
       .insert({
@@ -88,6 +114,7 @@ export async function POST(req: NextRequest) {
         status: 'draft',
         recording_start_offset: 0,
         recording_end_offset: duration,
+        original_file_path: audioUrl,
         submitted_at: new Date().toISOString(),
       })
       .select()
