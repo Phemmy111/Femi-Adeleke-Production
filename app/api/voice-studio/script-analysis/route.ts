@@ -95,6 +95,14 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
     errors: [] as string[],
   }
 
+  // Helper: normalize character name for case-insensitive comparison
+  const normalizeName = (name: string) => name.toUpperCase().trim()
+
+  // Helper: create dialogue signature for deduplication
+  const createDialogueSignature = (dialogue: any) => {
+    return `${normalizeName(dialogue.character)}_${dialogue.scene}_${dialogue.yoruba}_${dialogue.english}`.replace(/\s+/g, ' ')
+  }
+
   try {
     // Create or get production
     let productionId: string | null = null
@@ -176,20 +184,29 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
     result.production = { id: productionId, title: analysis.production }
 
+    // Fetch all existing characters for this production
+    const { data: existingCharacters, error: fetchCharsError } = await supabase
+      .from('voice_characters')
+      .select('id, name')
+      .eq('production_id', productionId)
+
+    const existingCharMap = new Map<string, string>()
+    if (existingCharacters) {
+      for (const char of existingCharacters) {
+        existingCharMap.set(normalizeName(char.name), char.id)
+      }
+    }
+
     // Create or get characters
     const characterMap = new Map<string, string>()
     for (const char of analysis.characters) {
-      const { data: existingChar, error: charError } = await supabase
-        .from('voice_characters')
-        .select('id')
-        .eq('name', char.name)
-        .eq('production_id', productionId)
-        .single()
+      const normalizedName = normalizeName(char.name)
+      const existingCharId = existingCharMap.get(normalizedName)
 
-      if (existingChar) {
-        characterMap.set(char.name, existingChar.id)
-        result.characters.push({ id: existingChar.id, name: char.name, isNew: false })
-      } else if (charError && charError.code === 'PGRST116') {
+      if (existingCharId) {
+        characterMap.set(char.name, existingCharId)
+        result.characters.push({ id: existingCharId, name: char.name, isNew: false })
+      } else {
         const { data: newChar, error: createCharError } = await supabase
           .from('voice_characters')
           .insert({
@@ -246,6 +263,24 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
       result.episodes.push({ id: episodeId, number: ep.number, title: ep.title })
 
+      // Fetch existing dialogue lines for this episode to prevent duplicates
+      const { data: existingDialogues, error: fetchDialoguesError } = await supabase
+        .from('voice_dialogue_lines')
+        .select('id, yoruba_dialogue, english_dialogue, character_id, scene_id')
+        .in('scene_id', await supabase
+          .from('voice_scenes')
+          .select('id')
+          .eq('episode_id', episodeId)
+          .then(({ data }) => data?.map(s => s.id) || []))
+
+      const existingDialogueSignatures = new Set<string>()
+      if (existingDialogues) {
+        for (const d of existingDialogues) {
+          const sig = `${d.character_id}_${d.scene_id}_${d.yoruba_dialogue}_${d.english_dialogue}`.replace(/\s+/g, ' ')
+          existingDialogueSignatures.add(sig)
+        }
+      }
+
       // Create dialogue lines
       for (const dialogue of analysis.dialogueLines) {
         if (dialogue.episode !== ep.number) continue
@@ -292,6 +327,13 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
           continue
         }
 
+        // Check for duplicate dialogue
+        const dialogueSignature = `${characterId}_${sceneId}_${dialogue.yoruba}_${dialogue.english}`.replace(/\s+/g, ' ')
+        if (existingDialogueSignatures.has(dialogueSignature)) {
+          // Skip duplicate dialogue
+          continue
+        }
+
         // Create dialogue line
         const { data: newDialogue, error: createDialogueError } = await supabase
           .from('voice_dialogue_lines')
@@ -307,6 +349,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
         if (newDialogue) {
           result.dialogueLines.push({ id: newDialogue.id, character: dialogue.character })
+          existingDialogueSignatures.add(dialogueSignature)
         } else {
           result.errors.push(`Failed to create dialogue line: ${createDialogueError?.message}`)
         }
