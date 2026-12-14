@@ -1,0 +1,215 @@
+'use client'
+
+import { useState } from 'react'
+import { Upload, FileText, Sparkles, AlertCircle, CheckCircle, Loader2 } from 'lucide-react'
+
+export const dynamic = 'force-dynamic'
+
+export default function ScriptAnalysisPage() {
+  const [file, setFile] = useState<File | null>(null)
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [analysisResult, setAnalysisResult] = useState<any>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0]
+    if (selectedFile) {
+      setFile(selectedFile)
+      setError(null)
+      setAnalysisResult(null)
+    }
+  }
+
+  const handleAnalyze = async () => {
+    if (!file) return
+
+    setIsAnalyzing(true)
+    setError(null)
+    setAnalysisResult(null)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const response = await fetch('/api/voice-studio/script-analysis', {
+        method: 'POST',
+        body: formData,
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to analyze script')
+      }
+
+      setAnalysisResult(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred')
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
+
+  return (
+    <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold mb-2">AI Script Analysis</h1>
+        <p className="text-slate-400">
+          Upload a script file and let AI automatically extract characters, episodes, scenes, and dialogue lines
+        </p>
+      </div>
+
+      {/* Upload Section */}
+      <div className="bg-white/5 border border-white/10 rounded-2xl p-8">
+        <div className="border-2 border-dashed border-white/20 rounded-xl p-8 text-center hover:border-emerald-500/50 transition-colors">
+          <input
+            type="file"
+            id="script-upload"
+            accept=".txt,.doc,.docx,.pdf"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+          <label
+            htmlFor="script-upload"
+            className="cursor-pointer flex flex-col items-center gap-4"
+          >
+            <div className="w-16 h-16 bg-emerald-600/20 rounded-full flex items-center justify-center">
+              <Upload className="w-8 h-8 text-emerald-400" />
+            </div>
+            <div>
+              <p className="text-lg font-medium mb-1">
+                {file ? file.name : 'Click to upload script file'}
+              </p>
+              <p className="text-sm text-slate-400">
+                Supports .txt, .doc, .docx, .pdf
+              </p>
+            </div>
+          </label>
+        </div>
+
+        {file && (
+          <div className="mt-6 flex items-center justify-between p-4 bg-white/5 rounded-lg">
+            <div className="flex items-center gap-3">
+              <FileText className="w-5 h-5 text-emerald-400" />
+              <div>
+                <p className="font-medium">{file.name}</p>
+                <p className="text-sm text-slate-400">{(file.size / 1024).toFixed(2)} KB</p>
+              </div>
+            </div>
+            <button
+              onClick={handleAnalyze}
+              disabled={isAnalyzing}
+              className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Analyze Script
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Error Display */}
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-medium text-red-400">Analysis Failed</p>
+            <p className="text-sm text-red-300 mt-1">{error}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Results Display */}
+      {analysisResult && (
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6">
+          <div className="flex items-center gap-3">
+            <CheckCircle className="w-6 h-6 text-emerald-400" />
+            <h2 className="text-xl font-bold">Analysis Complete</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white/5 rounded-lg p-4">
+              <p className="text-sm text-slate-400 mb-1">Production</p>
+              <p className="text-2xl font-bold">{analysisResult.production || 'N/A'}</p>
+            </div>
+            <div className="bg-white/5 rounded-lg p-4">
+              <p className="text-sm text-slate-400 mb-1">Episodes</p>
+              <p className="text-2xl font-bold">{analysisResult.episodes?.length || 0}</p>
+            </div>
+            <div className="bg-white/5 rounded-lg p-4">
+              <p className="text-sm text-slate-400 mb-1">Characters</p>
+              <p className="text-2xl font-bold">{analysisResult.characters?.length || 0}</p>
+            </div>
+            <div className="bg-white/5 rounded-lg p-4">
+              <p className="text-sm text-slate-400 mb-1">Dialogue Lines</p>
+              <p className="text-2xl font-bold">{analysisResult.dialogueLines?.length || 0}</p>
+            </div>
+          </div>
+
+          {/* Characters */}
+          {analysisResult.characters && analysisResult.characters.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-3">Characters Found</h3>
+              <div className="bg-white/5 rounded-lg p-4">
+                <div className="flex flex-wrap gap-2">
+                  {analysisResult.characters.map((char: any, idx: number) => (
+                    <span
+                      key={idx}
+                      className="px-3 py-1 bg-emerald-600/20 text-emerald-400 rounded-full text-sm"
+                    >
+                      {char.name}
+                      {char.isNew && ' (new)'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Episodes */}
+          {analysisResult.episodes && analysisResult.episodes.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-3">Episodes</h3>
+              <div className="space-y-2">
+                {analysisResult.episodes.map((ep: any, idx: number) => (
+                  <div key={idx} className="bg-white/5 rounded-lg p-4">
+                    <p className="font-medium">{ep.title}</p>
+                    <p className="text-sm text-slate-400">{ep.scenes} scenes • {ep.dialogueLines} dialogue lines</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Import Button */}
+          <div className="flex gap-3 pt-4">
+            <button
+              onClick={() => window.location.reload()}
+              className="flex-1 px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl transition-all"
+            >
+              Upload Another Script
+            </button>
+            <button
+              onClick={() => {
+                // TODO: Implement import to database
+                alert('Import to database - coming soon!')
+              }}
+              className="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all"
+            >
+              Import to Database
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
