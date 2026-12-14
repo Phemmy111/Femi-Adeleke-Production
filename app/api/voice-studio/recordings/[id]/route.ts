@@ -9,6 +9,8 @@ export async function PATCH(
     const body = await request.json()
     const { status } = body
 
+    console.log('PATCH request:', { params, body })
+
     const { data, error } = await supabase
       .from('voice_recording_takes')
       .update({ status })
@@ -16,10 +18,12 @@ export async function PATCH(
       .select()
       .single()
 
+    console.log('Supabase update result:', { data, error })
+
     if (error) {
       console.error('Error updating recording:', error)
       return NextResponse.json(
-        { message: 'Failed to update recording', error: error.message },
+        { message: 'Failed to update recording', error: error.message, details: error },
         { status: 500 }
       )
     }
@@ -28,7 +32,7 @@ export async function PATCH(
   } catch (error) {
     console.error('Recording update error:', error)
     return NextResponse.json(
-      { message: 'Internal server error' },
+      { message: 'Internal server error', error: String(error) },
       { status: 500 }
     )
   }
