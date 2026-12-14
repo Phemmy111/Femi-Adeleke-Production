@@ -9,10 +9,21 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-// AI Provider configuration
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY
-const GROQ_API_KEY = process.env.GROQ_API_KEY
+// AI Provider configuration - loaded from database
+async function getActiveProviders() {
+  const { data: providers, error } = await supabase
+    .from('voice_ai_providers')
+    .select('*')
+    .eq('is_active', true)
+    .order('priority', { ascending: true })
+
+  if (error) {
+    console.error('Error loading AI providers:', error)
+    return []
+  }
+
+  return providers || []
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -420,7 +431,7 @@ function parseScript(text: string) {
 }
 
 // AI-powered script analysis using multiple providers
-async function analyzeWithAI(text: string, provider: string = 'auto'): Promise<any> {
+async function analyzeWithAI(text: string, providerType: string = 'auto'): Promise<any> {
   const prompt = `Analyze this film script and extract the following information in JSON format:
 {
   "production": "Title of the production",
@@ -461,22 +472,31 @@ Important guidelines:
 Script content:
 ${text.substring(0, 15000)}`
 
-  // Try providers in order
-  const providers = provider === 'auto' 
-    ? ['gemini', 'openrouter', 'groq'].filter(p => {
-        const key = p === 'gemini' ? GEMINI_API_KEY : p === 'openrouter' ? OPENROUTER_API_KEY : GROQ_API_KEY
-        return !!key
-      })
-    : [provider]
+  // Get active providers from database
+  const providers = await getActiveProviders()
 
-  for (const p of providers) {
+  if (providers.length === 0) {
+    throw new Error('No active AI providers configured. Please add providers in the admin dashboard.')
+  }
+
+  // Filter by provider type if specified
+  const filteredProviders = providerType === 'auto'
+    ? providers
+    : providers.filter(p => p.provider_type === providerType)
+
+  if (filteredProviders.length === 0) {
+    throw new Error(`No active providers of type ${providerType} found`)
+  }
+
+  // Try providers in priority order
+  for (const provider of filteredProviders) {
     try {
-      const result = await callAIProvider(p, prompt)
+      const result = await callAIProvider(provider, prompt)
       if (result) {
-        return { ...result, aiProvider: p, aiUsed: true }
+        return { ...result, aiProvider: provider.display_name, aiUsed: true, providerId: provider.id }
       }
     } catch (error) {
-      console.error(`AI provider ${p} failed:`, error)
+      console.error(`AI provider ${provider.display_name} failed:`, error)
       continue
     }
   }
@@ -484,24 +504,27 @@ ${text.substring(0, 15000)}`
   throw new Error('All AI providers failed')
 }
 
-async function callAIProvider(provider: string, prompt: string): Promise<any> {
-  switch (provider) {
-    case 'gemini':
-      return await callGemini(prompt)
+async function callAIProvider(provider: any, prompt: string): Promise<any> {
+  switch (provider.provider_type) {
+    case 'google_gemini':
+      return await callGemini(provider, prompt)
     case 'openrouter':
-      return await callOpenRouter(prompt)
+      return await callOpenRouter(provider, prompt)
     case 'groq':
-      return await callGroq(prompt)
+      return await callGroq(provider, prompt)
+    case 'openai':
+      return await callOpenAI(provider, prompt)
+    case 'self_hosted':
+    case 'custom':
+      return await callCustom(provider, prompt)
     default:
-      throw new Error(`Unknown AI provider: ${provider}`)
+      throw new Error(`Unknown AI provider type: ${provider.provider_type}`)
   }
 }
 
-async function callGemini(prompt: string): Promise<any> {
-  if (!GEMINI_API_KEY) throw new Error('Gemini API key not configured')
-
+async function callGemini(provider: any, prompt: string): Promise<any> {
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent?key=${provider.api_key}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -512,6 +535,7 @@ async function callGemini(prompt: string): Promise<any> {
           maxOutputTokens: 8192,
         },
       }),
+      signal: AbortSignal.timeout(provider.request_timeout_ms || 30000),
     }
   )
 
@@ -523,28 +547,26 @@ async function callGemini(prompt: string): Promise<any> {
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text
   if (!text) throw new Error('No response from Gemini')
 
-  // Extract JSON from response
   const jsonMatch = text.match(/\{[\s\S]*\}/)
   if (!jsonMatch) throw new Error('No JSON found in Gemini response')
 
   return JSON.parse(jsonMatch[0])
 }
 
-async function callOpenRouter(prompt: string): Promise<any> {
-  if (!OPENROUTER_API_KEY) throw new Error('OpenRouter API key not configured')
-
+async function callOpenRouter(provider: any, prompt: string): Promise<any> {
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+      'Authorization': `Bearer ${provider.api_key}`,
     },
     body: JSON.stringify({
-      model: 'anthropic/claude-3-haiku',
+      model: provider.model,
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.1,
       max_tokens: 8192,
     }),
+    signal: AbortSignal.timeout(provider.request_timeout_ms || 30000),
   })
 
   const data = await response.json()
@@ -561,21 +583,20 @@ async function callOpenRouter(prompt: string): Promise<any> {
   return JSON.parse(jsonMatch[0])
 }
 
-async function callGroq(prompt: string): Promise<any> {
-  if (!GROQ_API_KEY) throw new Error('Groq API key not configured')
-
+async function callGroq(provider: any, prompt: string): Promise<any> {
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${GROQ_API_KEY}`,
+      'Authorization': `Bearer ${provider.api_key}`,
     },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      model: provider.model,
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.1,
       max_tokens: 8192,
     }),
+    signal: AbortSignal.timeout(provider.request_timeout_ms || 30000),
   })
 
   const data = await response.json()
@@ -587,7 +608,69 @@ async function callGroq(prompt: string): Promise<any> {
   if (!text) throw new Error('No response from Groq')
 
   const jsonMatch = text.match(/\{[\s\S]*\}/)
-  if (!jsonMatch) throw new Error('No JSON found in Groq response response')
+  if (!jsonMatch) throw new Error('No JSON found in Groq response')
+
+  return JSON.parse(jsonMatch[0])
+}
+
+async function callOpenAI(provider: any, prompt: string): Promise<any> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${provider.api_key}`,
+    },
+    body: JSON.stringify({
+      model: provider.model,
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.1,
+      max_tokens: 8192,
+    }),
+    signal: AbortSignal.timeout(provider.request_timeout_ms || 30000),
+  })
+
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'OpenAI API error')
+  }
+
+  const text = data.choices?.[0]?.message?.content
+  if (!text) throw new Error('No response from OpenAI')
+
+  const jsonMatch = text.match(/\{[\s\S]*\}/)
+  if (!jsonMatch) throw new Error('No JSON found in OpenAI response')
+
+  return JSON.parse(jsonMatch[0])
+}
+
+async function callCustom(provider: any, prompt: string): Promise<any> {
+  if (!provider.base_url) throw new Error('Base URL required for custom provider')
+
+  const response = await fetch(`${provider.base_url}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${provider.api_key}`,
+    },
+    body: JSON.stringify({
+      model: provider.model,
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.1,
+      max_tokens: 8192,
+    }),
+    signal: AbortSignal.timeout(provider.request_timeout_ms || 30000),
+  })
+
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'Custom provider API error')
+  }
+
+  const text = data.choices?.[0]?.message?.content
+  if (!text) throw new Error('No response from custom provider')
+
+  const jsonMatch = text.match(/\{[\s\S]*\}/)
+  if (!jsonMatch) throw new Error('No JSON found in custom provider response')
 
   return JSON.parse(jsonMatch[0])
 }
