@@ -345,13 +345,17 @@ export default function VolunteerDashboard() {
                     </p>
                   </div>
 
-                  {recording.original_file_path && (
+                  {recording.original_file_path ? (
                     <div className="mt-3">
                       <audio
                         controls
                         src={recording.original_file_path}
                         className="w-full"
                       />
+                    </div>
+                  ) : (
+                    <div className="mt-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-2 text-xs text-yellow-400">
+                      No audio file - record a new take to test playback
                     </div>
                   )}
                 </div>

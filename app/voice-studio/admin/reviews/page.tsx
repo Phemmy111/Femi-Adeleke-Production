@@ -169,13 +169,18 @@ export default function ReviewsPage() {
                   <span>Offset: {recording.recording_start_offset}s</span>
                 </div>
 
-                {recording.original_file_path && (
+                {recording.original_file_path ? (
                   <div className="mt-4">
                     <audio
                       controls
                       src={recording.original_file_path}
                       className="w-full"
                     />
+                  </div>
+                ) : (
+                  <div className="mt-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3 text-sm text-yellow-400">
+                    <p>No audio file attached - this recording was saved before audio storage was implemented.</p>
+                    <p className="text-xs text-yellow-500 mt-1">Record a new take to test audio playback.</p>
                   </div>
                 )}
               </div>
