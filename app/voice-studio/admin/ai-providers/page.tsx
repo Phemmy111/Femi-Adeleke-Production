@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Plus, Edit, Trash2, RefreshCw, Globe, Key, AlertTriangle, Activity, CheckCircle, XCircle } from 'lucide-react'
+import { Plus, Edit, Trash2, RefreshCw, Globe, Key, AlertTriangle, Activity, CheckCircle, XCircle, Download } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,6 +12,8 @@ export default function AIProvidersPage() {
   const [showModal, setShowModal] = useState(false)
   const [editingProvider, setEditingProvider] = useState<any>(null)
   const [isCheckingHealth, setIsCheckingHealth] = useState<string | null>(null)
+  const [isFetchingModels, setIsFetchingModels] = useState(false)
+  const [availableModels, setAvailableModels] = useState<string[]>([])
 
   const [formData, setFormData] = useState({
     internal_name: '',
@@ -144,6 +146,45 @@ export default function AIProvidersPage() {
       is_fallback_provider: false,
       is_vision_fallback: false,
     })
+    setAvailableModels([])
+  }
+
+  const handleFetchModels = async () => {
+    if (!formData.api_key) {
+      alert('Please enter an API key first')
+      return
+    }
+
+    setIsFetchingModels(true)
+    try {
+      const response = await fetch('/api/voice-studio/ai-providers/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          providerType: formData.provider_type,
+          apiKey: formData.api_key,
+          baseUrl: formData.base_url,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch models')
+      }
+
+      setAvailableModels(data.models || [])
+
+      if (data.models && data.models.length > 0) {
+        // Auto-select the first model
+        setFormData({ ...formData, model: data.models[0] })
+      }
+    } catch (error) {
+      console.error('Error fetching models:', error)
+      alert(error instanceof Error ? error.message : 'Failed to fetch models')
+    } finally {
+      setIsFetchingModels(false)
+    }
   }
 
   const openModal = () => {
@@ -359,13 +400,42 @@ export default function AIProvidersPage() {
 
               <div>
                 <label className="block text-sm font-medium mb-2">Model</label>
-                <input
-                  type="text"
-                  value={formData.model}
-                  onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                  placeholder="e.g., llama-3.3-70b-versatile"
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+                <div className="flex gap-2">
+                  {availableModels.length > 0 ? (
+                    <select
+                      value={formData.model}
+                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                      className="flex-1 px-4 py-3 bg-slate-800 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    >
+                      {availableModels.map((model) => (
+                        <option key={model} value={model} className="bg-slate-800 text-white">
+                          {model}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={formData.model}
+                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                      placeholder="e.g., llama-3.3-70b-versatile"
+                      className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  )}
+                  <button
+                    onClick={handleFetchModels}
+                    disabled={isFetchingModels || !formData.api_key}
+                    className="px-4 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-600/50 text-white rounded-xl transition-colors flex items-center gap-2"
+                    title="Fetch available models"
+                  >
+                    {isFetchingModels ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400 mt-1">Enter API key and click the download icon to fetch available models</p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
