@@ -957,13 +957,14 @@ CRITICAL INSTRUCTIONS:
 3. Character names with Yoruba diacritical marks (GBỌ́LÁHÀN, Ọ̀TÚN, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, BÀBÁ TẸ́WỌ́GBÁFÀ, etc.) MUST be preserved exactly
 4. Extract the ACTUAL scene numbers from script headers (e.g., "SCENE 1", "SCENE 2", "SCENE 13", "SCENE 14", "SCENE 15", "SCENE 16")
 5. For each dialogue line, associate it with the EXACT scene number where it appears in the script
-6. If dialogue appears in PROLOGUE (before Scene 1), use scene number 0
+6. If dialogue appears in PROLOGUE (before Scene 1), use scene number 0 - NEVER use null for scene
 7. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do NOT normalize, transliterate, or change them
 8. Do NOT invent dialogue - only extract what is explicitly in the script
 9. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it EXACTLY as-is
 10. Character names like "ATTENDANT 1", "ATTENDANT 2", "THIRD CHIEF" should be included
 11. The scene number for each dialogue line MUST match the scene header above it in the script
 12. The "episodes" array is REQUIRED - do not return an empty array
+13. SCENE NUMBER MUST NEVER BE NULL - if no scene header, use 0 for prologue
 
 {
   "production": "Title of the production",

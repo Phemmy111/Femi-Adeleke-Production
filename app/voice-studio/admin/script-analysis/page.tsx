@@ -292,10 +292,18 @@ export default function ScriptAnalysisPage() {
               <label htmlFor="use-ai" className="flex-1">
                 <p className="font-medium">Use AI for Analysis</p>
                 <p className="text-sm text-slate-400">
-                  AI will use Gemini, OpenRouter, or Groq for more accurate extraction
+                  AI will use Gemini, OpenRouter, or Groq for more accurate extraction (recommended for Yoruba characters)
                 </p>
               </label>
             </div>
+
+            {!useAI && (
+              <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
+                <p className="text-sm text-yellow-400">
+                  ⚠️ Manual parser may miss some characters. For best results with Yoruba characters (GBỌ́LÁHÀN, Ọ̀TÚN, ABẸFẸ́LẸ̀, OMỌ́LABÀKẸ́, BÀBÁ TẸ́WỌ́GBÁFÀ), use AI analysis.
+                </p>
+              </div>
+            )}
 
             <button
               onClick={handleAnalyze}
