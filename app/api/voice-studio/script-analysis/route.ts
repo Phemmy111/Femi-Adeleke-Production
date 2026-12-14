@@ -736,7 +736,16 @@ async function analyzeWithAI(text: string, providerType: string = 'auto'): Promi
   const truncatedText = wasTruncated ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
   console.log('AI analysis - script length:', text.length, 'truncated:', wasTruncated)
 
-  const prompt = `Analyze this film script and extract the following information in JSON format:
+  const prompt = `Analyze this film script and extract the following information in JSON format.
+
+IMPORTANT INSTRUCTIONS:
+1. Extract the ACTUAL scene numbers from the script headers (e.g., "SCENE 1", "SCENE 2", "SCENE 13")
+2. For each dialogue line, associate it with the scene number where it appears
+3. If a dialogue line appears in the prologue (before Scene 1), use scene number 0
+4. Preserve EXACT Yoruba characters (ẹ, ọ, ṣ, á, é, í, ó, ú, à, è, ì, ò, ù) - do not normalize or change them
+5. Do not invent dialogue - only extract what is in the script
+6. If a line has "[Exact Yoruba speech to be restored]" or similar placeholder, include it as-is
+
 {
   "production": "Title of the production",
   "episodes": [
@@ -758,7 +767,7 @@ async function analyzeWithAI(text: string, providerType: string = 'auto'): Promi
       "character": "Character name",
       "yoruba": "Yoruba dialogue text",
       "english": "English interpretation",
-      "scene": scene number,
+      "scene": ACTUAL scene number from the script (e.g., 1, 2, 3, 13, 14, 15, 16 - use 0 only for prologue),
       "episode": episode number,
       "lineNumber": line number in episode
     }
