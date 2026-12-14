@@ -96,31 +96,31 @@ async function importToDatabase(analysis: any) {
   try {
     // Create or get production
     let productionId: string | null = null
-    if (analysis.production) {
-      const { data: existingProd, error: prodError } = await supabase
+    const productionTitle = analysis.production || 'Untitled Production'
+
+    const { data: existingProd, error: prodError } = await supabase
+      .from('voice_productions')
+      .select('id')
+      .eq('title', productionTitle)
+      .single()
+
+    if (existingProd) {
+      productionId = existingProd.id
+    } else if (prodError && prodError.code === 'PGRST116') {
+      // Not found, create new
+      const { data: newProd, error: createProdError } = await supabase
         .from('voice_productions')
+        .insert({ title: productionTitle, description: 'Imported from script analysis' })
         .select('id')
-        .eq('title', analysis.production)
         .single()
 
-      if (existingProd) {
-        productionId = existingProd.id
-      } else if (prodError && prodError.code === 'PGRST116') {
-        // Not found, create new
-        const { data: newProd, error: createProdError } = await supabase
-          .from('voice_productions')
-          .insert({ title: analysis.production, description: 'Imported from script analysis' })
-          .select('id')
-          .single()
-
-        if (newProd) {
-          productionId = newProd.id
-        } else {
-          result.errors.push(`Failed to create production: ${createProdError?.message}`)
-        }
+      if (newProd) {
+        productionId = newProd.id
       } else {
-        result.errors.push(`Production check error: ${prodError?.message}`)
+        result.errors.push(`Failed to create production: ${createProdError?.message}`)
       }
+    } else {
+      result.errors.push(`Production check error: ${prodError?.message}`)
     }
 
     if (!productionId) {
@@ -297,7 +297,13 @@ function parseScript(text: string) {
     if (!line) continue
 
     // Extract production title (first all-caps line with parentheses)
-    if (!result.production && line.match(/^[A-Z\s]+\([A-Z\s]+\)$/)) {
+    if (!result.production && line.match(/^[A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+\([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+\)$/)) {
+      result.production = line
+      continue
+    }
+
+    // Also try to extract production from simple all-caps lines (first 5 lines)
+    if (!result.production && i < 5 && line.match(/^[A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]{3,}$/)) {
       result.production = line
       continue
     }
