@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines, Send } from 'lucide-react'
+import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines, Send, Upload } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -78,6 +78,54 @@ export default function VolunteerDashboard() {
       }
     } catch (error) {
       console.error('Failed to load recordings:', error)
+    }
+  }
+
+  const handleSubmitForReview = async (characterId: string, episodeId: string) => {
+    if (!profile) {
+      alert('Please complete your profile first')
+      return
+    }
+
+    // Get total assigned lines for this character
+    const characterAssignments = assignments.filter((a: any) => a.character_id === characterId)
+    const totalLines = characterAssignments.length
+
+    // Get completed recordings for this character
+    const characterRecordings = recordings.filter((r: any) => r.dialogue_line?.character_id === characterId)
+    const completedLines = characterRecordings.length
+
+    if (completedLines === 0) {
+      alert('You need to record at least one line before submitting')
+      return
+    }
+
+    if (!confirm(`Submit ${completedLines} of ${totalLines} lines for review?`)) {
+      return
+    }
+
+    try {
+      const res = await fetch('/api/voice-studio/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          volunteer_id: profile.id,
+          character_id: characterId,
+          episode_id: episodeId,
+          total_lines: totalLines,
+          completed_lines: completedLines,
+        }),
+      })
+
+      if (res.ok) {
+        alert('Submitted successfully for review!')
+      } else {
+        const error = await res.json()
+        alert('Failed to submit: ' + (error.message || 'Unknown error'))
+      }
+    } catch (error) {
+      console.error('Failed to submit:', error)
+      alert('Failed to submit')
     }
   }
 
@@ -303,6 +351,13 @@ export default function VolunteerDashboard() {
                     <Mic className="w-4 h-4" />
                     Recording Studio
                   </Link>
+                  <button
+                    onClick={() => handleSubmitForReview(assignment.character_id, assignment.episode_id)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm font-medium transition-colors"
+                  >
+                    <Upload className="w-4 h-4" />
+                    Submit for Review
+                  </button>
                   <Link
                     href="/voice-studio/submissions"
                     className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors"
