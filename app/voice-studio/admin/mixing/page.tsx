@@ -479,6 +479,7 @@ export default function MixingStudioPage() {
                     </>
                   )}
                 </button>
+            </>
             )}
           </div>
         </div>
