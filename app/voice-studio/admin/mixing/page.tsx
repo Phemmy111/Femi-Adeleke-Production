@@ -171,10 +171,19 @@ export default function MixingStudioPage() {
 
   // Load audio URL when recording is selected
   useEffect(() => {
+    console.log('Selected recording:', selectedRecording)
     if (selectedRecording?.original_file_path) {
-      const { data } = supabase.storage.from('voice-recordings').getPublicUrl(selectedRecording.original_file_path)
-      setAudioUrl(data.publicUrl)
+      console.log('Original file path:', selectedRecording.original_file_path)
+      try {
+        const { data } = supabase.storage.from('voice-recordings').getPublicUrl(selectedRecording.original_file_path)
+        console.log('Generated audio URL:', data.publicUrl)
+        setAudioUrl(data.publicUrl)
+      } catch (error) {
+        console.error('Error getting audio URL:', error)
+        setAudioUrl(null)
+      }
     } else {
+      console.log('No original_file_path in recording')
       setAudioUrl(null)
       setIsPlaying(false)
     }
@@ -233,7 +242,10 @@ export default function MixingStudioPage() {
                 {recordings.map((recording) => (
                   <button
                     key={recording.id}
-                    onClick={() => setSelectedRecording(recording)}
+                    onClick={() => {
+                      console.log('Clicked recording:', recording)
+                      setSelectedRecording(recording)
+                    }}
                     className={`w-full text-left p-3 rounded-lg transition-colors ${
                       selectedRecording?.id === recording.id
                         ? 'bg-emerald-500/20 border border-emerald-500/30'
