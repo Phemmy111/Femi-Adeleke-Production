@@ -423,7 +423,7 @@ function parseScript(text: string) {
     // Extract character name (all caps with Yoruba characters and numbers, reasonable length)
     // Must be followed by YORUBA or dialogue in next few lines
     const characterMatch = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)$/)
-    if (characterMatch && line.length > 2 && line.length < 50) {
+    if (characterMatch && line.length > 2 && line.length < 60) {
       const charName = characterMatch[1].trim()
 
       // Skip blacklisted words/phrases
@@ -446,7 +446,7 @@ function parseScript(text: string) {
 
       // Check if this is likely a character name by looking ahead
       let isCharacter = false
-      for (let j = 1; j <= 8 && i + j < lines.length; j++) {
+      for (let j = 1; j <= 10 && i + j < lines.length; j++) {
         const nextLine = lines[i + j].trim()
         if (nextLine.startsWith('YORUBA:') || nextLine.startsWith('ENGLISH INTERPRETATION:') || nextLine.startsWith('Yoruba:')) {
           isCharacter = true
