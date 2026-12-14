@@ -248,8 +248,34 @@ export default function ScriptAnalysisPage() {
               <div className="space-y-2">
                 {analysisResult.episodes.map((ep: any, idx: number) => (
                   <div key={idx} className="bg-white/5 rounded-lg p-4">
-                    <p className="font-medium">{ep.title}</p>
+                    <p className="font-medium">Episode {ep.number}: {ep.title}</p>
                     <p className="text-sm text-slate-400">{ep.scenes} scenes • {ep.dialogueLines} dialogue lines</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Dialogue Lines */}
+          {analysisResult.dialogueLines && analysisResult.dialogueLines.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-3">Dialogue Lines ({analysisResult.dialogueLines.length})</h3>
+              <div className="bg-white/5 rounded-lg p-4 max-h-96 overflow-y-auto space-y-3">
+                {analysisResult.dialogueLines.map((line: any, idx: number) => (
+                  <div key={idx} className="border-b border-white/10 pb-3 last:border-0">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="font-medium text-emerald-400">{line.character}</span>
+                      {line.episode && <span className="text-xs text-slate-400">Ep {line.episode}</span>}
+                      {line.scene && <span className="text-xs text-slate-400">Scene {line.scene}</span>}
+                    </div>
+                    <div className="space-y-1 text-sm">
+                      <p className="text-slate-300">
+                        <span className="text-slate-500">Yoruba:</span> {line.yoruba}
+                      </p>
+                      <p className="text-slate-300">
+                        <span className="text-slate-500">English:</span> {line.english}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>
