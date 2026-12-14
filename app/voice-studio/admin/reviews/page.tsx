@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useAuth } from '@clerk/nextjs'
+import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, PlayCircle, User, AudioLines, Calendar, Clock } from 'lucide-react'
 import Link from 'next/link'
@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic'
 
 export default function ReviewsPage() {
   const { userId } = useAuth()
+  const { user } = useUser()
   const router = useRouter()
   const [isAdmin, setIsAdmin] = useState(false)
   const [recordings, setRecordings] = useState<any[]>([])
@@ -17,18 +18,43 @@ export default function ReviewsPage() {
 
   useEffect(() => {
     checkAdmin()
-  }, [userId, router])
+  }, [userId, user, router])
 
   const checkAdmin = async () => {
     try {
-      const email = (await fetch('/api/admin/get-user-email').then(r => r.json())).email
+      if (!userId) {
+        router.push('/sign-in?redirect_url=/voice-studio/admin/reviews')
+        return
+      }
+
+      const email = user?.emailAddresses?.[0]?.emailAddress
+
+      // Temporary client-side fallback
       if (email === 'femiadeleke2020@gmail.com') {
         setIsAdmin(true)
+        loadRecordings()
+        setLoading(false)
+        return
+      }
+
+      const { data: adminData, error: authError } = await fetch('/api/admin/check-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, email }),
+      }).then(res => res.json())
+
+      if (authError) {
+        console.error('Auth check error:', authError)
+      }
+
+      setIsAdmin(adminData?.isAdmin || false)
+      if (adminData?.isAdmin) {
         loadRecordings()
       } else {
         router.push('/voice-studio/admin')
       }
     } catch (error) {
+      console.error('Failed to check admin status:', error)
       router.push('/voice-studio/admin')
     } finally {
       setLoading(false)
