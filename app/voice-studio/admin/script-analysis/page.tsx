@@ -111,6 +111,7 @@ export default function ScriptAnalysisPage() {
       const formData = new FormData()
       formData.append('file', file)
       formData.append('action', 'import')
+      formData.append('useAI', useAI.toString())
       if (selectedProduction) {
         formData.append('productionId', selectedProduction)
       }
