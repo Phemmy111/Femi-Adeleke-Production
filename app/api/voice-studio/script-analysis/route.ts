@@ -333,7 +333,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       // Fetch existing dialogue lines for this episode to prevent duplicates
       const { data: existingDialogues, error: fetchDialoguesError } = await supabase
         .from('voice_dialogue_lines')
-        .select('id, yoruba_dialogue, english_dialogue, character_id, scene_id')
+        .select('id, yoruba_dialogue, english_interpretation, character_id, scene_id')
         .in('scene_id', await supabase
           .from('voice_scenes')
           .select('id')
@@ -343,7 +343,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       const existingDialogueSignatures = new Set<string>()
       if (existingDialogues) {
         for (const d of existingDialogues) {
-          const sig = `${d.character_id}_${d.scene_id}_${d.yoruba_dialogue}_${d.english_dialogue}`.replace(/\s+/g, ' ')
+          const sig = `${d.character_id}_${d.scene_id}_${d.yoruba_dialogue}_${d.english_interpretation}`.replace(/\s+/g, ' ')
           existingDialogueSignatures.add(sig)
         }
       }
@@ -356,6 +356,12 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       log(`Episode ${ep.number}: ${episodeDialogues.length} dialogues to process`)
 
       for (const dialogue of episodeDialogues) {
+        // Skip dialogue lines without scene numbers
+        if (!dialogue.scene) {
+          log(`Skipping dialogue for ${dialogue.character} - no scene number`)
+          continue
+        }
+
         log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
 
         const characterId = characterMap.get(dialogue.character)
@@ -422,8 +428,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
             scene_id: sceneId,
             character_id: characterId,
             yoruba_dialogue: dialogue.yoruba,
-            english_dialogue: dialogue.english,
-            line_number: dialogue.lineNumber || 0,
+            english_interpretation: dialogue.english,
           })
           .select('id')
           .single()
@@ -450,7 +455,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       // Fetch existing dialogue lines for this episode to prevent duplicates
       const { data: existingDialogues, error: fetchDialoguesError } = await supabase
         .from('voice_dialogue_lines')
-        .select('id, yoruba_dialogue, english_dialogue, character_id, scene_id')
+        .select('id, yoruba_dialogue, english_interpretation, character_id, scene_id')
         .in('scene_id', await supabase
           .from('voice_scenes')
           .select('id')
@@ -460,7 +465,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       const existingDialogueSignatures = new Set<string>()
       if (existingDialogues) {
         for (const d of existingDialogues) {
-          const sig = `${d.character_id}_${d.scene_id}_${d.yoruba_dialogue}_${d.english_dialogue}`.replace(/\s+/g, ' ')
+          const sig = `${d.character_id}_${d.scene_id}_${d.yoruba_dialogue}_${d.english_interpretation}`.replace(/\s+/g, ' ')
           existingDialogueSignatures.add(sig)
         }
       }
@@ -469,6 +474,12 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
       let dialogueCount = 0
       for (const dialogue of episodeDialogues) {
+        // Skip dialogue lines without scene numbers
+        if (!dialogue.scene) {
+          log(`Skipping dialogue for ${dialogue.character} - no scene number`)
+          continue
+        }
+
         log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
 
         const characterId = characterMap.get(dialogue.character)
@@ -535,8 +546,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
             scene_id: sceneId,
             character_id: characterId,
             yoruba_dialogue: dialogue.yoruba,
-            english_dialogue: dialogue.english,
-            line_number: dialogue.lineNumber || 0,
+            english_interpretation: dialogue.english,
           })
           .select('id')
           .single()
