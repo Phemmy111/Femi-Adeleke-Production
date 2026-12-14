@@ -72,7 +72,9 @@ export async function POST(request: NextRequest) {
 
     // If action is 'import', also save to database
     if (action === 'import') {
-      const importResult = await importToDatabase(analysis, productionId, newProductionName)
+      const episodeId = formData.get('episodeId') as string
+      const newEpisodeName = formData.get('newEpisodeName') as string
+      const importResult = await importToDatabase(analysis, productionId, newProductionName, episodeId, newEpisodeName)
       return NextResponse.json({ ...analysis, importResult })
     }
 
@@ -86,7 +88,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function importToDatabase(analysis: any, existingProductionId: string | null, newProductionName: string | null) {
+async function importToDatabase(analysis: any, existingProductionId: string | null, newProductionName: string | null, existingEpisodeId: string | null, newEpisodeName: string | null) {
   const debugLog: string[] = []
   const log = (msg: string) => {
     console.log(msg)
@@ -252,8 +254,48 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
     }
     log(`Character import complete. Total in result: ${result.characters.length}`)
 
-    // Create episodes and scenes
-    for (const ep of analysis.episodes) {
+    // Handle episode selection
+    let targetEpisodeId: string | null = null
+
+    // If user selected an existing episode
+    if (existingEpisodeId) {
+      targetEpisodeId = existingEpisodeId
+      const { data: ep } = await supabase
+        .from('voice_episodes')
+        .select('episode_number, title')
+        .eq('id', existingEpisodeId)
+        .single()
+      if (ep) {
+        log(`Using existing episode: Episode ${ep.episode_number} - ${ep.title}`)
+        result.episodes.push({ id: existingEpisodeId, number: ep.episode_number, title: ep.title })
+      }
+    }
+    // If user entered a new episode name
+    else if (newEpisodeName) {
+      const nextEpisodeNumber = analysis.episodes?.[0]?.number || 1
+      const { data: newEp, error: createEpError } = await supabase
+        .from('voice_episodes')
+        .insert({
+          production_id: productionId,
+          episode_number: nextEpisodeNumber,
+          title: newEpisodeName,
+        })
+        .select('id')
+        .single()
+
+      if (newEp) {
+        targetEpisodeId = newEp.id
+        log(`Created new episode: Episode ${nextEpisodeNumber} - ${newEpisodeName}`)
+        result.episodes.push({ id: newEp.id, number: nextEpisodeNumber, title: newEpisodeName })
+      } else {
+        result.errors.push(`Failed to create episode: ${createEpError?.message}`)
+        log(`ERROR: Failed to create episode: ${createEpError?.message}`)
+      }
+    }
+    // Otherwise, use episodes from analysis
+    else {
+      // Create episodes and scenes
+      for (const ep of analysis.episodes) {
       const { data: existingEp, error: epError } = await supabase
         .from('voice_episodes')
         .select('id')
@@ -399,6 +441,119 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         }
       }
       log(`Episode ${ep.number}: ${dialogueCount} dialogue lines created`)
+    }
+
+    // If user selected a specific episode, import all dialogues to that episode
+    if (targetEpisodeId) {
+      const episodeDialogues = analysis.dialogueLines
+      log(`Importing ${episodeDialogues.length} dialogues to selected episode`)
+
+      // Fetch existing dialogue lines for this episode to prevent duplicates
+      const { data: existingDialogues, error: fetchDialoguesError } = await supabase
+        .from('voice_dialogue_lines')
+        .select('id, yoruba_dialogue, english_dialogue, character_id, scene_id')
+        .in('scene_id', await supabase
+          .from('voice_scenes')
+          .select('id')
+          .eq('episode_id', targetEpisodeId)
+          .then(({ data }) => data?.map(s => s.id) || []))
+
+      const existingDialogueSignatures = new Set<string>()
+      if (existingDialogues) {
+        for (const d of existingDialogues) {
+          const sig = `${d.character_id}_${d.scene_id}_${d.yoruba_dialogue}_${d.english_dialogue}`.replace(/\s+/g, ' ')
+          existingDialogueSignatures.add(sig)
+        }
+      }
+
+      log(`Selected episode: ${existingDialogueSignatures.size} existing dialogues found`)
+
+      let dialogueCount = 0
+      for (const dialogue of episodeDialogues) {
+        log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
+
+        const characterId = characterMap.get(dialogue.character)
+        if (!characterId) {
+          result.errors.push(`Character not found for dialogue: ${dialogue.character}`)
+          log(`ERROR: Character not found for dialogue: ${dialogue.character}`)
+          continue
+        }
+
+        // Get or create scene
+        let sceneId: string | null = null
+        if (dialogue.scene) {
+          const { data: existingScene, error: sceneError } = await supabase
+            .from('voice_scenes')
+            .select('id')
+            .eq('episode_id', targetEpisodeId)
+            .eq('scene_number', dialogue.scene)
+            .single()
+
+          if (existingScene) {
+            sceneId = existingScene.id
+          } else if (sceneError && sceneError.code === 'PGRST116') {
+            const { data: newScene, error: createSceneError } = await supabase
+              .from('voice_scenes')
+              .insert({
+                episode_id: targetEpisodeId,
+                scene_number: dialogue.scene,
+                title: `Scene ${dialogue.scene}`,
+              })
+              .select('id')
+              .single()
+
+            if (newScene) {
+              sceneId = newScene.id
+              log(`Created scene ${dialogue.scene} for selected episode`)
+            } else {
+              result.errors.push(`Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
+              log(`ERROR: Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
+            }
+          } else {
+            result.errors.push(`Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
+            log(`ERROR: Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
+          }
+        }
+
+        if (!sceneId) {
+          result.errors.push(`Scene not found for dialogue line (scene ${dialogue.scene})`)
+          log(`ERROR: Scene not found for dialogue line (scene ${dialogue.scene})`)
+          continue
+        }
+
+        // Check for duplicate dialogue
+        const dialogueSignature = `${characterId}_${sceneId}_${dialogue.yoruba}_${dialogue.english}`.replace(/\s+/g, ' ')
+        if (existingDialogueSignatures.has(dialogueSignature)) {
+          result.summary.dialogueLinesSkipped++
+          log(`Skipping duplicate dialogue for ${dialogue.character}`)
+          continue
+        }
+
+        // Create dialogue line
+        const { data: newDialogue, error: createDialogueError } = await supabase
+          .from('voice_dialogue_lines')
+          .insert({
+            scene_id: sceneId,
+            character_id: characterId,
+            yoruba_dialogue: dialogue.yoruba,
+            english_dialogue: dialogue.english,
+            line_number: dialogue.lineNumber || 0,
+          })
+          .select('id')
+          .single()
+
+        if (newDialogue) {
+          result.dialogueLines.push({ id: newDialogue.id, character: dialogue.character })
+          existingDialogueSignatures.add(dialogueSignature)
+          result.summary.dialogueLinesCreated++
+          dialogueCount++
+          log(`Created dialogue line for ${dialogue.character}`)
+        } else {
+          result.errors.push(`Failed to create dialogue line: ${createDialogueError?.message}`)
+          log(`ERROR: Failed to create dialogue line: ${createDialogueError?.message}`)
+        }
+      }
+      log(`Selected episode: ${dialogueCount} dialogue lines created`)
     }
 
     log(`Import complete. Summary:`, result.summary)

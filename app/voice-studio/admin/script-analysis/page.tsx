@@ -14,10 +14,22 @@ export default function ScriptAnalysisPage() {
   const [productions, setProductions] = useState<any[]>([])
   const [selectedProduction, setSelectedProduction] = useState<string>('')
   const [newProductionName, setNewProductionName] = useState('')
+  const [episodes, setEpisodes] = useState<any[]>([])
+  const [selectedEpisode, setSelectedEpisode] = useState<string>('')
+  const [newEpisodeName, setNewEpisodeName] = useState('')
 
   useEffect(() => {
     loadProductions()
   }, [])
+
+  useEffect(() => {
+    if (selectedProduction) {
+      loadEpisodes(selectedProduction)
+    } else {
+      setEpisodes([])
+      setSelectedEpisode('')
+    }
+  }, [selectedProduction])
 
   const loadProductions = async () => {
     try {
@@ -28,6 +40,18 @@ export default function ScriptAnalysisPage() {
       }
     } catch (error) {
       console.error('Error loading productions:', error)
+    }
+  }
+
+  const loadEpisodes = async (productionId: string) => {
+    try {
+      const response = await fetch(`/api/voice-studio/productions/${productionId}/episodes`)
+      const data = await response.json()
+      if (response.ok) {
+        setEpisodes(data || [])
+      }
+    } catch (error) {
+      console.error('Error loading episodes:', error)
     }
   }
 
@@ -92,6 +116,12 @@ export default function ScriptAnalysisPage() {
       }
       if (newProductionName) {
         formData.append('newProductionName', newProductionName)
+      }
+      if (selectedEpisode) {
+        formData.append('episodeId', selectedEpisode)
+      }
+      if (newEpisodeName) {
+        formData.append('newEpisodeName', newEpisodeName)
       }
 
       const response = await fetch('/api/voice-studio/script-analysis', {
@@ -165,6 +195,51 @@ export default function ScriptAnalysisPage() {
           </div>
         </div>
       </div>
+
+      {/* Episode Selection */}
+      {selectedProduction && (
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+          <h3 className="text-lg font-semibold mb-4">Select Episode</h3>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Existing Episode</label>
+              <select
+                value={selectedEpisode}
+                onChange={(e) => {
+                  setSelectedEpisode(e.target.value)
+                  setNewEpisodeName('')
+                }}
+                className="w-full px-4 py-3 bg-slate-800 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">-- Select an episode --</option>
+                {episodes.map((ep) => (
+                  <option key={ep.id} value={ep.id} className="bg-slate-800 text-white">
+                    Episode {ep.episode_number}: {ep.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 h-px bg-white/10"></div>
+              <span className="text-sm text-slate-400">or create new</span>
+              <div className="flex-1 h-px bg-white/10"></div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">New Episode Name</label>
+              <input
+                type="text"
+                value={newEpisodeName}
+                onChange={(e) => {
+                  setNewEpisodeName(e.target.value)
+                  setSelectedEpisode('')
+                }}
+                placeholder="e.g., Episode 1: THE NIGHT OF BLOOD"
+                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Upload Section */}
       <div className="bg-white/5 border border-white/10 rounded-2xl p-8">
