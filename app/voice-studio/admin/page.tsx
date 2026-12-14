@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut } from 'lucide-react'
+import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut, Music } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
 
