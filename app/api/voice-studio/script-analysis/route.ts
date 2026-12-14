@@ -87,6 +87,13 @@ export async function POST(request: NextRequest) {
 }
 
 async function importToDatabase(analysis: any, existingProductionId: string | null, newProductionName: string | null) {
+  console.log('Starting import with analysis:', {
+    production: analysis.production,
+    charactersCount: analysis.characters?.length,
+    dialogueLinesCount: analysis.dialogueLines?.length,
+    episodesCount: analysis.episodes?.length,
+  })
+
   const result = {
     production: null,
     episodes: [],
@@ -298,8 +305,11 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
       // Create dialogue lines
       let dialogueCount = 0
-      for (const dialogue of analysis.dialogueLines) {
-        if (dialogue.episode !== ep.number) continue
+      const episodeDialogues = analysis.dialogueLines.filter((d: any) => d.episode === ep.number)
+      console.log(`Episode ${ep.number}: ${episodeDialogues.length} dialogues to process`)
+
+      for (const dialogue of episodeDialogues) {
+        console.log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
 
         const characterId = characterMap.get(dialogue.character)
         if (!characterId) {
@@ -382,6 +392,8 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       console.log(`Episode ${ep.number}: ${dialogueCount} dialogue lines created`)
     }
 
+    console.log(`Import complete. Summary:`, result.summary)
+    console.log(`Total errors: ${result.errors.length}`)
     return result
   } catch (error) {
     console.error('Import error:', error)
