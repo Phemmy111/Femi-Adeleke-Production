@@ -451,11 +451,14 @@ async function analyzeWithAI(text: string, providerType: string = 'auto'): Promi
   ]
 }
 
-Important guidelines:
+CRITICAL INSTRUCTIONS:
+- PRESERVE ALL Yoruba special characters EXACTLY as they appear: ẹ, ọ, ṣ, ẹ, ọ, Ṣ, Ẹ, Ọ, etc.
+- DO NOT replace or modify any Yoruba characters - copy them exactly
+- Maintain exact spelling, accents, and diacritics from the original text
+- Character names are in ALL CAPS with Yoruba characters preserved
 - Extract ALL characters who speak dialogue
 - Extract ALL dialogue lines with both Yoruba and English text
 - Match dialogue to the correct episode and scene
-- Character names are in ALL CAPS
 - Look for YORUBA: and ENGLISH INTERPRETATION: labels
 - If format is different, still extract the dialogue pairs
 
