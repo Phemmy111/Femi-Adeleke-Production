@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines } from 'lucide-react'
+import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines, Send } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -295,14 +295,22 @@ export default function VolunteerDashboard() {
                   )}
                 </div>
 
-                <Link
-                  href="/voice-studio/record"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition-colors"
-                >
-                  <Mic className="w-4 h-4" />
-                  Go to Recording Studio
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                <div className="flex gap-3">
+                  <Link
+                    href="/voice-studio/record"
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition-colors"
+                  >
+                    <Mic className="w-4 h-4" />
+                    Recording Studio
+                  </Link>
+                  <Link
+                    href="/voice-studio/submissions"
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors"
+                  >
+                    <Send className="w-4 h-4" />
+                    My Submissions
+                  </Link>
+                </div>
               </div>
             )
           })}
