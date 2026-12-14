@@ -129,6 +129,31 @@ export default function VolunteerDashboard() {
     }
   }
 
+  const handleSubmitRecording = async (recordingId: string) => {
+    if (!confirm('Submit this recording for review?')) {
+      return
+    }
+
+    try {
+      const res = await fetch(`/api/voice-studio/recordings/${recordingId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'submitted' }),
+      })
+
+      if (res.ok) {
+        alert('Recording submitted for review!')
+        loadRecordings()
+      } else {
+        const error = await res.json()
+        alert('Failed to submit: ' + (error.message || 'Unknown error'))
+      }
+    } catch (error) {
+      console.error('Failed to submit recording:', error)
+      alert('Failed to submit recording')
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center">
@@ -421,6 +446,25 @@ export default function VolunteerDashboard() {
                       No audio file - record a new take to test playback
                     </div>
                   )}
+
+                  <div className="mt-3 flex gap-2">
+                    {recording.status === 'draft' && (
+                      <button
+                        onClick={() => handleSubmitRecording(recording.id)}
+                        className="flex-1 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1"
+                      >
+                        <Upload className="w-3 h-3" />
+                        Submit
+                      </button>
+                    )}
+                    <button
+                      onClick={() => window.open(`/voice-studio/record?recordingId=${recording.id}`, '_blank')}
+                      className="flex-1 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1"
+                    >
+                      <Mic className="w-3 h-3" />
+                      Retake
+                    </button>
+                  </div>
                 </div>
               ))}
               {recordings.length > 5 && (

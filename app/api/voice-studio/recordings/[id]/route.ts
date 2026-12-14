@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { supabase } from '@/lib/supabase'
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const body = await request.json()
+    const { status } = body
+
+    const { data, error } = await supabase
+      .from('voice_recording_takes')
+      .update({ status })
+      .eq('id', params.id)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error updating recording:', error)
+      return NextResponse.json(
+        { message: 'Failed to update recording', error: error.message },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({ data, message: 'Recording updated successfully' })
+  } catch (error) {
+    console.error('Recording update error:', error)
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const { data, error } = await supabase
+      .from('voice_recording_takes')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
+      .eq('id', params.id)
+      .single()
+
+    if (error) {
+      console.error('Error fetching recording:', error)
+      return NextResponse.json(
+        { message: 'Failed to fetch recording' },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({ data })
+  } catch (error) {
+    console.error('Recording fetch error:', error)
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
