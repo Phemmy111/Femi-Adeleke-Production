@@ -387,14 +387,14 @@ function parseScript(text: string) {
     // Extract character name (all caps with Yoruba characters, reasonable length)
     // Must be followed by YORUBA or dialogue in next few lines
     const characterMatch = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)$/)
-    if (characterMatch && line.length > 2 && line.length < 40) {
+    if (characterMatch && line.length > 2 && line.length < 50) {
       const charName = characterMatch[1].trim()
 
       // Check if this is likely a character name by looking ahead
       let isCharacter = false
-      for (let j = 1; j <= 3 && i + j < lines.length; j++) {
+      for (let j = 1; j <= 5 && i + j < lines.length; j++) {
         const nextLine = lines[i + j].trim()
-        if (nextLine.startsWith('YORUBA:') || nextLine.startsWith('ENGLISH INTERPRETATION:')) {
+        if (nextLine.startsWith('YORUBA:') || nextLine.startsWith('ENGLISH INTERPRETATION:') || nextLine.startsWith('Yoruba:')) {
           isCharacter = true
           break
         }
@@ -418,10 +418,10 @@ function parseScript(text: string) {
       }
     }
 
-    // Extract Yoruba dialogue
-    if (line.startsWith('YORUBA:')) {
+    // Extract Yoruba dialogue (handle both YORUBA: and Yoruba:)
+    if (line.startsWith('YORUBA:') || line.startsWith('Yoruba:')) {
       if (currentDialogue) {
-        currentDialogue.yoruba = line.replace(/^YORUBA:\s*/, '').trim()
+        currentDialogue.yoruba = line.replace(/^YORUBA:\s*|^Yoruba:\s*/i, '').trim()
       }
       continue
     }
