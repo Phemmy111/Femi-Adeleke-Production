@@ -188,7 +188,6 @@ export default function AdminDashboard() {
             </p>
           </Link>
 
-          {/* Mixing Studio - Coming Soon
           <Link
             href="/voice-studio/admin/mixing"
             className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
@@ -214,12 +213,17 @@ export default function AdminDashboard() {
               Create and manage audio processing presets
             </p>
           </Link>
-          */}
         </div>
 
         <div className="mt-8 bg-white/5 border border-white/10 rounded-xl p-6">
           <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link
+              href="/voice-studio/admin/submissions"
+              className="text-sm text-slate-400 hover:text-white transition-colors"
+            >
+              View Pending Submissions
+            </Link>
             <Link
               href="/voice-studio/admin/assignments"
               className="text-sm text-slate-400 hover:text-white transition-colors"
