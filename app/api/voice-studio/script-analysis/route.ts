@@ -61,7 +61,8 @@ export async function POST(request: NextRequest) {
       // Use AI for analysis - no fallback
       analysis = await analyzeWithAI(text)
     } else {
-      // Use manual parser
+      // Use manual parser - no truncation, full script
+      console.log('Using manual parser, script length:', text.length)
       analysis = parseScript(text)
       analysis.aiUsed = false
       analysis.scriptTruncated = false
@@ -420,11 +421,12 @@ function parseScript(text: string) {
 
 // AI-powered script analysis using multiple providers
 async function analyzeWithAI(text: string, providerType: string = 'auto'): Promise<any> {
-  // Truncate text to fit within token limits (approx 4000 tokens ~ 10,000 characters)
-  // Only truncate if text is very long to avoid cutting in middle of multibyte characters
-  const MAX_CHARS = 15000
+  // Truncate text to fit within token limits
+  // Use higher limit for better models (Gemini can handle more)
+  const MAX_CHARS = 30000 // ~12,000 tokens for better coverage
   const wasTruncated = text.length > MAX_CHARS
   const truncatedText = wasTruncated ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
+  console.log('AI analysis - script length:', text.length, 'truncated:', wasTruncated)
 
   const prompt = `Analyze this film script and extract the following information in JSON format:
 {
