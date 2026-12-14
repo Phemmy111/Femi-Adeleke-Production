@@ -400,6 +400,18 @@ export default function ScriptAnalysisPage() {
             </div>
           )}
 
+          {/* Debug Log */}
+          {analysisResult.importResult?.debugLog && analysisResult.importResult.debugLog.length > 0 && (
+            <div className="bg-slate-700/30 border border-slate-600/30 rounded-xl p-4">
+              <h3 className="font-medium text-slate-300 mb-2">Debug Log</h3>
+              <div className="text-xs text-slate-400 space-y-1 max-h-60 overflow-y-auto font-mono">
+                {analysisResult.importResult.debugLog.map((log: string, idx: number) => (
+                  <div key={idx}>{log}</div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Import Errors */}
           {analysisResult.importResult?.errors && analysisResult.importResult.errors.length > 0 && (
             <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl p-4">

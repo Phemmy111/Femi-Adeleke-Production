@@ -87,12 +87,17 @@ export async function POST(request: NextRequest) {
 }
 
 async function importToDatabase(analysis: any, existingProductionId: string | null, newProductionName: string | null) {
-  console.log('Starting import with analysis:', {
-    production: analysis.production,
-    charactersCount: analysis.characters?.length,
-    dialogueLinesCount: analysis.dialogueLines?.length,
-    episodesCount: analysis.episodes?.length,
-  })
+  const debugLog: string[] = []
+  const log = (msg: string) => {
+    console.log(msg)
+    debugLog.push(msg)
+  }
+
+  log('Starting import with analysis:')
+  log(`- Production: ${analysis.production}`)
+  log(`- Characters: ${analysis.characters?.length}`)
+  log(`- Dialogue lines: ${analysis.dialogueLines?.length}`)
+  log(`- Episodes: ${analysis.episodes?.length}`)
 
   const result = {
     production: null,
@@ -100,6 +105,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
     characters: [],
     dialogueLines: [],
     errors: [] as string[],
+    debugLog: [] as string[],
     summary: {
       charactersCreated: 0,
       charactersReused: 0,
@@ -221,7 +227,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         characterMap.set(char.name, existingCharId)
         result.characters.push({ id: existingCharId, name: char.name, isNew: false })
         result.summary.charactersReused++
-        console.log(`Character ${char.name} already exists (matched with ${normalizedName})`)
+        log(`Character ${char.name} already exists (matched with ${normalizedName})`)
       } else {
         const { data: newChar, error: createCharError } = await supabase
           .from('voice_characters')
@@ -237,14 +243,14 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
           characterMap.set(char.name, newChar.id)
           result.characters.push({ id: newChar.id, name: char.name, isNew: true })
           result.summary.charactersCreated++
-          console.log(`Created character ${char.name} with ID ${newChar.id}`)
+          log(`Created character ${char.name} with ID ${newChar.id}`)
         } else {
           result.errors.push(`Failed to create character ${char.name}: ${createCharError?.message}`)
-          console.error(`Failed to create character ${char.name}:`, createCharError)
+          log(`ERROR: Failed to create character ${char.name}: ${createCharError?.message}`)
         }
       }
     }
-    console.log(`Character import complete. Total in result: ${result.characters.length}`)
+    log(`Character import complete. Total in result: ${result.characters.length}`)
 
     // Create episodes and scenes
     for (const ep of analysis.episodes) {
@@ -301,20 +307,20 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         }
       }
 
-      console.log(`Episode ${ep.number}: ${existingDialogueSignatures.size} existing dialogues found`)
+      log(`Episode ${ep.number}: ${existingDialogueSignatures.size} existing dialogues found`)
 
       // Create dialogue lines
       let dialogueCount = 0
       const episodeDialogues = analysis.dialogueLines.filter((d: any) => d.episode === ep.number)
-      console.log(`Episode ${ep.number}: ${episodeDialogues.length} dialogues to process`)
+      log(`Episode ${ep.number}: ${episodeDialogues.length} dialogues to process`)
 
       for (const dialogue of episodeDialogues) {
-        console.log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
+        log(`Processing dialogue for character: ${dialogue.character}, scene: ${dialogue.scene}`)
 
         const characterId = characterMap.get(dialogue.character)
         if (!characterId) {
           result.errors.push(`Character not found for dialogue: ${dialogue.character}`)
-          console.error(`Character not found for dialogue: ${dialogue.character}`)
+          log(`ERROR: Character not found for dialogue: ${dialogue.character}`)
           continue
         }
 
@@ -343,19 +349,20 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
             if (newScene) {
               sceneId = newScene.id
-              console.log(`Created scene ${dialogue.scene} for episode ${ep.number}`)
+              log(`Created scene ${dialogue.scene} for episode ${ep.number}`)
             } else {
               result.errors.push(`Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
-              console.error(`Failed to create scene ${dialogue.scene}:`, createSceneError)
+              log(`ERROR: Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
             }
           } else {
             result.errors.push(`Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
-            console.error(`Scene check error for ${dialogue.scene}:`, sceneError)
+            log(`ERROR: Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
           }
         }
 
         if (!sceneId) {
           result.errors.push(`Scene not found for dialogue line (scene ${dialogue.scene})`)
+          log(`ERROR: Scene not found for dialogue line (scene ${dialogue.scene})`)
           continue
         }
 
@@ -363,6 +370,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         const dialogueSignature = `${characterId}_${sceneId}_${dialogue.yoruba}_${dialogue.english}`.replace(/\s+/g, ' ')
         if (existingDialogueSignatures.has(dialogueSignature)) {
           result.summary.dialogueLinesSkipped++
+          log(`Skipping duplicate dialogue for ${dialogue.character}`)
           continue
         }
 
@@ -384,20 +392,23 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
           existingDialogueSignatures.add(dialogueSignature)
           result.summary.dialogueLinesCreated++
           dialogueCount++
+          log(`Created dialogue line for ${dialogue.character}`)
         } else {
           result.errors.push(`Failed to create dialogue line: ${createDialogueError?.message}`)
-          console.error(`Failed to create dialogue line:`, createDialogueError)
+          log(`ERROR: Failed to create dialogue line: ${createDialogueError?.message}`)
         }
       }
-      console.log(`Episode ${ep.number}: ${dialogueCount} dialogue lines created`)
+      log(`Episode ${ep.number}: ${dialogueCount} dialogue lines created`)
     }
 
-    console.log(`Import complete. Summary:`, result.summary)
-    console.log(`Total errors: ${result.errors.length}`)
+    log(`Import complete. Summary:`, result.summary)
+    log(`Total errors: ${result.errors.length}`)
+    result.debugLog = debugLog
     return result
   } catch (error) {
-    console.error('Import error:', error)
+    log(`ERROR: Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
     result.errors.push(`Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    result.debugLog = debugLog
     return result
   }
 }
