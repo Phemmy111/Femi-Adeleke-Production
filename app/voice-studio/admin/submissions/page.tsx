@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { CheckCircle, XCircle, Clock, MessageSquare, Play, Pause, Download } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -133,6 +133,20 @@ export default function SubmissionsPage() {
                 <div className="bg-white/5 rounded-lg p-3 mb-4">
                   <p className="text-sm font-medium mb-1">Admin Review Comments:</p>
                   <p className="text-sm text-slate-400">{submission.admin_review_comments}</p>
+                </div>
+              )}
+
+              {submission.original_file_path && (
+                <div className="bg-white/5 rounded-lg p-3 mb-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AudioLines className="w-5 h-5 text-emerald-400" />
+                    <span className="text-sm font-medium">Audio Preview</span>
+                  </div>
+                  <audio
+                    src={submission.original_file_path}
+                    className="w-full"
+                    controls
+                  />
                 </div>
               )}
 
