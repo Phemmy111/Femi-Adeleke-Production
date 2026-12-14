@@ -426,21 +426,22 @@ function parseScript(text: string) {
     if (characterMatch && line.length > 2 && line.length < 60) {
       const charName = characterMatch[1].trim()
 
-      // Skip blacklisted words/phrases
+      // Skip blacklisted words/phrases (exact match only)
       if (blacklistedWords.includes(charName)) {
         continue
       }
 
-      // Skip if character name starts with blacklisted word
+      // Skip if character name starts with blacklisted word (unless it's a proper Yoruba name)
       const startsWithBlacklisted = blacklistedWords.some(word => charName.startsWith(word + ' '))
-      if (startsWithBlacklisted) {
+      if (startsWithBlacklisted && !charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)) {
         continue
       }
 
-      // Skip if character name is too generic (mostly common words)
+      // Skip if character name is too generic (mostly common words) - but allow Yoruba names
       const words = charName.split(/\s+/)
       const commonWordCount = words.filter(w => blacklistedWords.includes(w)).length
-      if (words.length > 1 && commonWordCount >= words.length - 1) {
+      const hasYorubaChars = charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)
+      if (words.length > 1 && commonWordCount >= words.length - 1 && !hasYorubaChars) {
         continue
       }
 
@@ -481,21 +482,22 @@ function parseScript(text: string) {
     const characterWithLine = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)\s*—\s*Line\s+(\d+)/i)
     if (characterWithLine) {
       const charName = characterWithLine[1].trim()
-      // Skip blacklisted words/phrases
+      // Skip blacklisted words/phrases (exact match only)
       if (blacklistedWords.includes(charName)) {
         continue
       }
 
-      // Skip if character name starts with blacklisted word
+      // Skip if character name starts with blacklisted word (unless it's a proper Yoruba name)
       const startsWithBlacklisted = blacklistedWords.some(word => charName.startsWith(word + ' '))
-      if (startsWithBlacklisted) {
+      if (startsWithBlacklisted && !charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)) {
         continue
       }
 
-      // Skip if character name is too generic (mostly common words)
+      // Skip if character name is too generic (mostly common words) - but allow Yoruba names
       const words = charName.split(/\s+/)
       const commonWordCount = words.filter(w => blacklistedWords.includes(w)).length
-      if (words.length > 1 && commonWordCount >= words.length - 1) {
+      const hasYorubaChars = charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)
+      if (words.length > 1 && commonWordCount >= words.length - 1 && !hasYorubaChars) {
         continue
       }
       currentCharacter = charName
@@ -526,21 +528,22 @@ function parseScript(text: string) {
     const charWithYoruba = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)\s+YORUBA:\s*(.+)$/i)
     if (charWithYoruba) {
       const charName = charWithYoruba[1].trim()
-      // Skip blacklisted words/phrases
+      // Skip blacklisted words/phrases (exact match only)
       if (blacklistedWords.includes(charName)) {
         continue
       }
 
-      // Skip if character name starts with blacklisted word
+      // Skip if character name starts with blacklisted word (unless it's a proper Yoruba name)
       const startsWithBlacklisted = blacklistedWords.some(word => charName.startsWith(word + ' '))
-      if (startsWithBlacklisted) {
+      if (startsWithBlacklisted && !charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)) {
         continue
       }
 
-      // Skip if character name is too generic (mostly common words)
+      // Skip if character name is too generic (mostly common words) - but allow Yoruba names
       const words = charName.split(/\s+/)
       const commonWordCount = words.filter(w => blacklistedWords.includes(w)).length
-      if (words.length > 1 && commonWordCount >= words.length - 1) {
+      const hasYorubaChars = charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)
+      if (words.length > 1 && commonWordCount >= words.length - 1 && !hasYorubaChars) {
         continue
       }
       const yorubaText = charWithYoruba[2].trim()
@@ -582,21 +585,22 @@ function parseScript(text: string) {
     const charWithEnglish = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)\s+ENGLISH\s+INTERPRETATION:\s*(.+)$/i)
     if (charWithEnglish) {
       const charName = charWithEnglish[1].trim()
-      // Skip blacklisted words/phrases
+      // Skip blacklisted words/phrases (exact match only)
       if (blacklistedWords.includes(charName)) {
         continue
       }
 
-      // Skip if character name starts with blacklisted word
+      // Skip if character name starts with blacklisted word (unless it's a proper Yoruba name)
       const startsWithBlacklisted = blacklistedWords.some(word => charName.startsWith(word + ' '))
-      if (startsWithBlacklisted) {
+      if (startsWithBlacklisted && !charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)) {
         continue
       }
 
-      // Skip if character name is too generic (mostly common words)
+      // Skip if character name is too generic (mostly common words) - but allow Yoruba names
       const words = charName.split(/\s+/)
       const commonWordCount = words.filter(w => blacklistedWords.includes(w)).length
-      if (words.length > 1 && commonWordCount >= words.length - 1) {
+      const hasYorubaChars = charName.match(/[ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ]/)
+      if (words.length > 1 && commonWordCount >= words.length - 1 && !hasYorubaChars) {
         continue
       }
       const englishText = charWithEnglish[2].trim()
