@@ -205,7 +205,11 @@ export default function RecordingPage() {
       }
 
       alert('Recording saved successfully!')
-      retakeRecording()
+      // Reset recording state for next take
+      setRecordedBlob(null)
+      setRecordedUrl(null)
+      setRecordingTime(0)
+      setCountdown(0)
     } catch (error) {
       console.error('Failed to save recording:', error)
       alert('Failed to save recording. Please try again.')
