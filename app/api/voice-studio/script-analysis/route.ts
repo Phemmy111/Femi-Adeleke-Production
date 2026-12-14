@@ -55,31 +55,12 @@ export async function POST(request: NextRequest) {
     let analysis: any
 
     if (useAI || action === 'analyze-ai') {
-      // Use AI for analysis
-      try {
-        analysis = await analyzeWithAI(text)
-      } catch (aiError) {
-        console.error('AI analysis failed, falling back to manual parser:', aiError)
-        analysis = parseScript(text)
-        analysis.aiUsed = false
-        analysis.aiError = aiError instanceof Error ? aiError.message : 'AI analysis failed'
-      }
+      // Use AI for analysis - no fallback
+      analysis = await analyzeWithAI(text)
     } else {
       // Use manual parser
       analysis = parseScript(text)
       analysis.aiUsed = false
-
-      // If manual parser didn't extract much data, try AI as fallback
-      if (!analysis.production || analysis.dialogueLines.length < 5) {
-        console.log('Manual parser extracted limited data, trying AI as fallback')
-        try {
-          const aiAnalysis = await analyzeWithAI(text)
-          analysis = { ...aiAnalysis, manualParserFallback: true }
-        } catch (aiError) {
-          console.error('AI fallback also failed:', aiError)
-          analysis.aiError = aiError instanceof Error ? aiError.message : 'AI fallback failed'
-        }
-      }
     }
 
     // If action is 'import', also save to database
