@@ -292,10 +292,9 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         log(`ERROR: Failed to create episode: ${createEpError?.message}`)
       }
     }
-    // Otherwise, use episodes from analysis
-    else {
-      // Create episodes and scenes
-      for (const ep of analysis.episodes) {
+
+    // Create episodes and scenes
+    for (const ep of analysis.episodes) {
       const { data: existingEp, error: epError } = await supabase
         .from('voice_episodes')
         .select('id')
