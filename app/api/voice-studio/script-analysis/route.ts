@@ -413,9 +413,9 @@ function parseScript(text: string) {
       continue
     }
 
-    // Extract character name (all caps with Yoruba characters, reasonable length)
+    // Extract character name (all caps with Yoruba characters and numbers, reasonable length)
     // Must be followed by YORUBA or dialogue in next few lines
-    const characterMatch = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)$/)
+    const characterMatch = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)$/)
     if (characterMatch && line.length > 2 && line.length < 50) {
       const charName = characterMatch[1].trim()
 
@@ -458,7 +458,7 @@ function parseScript(text: string) {
     }
 
     // Handle character with line number suffix (e.g., "ADÉGÚN — Line 1")
-    const characterWithLine = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s*—\s*Line\s+(\d+)/i)
+    const characterWithLine = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)\s*—\s*Line\s+(\d+)/i)
     if (characterWithLine) {
       const charName = characterWithLine[1].trim()
       // Skip blacklisted words
@@ -490,7 +490,7 @@ function parseScript(text: string) {
     }
 
     // Handle character name with YORUBA on same line (e.g., "ADÉGÚN YORUBA: Ẹ̀yin méjèèjì")
-    const charWithYoruba = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s+YORUBA:\s*(.+)$/i)
+    const charWithYoruba = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)\s+YORUBA:\s*(.+)$/i)
     if (charWithYoruba) {
       const charName = charWithYoruba[1].trim()
       // Skip blacklisted words
@@ -533,7 +533,7 @@ function parseScript(text: string) {
     }
 
     // Handle character name with ENGLISH on same line
-    const charWithEnglish = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s+ENGLISH\s+INTERPRETATION:\s*(.+)$/i)
+    const charWithEnglish = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ0-9\s]+)\s+ENGLISH\s+INTERPRETATION:\s*(.+)$/i)
     if (charWithEnglish) {
       const charName = charWithEnglish[1].trim()
       // Skip blacklisted words
