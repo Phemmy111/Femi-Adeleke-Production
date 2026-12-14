@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS voice_timeline_clips (
   name VARCHAR(255) NOT NULL,
   start_time DECIMAL(10, 2) NOT NULL, -- Position on timeline (seconds)
   duration DECIMAL(10, 2) NOT NULL, -- Clip duration (seconds)
-  offset DECIMAL(10, 2) DEFAULT 0, -- Offset within source audio (seconds)
+  start_offset DECIMAL(10, 2) DEFAULT 0, -- Offset within source audio (seconds)
   speed DECIMAL(5, 3) DEFAULT 1.0, -- Playback speed
   pitch_shift DECIMAL(5, 2) DEFAULT 0, -- Semitones
   volume DECIMAL(5, 2) DEFAULT 1.0,
