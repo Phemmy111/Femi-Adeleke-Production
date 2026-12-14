@@ -287,7 +287,6 @@ export default function MixingStudioPage() {
               <p className="text-slate-400">Select a recording from the list to start mixing</p>
             </div>
           ) : (
-            <>
               {/* Audio Player */}
               <div className="bg-white/5 border border-white/10 rounded-xl p-4">
                 <div className="flex items-center gap-4">
@@ -479,8 +478,7 @@ export default function MixingStudioPage() {
                     </>
                   )}
                 </button>
-            </>
-            )}
+          )}
           </div>
         </div>
       </div>
