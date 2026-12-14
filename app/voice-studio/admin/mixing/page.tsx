@@ -63,6 +63,7 @@ export default function MixingStudioPage() {
 
   const loadRecordings = async () => {
     setIsLoading(true)
+    console.log('Loading recordings...')
     const { data, error } = await supabase
       .from('voice_recording_takes')
       .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
@@ -70,9 +71,11 @@ export default function MixingStudioPage() {
       .order('created_at', { ascending: false })
       .limit(20)
 
+    console.log('Recordings query result:', { data, error })
     if (error) {
       console.error('Error loading recordings:', error)
     } else {
+      console.log('Setting recordings:', data?.length || 0, 'recordings')
       setRecordings(data || [])
     }
     setIsLoading(false)
