@@ -418,7 +418,8 @@ function parseScript(text: string) {
 // AI-powered script analysis using multiple providers
 async function analyzeWithAI(text: string, providerType: string = 'auto'): Promise<any> {
   // Truncate text to fit within token limits (approx 4000 tokens ~ 10,000 characters)
-  const MAX_CHARS = 10000
+  // Only truncate if text is very long to avoid cutting in middle of multibyte characters
+  const MAX_CHARS = 15000
   const wasTruncated = text.length > MAX_CHARS
   const truncatedText = wasTruncated ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
 
@@ -453,9 +454,10 @@ async function analyzeWithAI(text: string, providerType: string = 'auto'): Promi
 
 CRITICAL INSTRUCTIONS:
 - PRESERVE ALL Yoruba special characters EXACTLY as they appear: ẹ, ọ, ṣ, ẹ, ọ, Ṣ, Ẹ, Ọ, etc.
-- DO NOT replace or modify any Yoruba characters - copy them exactly
+- DO NOT replace or modify any Yoruba characters - copy them character-for-character
 - Maintain exact spelling, accents, and diacritics from the original text
 - Character names are in ALL CAPS with Yoruba characters preserved
+- The Yoruba text contains UTF-8 Unicode characters - do not encode or decode them
 - Extract ALL characters who speak dialogue
 - Extract ALL dialogue lines with both Yoruba and English text
 - Match dialogue to the correct episode and scene
