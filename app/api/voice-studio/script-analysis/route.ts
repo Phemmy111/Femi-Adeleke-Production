@@ -384,6 +384,20 @@ function parseScript(text: string) {
       continue
     }
 
+    // Also handle scene without dash (SCENE 1 A KINGDOM UNDER A WISE KING)
+    const sceneMatch2 = line.match(/^SCENE\s+(\d+)\s+(.+)$/i)
+    if (sceneMatch2 && !line.includes('—')) {
+      currentScene = {
+        number: parseInt(sceneMatch2[1]),
+        title: sceneMatch2[2].trim(),
+        dialogueLines: 0,
+      }
+      if (currentEpisode) {
+        currentEpisode.scenes++
+      }
+      continue
+    }
+
     // Extract character name (all caps with Yoruba characters, reasonable length)
     // Must be followed by YORUBA or dialogue in next few lines
     const characterMatch = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)$/)
@@ -392,9 +406,14 @@ function parseScript(text: string) {
 
       // Check if this is likely a character name by looking ahead
       let isCharacter = false
-      for (let j = 1; j <= 5 && i + j < lines.length; j++) {
+      for (let j = 1; j <= 8 && i + j < lines.length; j++) {
         const nextLine = lines[i + j].trim()
         if (nextLine.startsWith('YORUBA:') || nextLine.startsWith('ENGLISH INTERPRETATION:') || nextLine.startsWith('Yoruba:')) {
+          isCharacter = true
+          break
+        }
+        // Also check if next line looks like dialogue (not scene/episode header)
+        if (j >= 2 && !nextLine.match(/^(SCENE|EPISODE|SETTING|CUT|FADE|END|PROLOGUE|ACTOR|SCRIPT|NOTE|PRODUCED)/i) && nextLine.length > 5) {
           isCharacter = true
           break
         }
@@ -418,10 +437,51 @@ function parseScript(text: string) {
       }
     }
 
+    // Handle character with line number suffix (e.g., "ADÉGÚN — Line 1")
+    const characterWithLine = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s*—\s*Line\s+(\d+)/i)
+    if (characterWithLine) {
+      const charName = characterWithLine[1].trim()
+      currentCharacter = charName
+      if (!characterSet.has(charName)) {
+        characterSet.add(charName)
+        result.characters.push({ name: charName, isNew: true })
+      }
+      currentDialogue = {
+        character: charName,
+        yoruba: '',
+        english: '',
+        scene: currentScene?.number || null,
+        episode: currentEpisode?.number || null,
+        lineNumber: parseInt(characterWithLine[2]),
+      }
+      continue
+    }
+
     // Extract Yoruba dialogue (handle both YORUBA: and Yoruba:)
     if (line.startsWith('YORUBA:') || line.startsWith('Yoruba:')) {
       if (currentDialogue) {
         currentDialogue.yoruba = line.replace(/^YORUBA:\s*|^Yoruba:\s*/i, '').trim()
+      }
+      continue
+    }
+
+    // Handle character name with YORUBA on same line (e.g., "ADÉGÚN YORUBA: Ẹ̀yin méjèèjì")
+    const charWithYoruba = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s+YORUBA:\s*(.+)$/i)
+    if (charWithYoruba) {
+      const charName = charWithYoruba[1].trim()
+      const yorubaText = charWithYoruba[2].trim()
+      currentCharacter = charName
+      if (!characterSet.has(charName)) {
+        characterSet.add(charName)
+        result.characters.push({ name: charName, isNew: true })
+      }
+      currentDialogue = {
+        character: charName,
+        yoruba: yorubaText,
+        english: '',
+        scene: currentScene?.number || null,
+        episode: currentEpisode?.number || null,
+        lineNumber: result.dialogueLines.length + 1,
       }
       continue
     }
@@ -442,6 +502,44 @@ function parseScript(text: string) {
         currentCharacter = null
       }
       continue
+    }
+
+    // Handle character name with ENGLISH on same line
+    const charWithEnglish = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s+ENGLISH\s+INTERPRETATION:\s*(.+)$/i)
+    if (charWithEnglish) {
+      const charName = charWithEnglish[1].trim()
+      const englishText = charWithEnglish[2].trim()
+      if (currentDialogue && currentDialogue.character === charName) {
+        currentDialogue.english = englishText
+        result.dialogueLines.push({ ...currentDialogue })
+        if (currentEpisode) {
+          currentEpisode.dialogueLines++
+        }
+        if (currentScene) {
+          currentScene.dialogueLines++
+        }
+        currentDialogue = null
+        currentCharacter = null
+      }
+      continue
+    }
+
+    // Handle dialogue without labels (if line looks like dialogue and we have a current character)
+    if (currentCharacter && currentDialogue && !line.startsWith('YORUBA') && !line.startsWith('ENGLISH') && !line.match(/^(SCENE|EPISODE|SETTING|CUT|FADE|END|PROLOGUE|ACTOR|SCRIPT|NOTE|PRODUCED)/i) && line.length > 5) {
+      if (!currentDialogue.yoruba) {
+        currentDialogue.yoruba = line
+      } else if (!currentDialogue.english) {
+        currentDialogue.english = line
+        result.dialogueLines.push({ ...currentDialogue })
+        if (currentEpisode) {
+          currentEpisode.dialogueLines++
+        }
+        if (currentScene) {
+          currentScene.dialogueLines++
+        }
+        currentDialogue = null
+        currentCharacter = null
+      }
     }
 
     // Handle multi-line Yoruba or English (if not labeled)
