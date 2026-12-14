@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
 import { Plus, Edit, Trash2, RefreshCw, Globe, Key, AlertTriangle, Activity, CheckCircle, XCircle, Download } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -35,34 +34,44 @@ export default function AIProvidersPage() {
 
   const loadProviders = async () => {
     setIsLoading(true)
-    const { data, error } = await supabase
-      .from('voice_ai_providers')
-      .select('*')
-      .order('priority', { ascending: true })
+    try {
+      const response = await fetch('/api/voice-studio/ai-providers')
+      const data = await response.json()
 
-    if (error) {
-      console.error('Error loading providers:', error)
-    } else {
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to load providers')
+      }
+
       setProviders(data || [])
+    } catch (error) {
+      console.error('Error loading providers:', error)
+    } finally {
+      setIsLoading(false)
     }
-    setIsLoading(false)
   }
 
   const handleSave = async () => {
     try {
+      let response
+
       if (editingProvider) {
-        const { error } = await supabase
-          .from('voice_ai_providers')
-          .update(formData)
-          .eq('id', editingProvider.id)
-
-        if (error) throw error
+        response = await fetch(`/api/voice-studio/ai-providers/${editingProvider.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        })
       } else {
-        const { error } = await supabase
-          .from('voice_ai_providers')
-          .insert(formData)
+        response = await fetch('/api/voice-studio/ai-providers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        })
+      }
 
-        if (error) throw error
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to save provider')
       }
 
       setShowModal(false)
@@ -71,23 +80,28 @@ export default function AIProvidersPage() {
       loadProviders()
     } catch (error) {
       console.error('Error saving provider:', error)
-      alert('Failed to save provider')
+      alert(error instanceof Error ? error.message : 'Failed to save provider')
     }
   }
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this provider?')) return
 
-    const { error } = await supabase
-      .from('voice_ai_providers')
-      .delete()
-      .eq('id', id)
+    try {
+      const response = await fetch(`/api/voice-studio/ai-providers/${id}`, {
+        method: 'DELETE',
+      })
 
-    if (error) {
-      console.error('Error deleting provider:', error)
-      alert('Failed to delete provider')
-    } else {
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to delete provider')
+      }
+
       loadProviders()
+    } catch (error) {
+      console.error('Error deleting provider:', error)
+      alert(error instanceof Error ? error.message : 'Failed to delete provider')
     }
   }
 
