@@ -1,12 +1,15 @@
 'use client'
 
-import { useState } from 'react'
-import { Music, Play, Pause, RotateCcw, Sliders, Volume2, Construction, Save } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { supabase } from '@/lib/supabase'
+import { Music, Play, Pause, RotateCcw, Save, Sliders, Volume2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
 export default function MixingStudioPage() {
+  const [recordings, setRecordings] = useState<any[]>([])
   const [selectedRecording, setSelectedRecording] = useState<any>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
   const [processing, setProcessing] = useState(false)
 
@@ -54,6 +57,27 @@ export default function MixingStudioPage() {
     masterGain: 0,
   })
 
+  useEffect(() => {
+    loadRecordings()
+  }, [])
+
+  const loadRecordings = async () => {
+    setIsLoading(true)
+    const { data, error } = await supabase
+      .from('voice_recording_takes')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
+      .in('status', ['saved', 'submitted', 'under_review'])
+      .order('created_at', { ascending: false })
+      .limit(20)
+
+    if (error) {
+      console.error('Error loading recordings:', error)
+    } else {
+      setRecordings(data || [])
+    }
+    setIsLoading(false)
+  }
+
   const handleProcess = async () => {
     if (!selectedRecording) return
     setProcessing(true)
@@ -68,8 +92,30 @@ export default function MixingStudioPage() {
     }
   }
 
-  const handleSavePreset = () => {
-    alert('Preset saving requires Supabase connection. Feature coming soon.')
+  const handleSavePreset = async () => {
+    const presetName = prompt('Enter preset name:')
+    if (!presetName) return
+
+    try {
+      const { error } = await supabase
+        .from('voice_mixing_presets')
+        .insert({
+          name: presetName,
+          description: 'Custom mixing preset',
+          dsp_config: params,
+          is_global: false,
+        })
+
+      if (error) {
+        console.error('Error saving preset:', error)
+        alert('Failed to save preset')
+      } else {
+        alert('Preset saved successfully!')
+      }
+    } catch (error) {
+      console.error('Error saving preset:', error)
+      alert('Failed to save preset')
+    }
   }
 
   const handleReset = () => {
@@ -126,25 +172,20 @@ export default function MixingStudioPage() {
           <p className="text-slate-400">Professional audio processing for voice recordings</p>
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={handleSavePreset} className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg text-sm font-medium transition-colors">
+          <button
+            onClick={handleSavePreset}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg text-sm font-medium transition-colors"
+          >
             <Save className="w-4 h-4" />
             Save Preset
           </button>
-          <button onClick={handleReset} className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg text-sm font-medium transition-colors">
+          <button
+            onClick={handleReset}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg text-sm font-medium transition-colors"
+          >
             <RotateCcw className="w-4 h-4" />
             Reset
           </button>
-        </div>
-      </div>
-
-      {/* Info Banner */}
-      <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 flex items-start gap-3">
-        <Construction className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
-        <div className="text-sm">
-          <p className="font-medium text-blue-300 mb-1">Supabase Connection Required</p>
-          <p className="text-blue-200/70">
-            Full mixing functionality (recording selection, preset saving, audio processing) requires Supabase connection. For now, you can preview the mixing controls UI.
-          </p>
         </div>
       </div>
 
@@ -155,10 +196,28 @@ export default function MixingStudioPage() {
               <Music className="w-5 h-5" />
               Select Recording
             </h2>
-            <div className="text-center py-8 text-slate-400">
-              <Construction className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <p className="text-sm">Recording selection requires Supabase connection</p>
-            </div>
+            {isLoading ? (
+              <div className="text-center py-8 text-slate-400">Loading recordings...</div>
+            ) : recordings.length === 0 ? (
+              <div className="text-center py-8 text-slate-400">No recordings available</div>
+            ) : (
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {recordings.map((recording) => (
+                  <button
+                    key={recording.id}
+                    onClick={() => setSelectedRecording(recording)}
+                    className={`w-full text-left p-3 rounded-lg transition-colors ${
+                      selectedRecording?.id === recording.id
+                        ? 'bg-emerald-500/20 border border-emerald-500/30'
+                        : 'bg-white/5 hover:bg-white/10 border border-white/10'
+                    }`}
+                  >
+                    <div className="font-medium text-sm mb-1">{recording.dialogue_line?.character?.name}</div>
+                    <div className="text-xs text-slate-400">{recording.dialogue_line?.episode?.title}</div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {selectedRecording && (
