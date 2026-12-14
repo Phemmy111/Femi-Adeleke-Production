@@ -336,6 +336,21 @@ function parseScript(text: string) {
   let currentDialogue: any = null
   const characterSet = new Set<string>()
 
+  // Blacklist of words that should not be treated as character names
+  const blacklistedWords = [
+    'THE', 'OF', 'ACTOR', 'DRAM', 'SCRIPT', 'NOTE', 'PRODUCED', 'VANITY',
+    'SETTING', 'CUT', 'FADE', 'END', 'PROLOGUE', 'SCENE', 'EPISODE',
+    'YORUBA', 'ENGLISH', 'INTERPRETATION', 'ACTOR', 'AND', 'PRODUCTION',
+    'SCRIPT', 'COMPLETION', 'CHECK', 'SCENE', 'TRANSFORMATION',
+    'NIGHT', 'BLOOD', 'KINGDOM', 'WISE', 'KING', 'PRIVATE', 'CONCERN',
+    'AFFECTION', 'FATHER', 'CHIEFS', 'MEETING', 'SUMMONS', 'CONSULTATION',
+    'LINE', 'SOLILOQUY', 'FAMILY', 'RESIDENCE', 'COUNCIL', 'CHAMBER',
+    'COURTYARD', 'PALACE', 'MOURNING', 'NIGHT', 'DAY', 'YEAR',
+    'TWO', 'ONE', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT',
+    'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN',
+    'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN', 'TWENTY',
+  ]
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
 
@@ -404,6 +419,11 @@ function parseScript(text: string) {
     if (characterMatch && line.length > 2 && line.length < 50) {
       const charName = characterMatch[1].trim()
 
+      // Skip blacklisted words
+      if (blacklistedWords.includes(charName)) {
+        continue
+      }
+
       // Check if this is likely a character name by looking ahead
       let isCharacter = false
       for (let j = 1; j <= 8 && i + j < lines.length; j++) {
@@ -441,6 +461,10 @@ function parseScript(text: string) {
     const characterWithLine = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s*—\s*Line\s+(\d+)/i)
     if (characterWithLine) {
       const charName = characterWithLine[1].trim()
+      // Skip blacklisted words
+      if (blacklistedWords.includes(charName)) {
+        continue
+      }
       currentCharacter = charName
       if (!characterSet.has(charName)) {
         characterSet.add(charName)
@@ -469,6 +493,10 @@ function parseScript(text: string) {
     const charWithYoruba = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s+YORUBA:\s*(.+)$/i)
     if (charWithYoruba) {
       const charName = charWithYoruba[1].trim()
+      // Skip blacklisted words
+      if (blacklistedWords.includes(charName)) {
+        continue
+      }
       const yorubaText = charWithYoruba[2].trim()
       currentCharacter = charName
       if (!characterSet.has(charName)) {
@@ -508,6 +536,10 @@ function parseScript(text: string) {
     const charWithEnglish = line.match(/^([A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞẸỌṢ\s]+)\s+ENGLISH\s+INTERPRETATION:\s*(.+)$/i)
     if (charWithEnglish) {
       const charName = charWithEnglish[1].trim()
+      // Skip blacklisted words
+      if (blacklistedWords.includes(charName)) {
+        continue
+      }
       const englishText = charWithEnglish[2].trim()
       if (currentDialogue && currentDialogue.character === charName) {
         currentDialogue.english = englishText
