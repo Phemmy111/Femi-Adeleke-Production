@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Music, Play, Pause, RotateCcw, Save, Sliders, Volume2 } from 'lucide-react'
 
@@ -12,6 +12,8 @@ export default function MixingStudioPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
   const [processing, setProcessing] = useState(false)
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const [params, setParams] = useState({
     denoiseEnabled: false,
@@ -167,6 +169,29 @@ export default function MixingStudioPage() {
     })
   }
 
+  // Load audio URL when recording is selected
+  useEffect(() => {
+    if (selectedRecording?.original_file_path) {
+      const { data } = supabase.storage.from('voice-recordings').getPublicUrl(selectedRecording.original_file_path)
+      setAudioUrl(data.publicUrl)
+    } else {
+      setAudioUrl(null)
+      setIsPlaying(false)
+    }
+  }, [selectedRecording])
+
+  const togglePlayPause = () => {
+    if (!audioRef.current) return
+    
+    if (isPlaying) {
+      audioRef.current.pause()
+      setIsPlaying(false)
+    } else {
+      audioRef.current.play()
+      setIsPlaying(true)
+    }
+  }
+
   return (
     <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
@@ -254,17 +279,31 @@ export default function MixingStudioPage() {
           ) : (
             <div className="space-y-4">
               <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-                <div className="flex items-center gap-4">
-                  <button onClick={() => setIsPlaying(!isPlaying)} className="w-12 h-12 bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center justify-center transition-colors">
-                    {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-                  </button>
-                  <div className="flex-1">
-                    <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 w-1/3" />
+                {audioUrl ? (
+                  <>
+                    <audio
+                      ref={audioRef}
+                      src={audioUrl}
+                      onEnded={() => setIsPlaying(false)}
+                      className="hidden"
+                    />
+                    <div className="flex items-center gap-4">
+                      <button onClick={togglePlayPause} className="w-12 h-12 bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center justify-center transition-colors">
+                        {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+                      </button>
+                      <div className="flex-1">
+                        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                          <div className="h-full bg-emerald-500 w-1/3" />
+                        </div>
+                      </div>
+                      <Volume2 className="w-5 h-5 text-slate-400" />
                     </div>
+                  </>
+                ) : (
+                  <div className="text-center py-4 text-slate-400">
+                    No audio file available for this recording
                   </div>
-                  <Volume2 className="w-5 h-5 text-slate-400" />
-                </div>
+                )}
               </div>
 
               <div className="space-y-4">
