@@ -99,7 +99,7 @@ export default function ScriptAnalysisPage() {
           <input
             type="file"
             id="script-upload"
-            accept=".txt,.doc,.docx,.pdf"
+            accept=".txt"
             onChange={handleFileSelect}
             className="hidden"
           />
@@ -115,7 +115,7 @@ export default function ScriptAnalysisPage() {
                 {file ? file.name : 'Click to upload script file'}
               </p>
               <p className="text-sm text-slate-400">
-                Supports .txt, .doc, .docx, .pdf
+                Supports .txt (Plain Text) files only
               </p>
             </div>
           </label>

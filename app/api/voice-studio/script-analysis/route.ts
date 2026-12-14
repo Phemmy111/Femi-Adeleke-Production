@@ -38,11 +38,14 @@ export async function POST(request: NextRequest) {
 
     // Read file content
     let text: string
-    if (file.name.endsWith('.docx')) {
+    if (file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
       // For .docx files, we need to extract text
       // For now, we'll skip .docx and ask for .txt
       return NextResponse.json(
-        { error: 'Please save .docx files as .txt format before uploading. The current parser works with plain text files.' },
+        {
+          error: 'DOCX files are not yet supported. Please save your file as a .txt (Plain Text) file before uploading.',
+          hint: 'To convert: Open in Word → File → Save As → Select "Plain Text (*.txt)" → Save'
+        },
         { status: 400 }
       )
     } else {
