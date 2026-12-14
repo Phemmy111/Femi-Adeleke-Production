@@ -23,14 +23,13 @@ export default function SubmissionsPage() {
   const loadSubmissions = async () => {
     setIsLoading(true)
     const { data, error } = await supabase
-      .from('voice_submissions')
+      .from('voice_recording_takes')
       .select(`
         *,
-        volunteer:voice_profiles(*),
-        character:voice_characters(*),
-        episode:voice_episodes(*)
+        dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))
       `)
-      .order('submitted_at', { ascending: false })
+      .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
+      .order('created_at', { ascending: false })
 
     if (error) {
       console.error('Error loading submissions:', error)
@@ -44,18 +43,17 @@ export default function SubmissionsPage() {
     if (!selectedSubmission) return
 
     const { error } = await supabase
-      .from('voice_submissions')
+      .from('voice_recording_takes')
       .update({
-        status: reviewForm.action === 'approve' ? 'approved' : 'rejected',
-        admin_review_comments: reviewForm.comments,
+        status: reviewForm.action === 'approve' ? 'approved' : reviewForm.action === 'retake' ? 'draft' : 'rejected',
       })
       .eq('id', selectedSubmission.id)
 
     if (error) {
-      console.error('Error updating submission:', error)
-      alert('Failed to update submission')
+      console.error('Error updating recording:', error)
+      alert('Failed to update recording')
     } else {
-      alert(`Submission ${reviewForm.action === 'approve' ? 'approved' : 'rejected'} successfully!`)
+      alert(`Recording ${reviewForm.action === 'approve' ? 'approved' : reviewForm.action === 'retake' ? 'sent back for retake' : 'rejected'} successfully!`)
       setShowReviewModal(false)
       loadSubmissions()
     }
@@ -113,7 +111,7 @@ export default function SubmissionsPage() {
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
                     <h3 className="font-semibold text-lg">
-                      {submission.volunteer?.full_name}
+                      {submission.dialogue_line?.character?.name}
                     </h3>
                     <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(submission.status)}`}>
                       <span className="flex items-center gap-1">
@@ -123,10 +121,10 @@ export default function SubmissionsPage() {
                     </span>
                   </div>
                   <div className="text-sm text-slate-400 space-y-1">
-                    <p>Character: {submission.character?.name}</p>
-                    <p>Episode: {submission.episode?.title}</p>
-                    <p>Submitted: {new Date(submission.submitted_at).toLocaleDateString()}</p>
-                    <p>Lines: {submission.completed_lines} / {submission.total_lines}</p>
+                    <p>Episode: {submission.dialogue_line?.episode?.title}</p>
+                    <p>Line: {submission.dialogue_line?.yoruba_dialogue}</p>
+                    <p>Version: {submission.version_number}</p>
+                    <p>Submitted: {new Date(submission.created_at).toLocaleDateString()}</p>
                   </div>
                 </div>
               </div>
@@ -184,7 +182,7 @@ export default function SubmissionsPage() {
           <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-lg w-full">
             <h2 className="text-2xl font-bold mb-6">
               {reviewForm.action === 'approve' ? 'Approve' : reviewForm.action === 'reject' ? 'Reject' : 'Request Retake for'}{' '}
-              {selectedSubmission.volunteer?.full_name}
+              {selectedSubmission.dialogue_line?.character?.name}
             </h2>
 
             <div className="space-y-6">
