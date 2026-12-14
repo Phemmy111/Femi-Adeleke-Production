@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut, Music, Download, Sparkles, Bot } from 'lucide-react'
+import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut, Music, Download, Sparkles, Bot, Layers } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
 
@@ -276,6 +276,19 @@ export default function AdminDashboard() {
             <h2 className="text-xl font-semibold mb-2">Loop Library</h2>
             <p className="text-sm text-slate-400">
               Manage audio loops for mixing - drums, bass, ambient, and more
+            </p>
+          </Link>
+
+          <Link
+            href="/voice-studio/admin/timeline"
+            className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
+          >
+            <div className="w-12 h-12 bg-teal-500/20 rounded-lg flex items-center justify-center text-teal-400 mb-4">
+              <Layers className="w-6 h-6" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">Timeline Editor</h2>
+            <p className="text-sm text-slate-400">
+              Multi-track audio editing for dialogue mixing with loops and effects
             </p>
           </Link>
         </div>
