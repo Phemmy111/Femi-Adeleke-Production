@@ -387,6 +387,19 @@ export default function ScriptAnalysisPage() {
             </button>
           </div>
 
+          {/* Import Summary */}
+          {analysisResult.importResult?.summary && (
+            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4">
+              <h3 className="font-medium text-emerald-400 mb-2">Import Summary</h3>
+              <div className="text-sm text-emerald-300 space-y-1">
+                <p>• Characters created: {analysisResult.importResult.summary.charactersCreated}</p>
+                <p>• Characters reused (already existed): {analysisResult.importResult.summary.charactersReused}</p>
+                <p>• Dialogue lines created: {analysisResult.importResult.summary.dialogueLinesCreated}</p>
+                <p>• Dialogue lines skipped (duplicates): {analysisResult.importResult.summary.dialogueLinesSkipped}</p>
+              </div>
+            </div>
+          )}
+
           {/* Import Errors */}
           {analysisResult.importResult?.errors && analysisResult.importResult.errors.length > 0 && (
             <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl p-4">

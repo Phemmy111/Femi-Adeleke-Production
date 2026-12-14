@@ -93,6 +93,12 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
     characters: [],
     dialogueLines: [],
     errors: [] as string[],
+    summary: {
+      charactersCreated: 0,
+      charactersReused: 0,
+      dialogueLinesCreated: 0,
+      dialogueLinesSkipped: 0,
+    },
   }
 
   // Helper: normalize character name for case-insensitive comparison
@@ -199,6 +205,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
     // Create or get characters
     const characterMap = new Map<string, string>()
+    console.log(`Importing ${analysis.characters.length} characters for production ${productionId}`)
     for (const char of analysis.characters) {
       const normalizedName = normalizeName(char.name)
       const existingCharId = existingCharMap.get(normalizedName)
@@ -206,6 +213,8 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       if (existingCharId) {
         characterMap.set(char.name, existingCharId)
         result.characters.push({ id: existingCharId, name: char.name, isNew: false })
+        result.summary.charactersReused++
+        console.log(`Character ${char.name} already exists (matched with ${normalizedName})`)
       } else {
         const { data: newChar, error: createCharError } = await supabase
           .from('voice_characters')
@@ -220,11 +229,15 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         if (newChar) {
           characterMap.set(char.name, newChar.id)
           result.characters.push({ id: newChar.id, name: char.name, isNew: true })
+          result.summary.charactersCreated++
+          console.log(`Created character ${char.name} with ID ${newChar.id}`)
         } else {
           result.errors.push(`Failed to create character ${char.name}: ${createCharError?.message}`)
+          console.error(`Failed to create character ${char.name}:`, createCharError)
         }
       }
     }
+    console.log(`Character import complete. Total in result: ${result.characters.length}`)
 
     // Create episodes and scenes
     for (const ep of analysis.episodes) {
@@ -281,13 +294,17 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         }
       }
 
+      console.log(`Episode ${ep.number}: ${existingDialogueSignatures.size} existing dialogues found`)
+
       // Create dialogue lines
+      let dialogueCount = 0
       for (const dialogue of analysis.dialogueLines) {
         if (dialogue.episode !== ep.number) continue
 
         const characterId = characterMap.get(dialogue.character)
         if (!characterId) {
           result.errors.push(`Character not found for dialogue: ${dialogue.character}`)
+          console.error(`Character not found for dialogue: ${dialogue.character}`)
           continue
         }
 
@@ -316,21 +333,26 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
 
             if (newScene) {
               sceneId = newScene.id
+              console.log(`Created scene ${dialogue.scene} for episode ${ep.number}`)
             } else {
               result.errors.push(`Failed to create scene ${dialogue.scene}: ${createSceneError?.message}`)
+              console.error(`Failed to create scene ${dialogue.scene}:`, createSceneError)
             }
+          } else {
+            result.errors.push(`Scene check error for ${dialogue.scene}: ${sceneError?.message}`)
+            console.error(`Scene check error for ${dialogue.scene}:`, sceneError)
           }
         }
 
         if (!sceneId) {
-          result.errors.push(`Scene not found for dialogue line`)
+          result.errors.push(`Scene not found for dialogue line (scene ${dialogue.scene})`)
           continue
         }
 
         // Check for duplicate dialogue
         const dialogueSignature = `${characterId}_${sceneId}_${dialogue.yoruba}_${dialogue.english}`.replace(/\s+/g, ' ')
         if (existingDialogueSignatures.has(dialogueSignature)) {
-          // Skip duplicate dialogue
+          result.summary.dialogueLinesSkipped++
           continue
         }
 
@@ -350,10 +372,14 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         if (newDialogue) {
           result.dialogueLines.push({ id: newDialogue.id, character: dialogue.character })
           existingDialogueSignatures.add(dialogueSignature)
+          result.summary.dialogueLinesCreated++
+          dialogueCount++
         } else {
           result.errors.push(`Failed to create dialogue line: ${createDialogueError?.message}`)
+          console.error(`Failed to create dialogue line:`, createDialogueError)
         }
       }
+      console.log(`Episode ${ep.number}: ${dialogueCount} dialogue lines created`)
     }
 
     return result
