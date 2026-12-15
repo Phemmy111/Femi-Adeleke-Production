@@ -77,27 +77,32 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES ('homepage-media', 'homepage-media', true)
 ON CONFLICT (id) DO NOTHING;
 
-CREATE POLICY IF NOT EXISTS "Users can upload homepage media"
+DROP POLICY IF EXISTS "Users can upload homepage media" ON storage.objects;
+CREATE POLICY "Users can upload homepage media"
 ON storage.objects FOR INSERT
 TO authenticated
 WITH CHECK (bucket_id = 'homepage-media');
 
-CREATE POLICY IF NOT EXISTS "Users can read homepage media"
+DROP POLICY IF EXISTS "Users can read homepage media" ON storage.objects;
+CREATE POLICY "Users can read homepage media"
 ON storage.objects FOR SELECT
 TO authenticated
 USING (bucket_id = 'homepage-media');
 
-CREATE POLICY IF NOT EXISTS "Public can read homepage media"
+DROP POLICY IF EXISTS "Public can read homepage media" ON storage.objects;
+CREATE POLICY "Public can read homepage media"
 ON storage.objects FOR SELECT
 TO anon, authenticated
 USING (bucket_id = 'homepage-media');
 
-CREATE POLICY IF NOT EXISTS "Users can update homepage media"
+DROP POLICY IF EXISTS "Users can update homepage media" ON storage.objects;
+CREATE POLICY "Users can update homepage media"
 ON storage.objects FOR UPDATE
 TO authenticated
 USING (bucket_id = 'homepage-media');
 
-CREATE POLICY IF NOT EXISTS "Users can delete homepage media"
+DROP POLICY IF EXISTS "Users can delete homepage media" ON storage.objects;
+CREATE POLICY "Users can delete homepage media"
 ON storage.objects FOR DELETE
 TO authenticated
 USING (bucket_id = 'homepage-media');
