@@ -373,30 +373,26 @@ export default function MixingStudioPage() {
       const subtype = fxParams.voiceChanger.subtype
       
       if (type === 'male') {
-        // Male voice with age ranges - use detune and playbackRate
+        // Male voice with age ranges - use detune only (no playbackRate change)
         let detune = -400
-        let playbackRate = 0.85
         let formantFreq = 300
         let formantGain = -3
         
         if (subtype === 'young') {
           detune = -200
-          playbackRate = 0.92
           formantFreq = 400
           formantGain = -1
         } else if (subtype === 'middle') {
           detune = -400
-          playbackRate = 0.85
           formantFreq = 300
           formantGain = -3
         } else if (subtype === 'elderly') {
           detune = -600
-          playbackRate = 0.78
           formantFreq = 250
           formantGain = -5
         }
         
-        // Apply pitch shift using detune and playbackRate
+        // Apply pitch shift using detune only
         const formant = ctx.createBiquadFilter()
         formant.type = 'peaking'
         formant.frequency.value = formantFreq
@@ -407,31 +403,27 @@ export default function MixingStudioPage() {
         lastNode.connect(formant)
         lastNode = formant
         
-        // Modify source parameters instead of creating new source
+        // Modify source parameters - keep playbackRate at 1.0 to maintain speed
         if (audioSourceRef.current) {
           audioSourceRef.current.detune.value = detune
-          audioSourceRef.current.playbackRate.value = playbackRate
+          audioSourceRef.current.playbackRate.value = 1.0
         }
       } else if (type === 'female') {
         // Female voice with age ranges
         let detune = 300
-        let playbackRate = 1.15
         let formantFreq = 1500
         let formantGain = 3
         
         if (subtype === 'young') {
           detune = 400
-          playbackRate = 1.2
           formantFreq = 2000
           formantGain = 4
         } else if (subtype === 'middle') {
           detune = 300
-          playbackRate = 1.15
           formantFreq = 1500
           formantGain = 3
         } else if (subtype === 'elderly') {
           detune = 200
-          playbackRate = 1.1
           formantFreq = 1200
           formantGain = 2
         }
@@ -448,28 +440,24 @@ export default function MixingStudioPage() {
         
         if (audioSourceRef.current) {
           audioSourceRef.current.detune.value = detune
-          audioSourceRef.current.playbackRate.value = playbackRate
+          audioSourceRef.current.playbackRate.value = 1.0
         }
       } else if (type === 'child') {
         // Child voice with age ranges
         let detune = 700
-        let playbackRate = 1.3
         let formantFreq = 3000
         let formantGain = 5
         
         if (subtype === 'toddler') {
           detune = 900
-          playbackRate = 1.4
           formantFreq = 4000
           formantGain = 7
         } else if (subtype === 'child') {
           detune = 700
-          playbackRate = 1.3
           formantFreq = 3000
           formantGain = 5
         } else if (subtype === 'teen') {
           detune = 400
-          playbackRate = 1.18
           formantFreq = 2000
           formantGain = 3
         }
@@ -486,7 +474,7 @@ export default function MixingStudioPage() {
         
         if (audioSourceRef.current) {
           audioSourceRef.current.detune.value = detune
-          audioSourceRef.current.playbackRate.value = playbackRate
+          audioSourceRef.current.playbackRate.value = 1.0
         }
       } else if (type === 'robotic') {
         // Ring modulation
