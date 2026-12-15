@@ -39,6 +39,15 @@ export default function MixingStudioPage() {
   const animationFrameRef = useRef<number | null>(null)
   const audioBufferRef = useRef<AudioBuffer | null>(null)
 
+  // Effect nodes
+  const reverbNodeRef = useRef<ConvolverNode | null>(null)
+  const delayNodeRef = useRef<DelayNode | null>(null)
+  const delayFeedbackNodeRef = useRef<GainNode | null>(null)
+  const eqLowNodeRef = useRef<BiquadFilterNode | null>(null)
+  const eqMidNodeRef = useRef<BiquadFilterNode | null>(null)
+  const eqHighNodeRef = useRef<BiquadFilterNode | null>(null)
+  const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null)
+
   // Trim/Fade
   const [selectionStart, setSelectionStart] = useState<number | null>(null)
   const [selectionEnd, setSelectionEnd] = useState<number | null>(null)
@@ -107,6 +116,22 @@ export default function MixingStudioPage() {
     return audioContextRef.current
   }
 
+  const createReverbImpulse = (duration: number, decay: number) => {
+    const ctx = initAudioContext()
+    const sampleRate = ctx.sampleRate
+    const length = sampleRate * duration
+    const impulse = ctx.createBuffer(2, length, sampleRate)
+    
+    for (let channel = 0; channel < 2; channel++) {
+      const channelData = impulse.getChannelData(channel)
+      for (let i = 0; i < length; i++) {
+        channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay)
+      }
+    }
+    
+    return impulse
+  }
+
   const handlePlayPause = async () => {
     const ctx = initAudioContext()
     
@@ -141,8 +166,107 @@ export default function MixingStudioPage() {
       analyser.fftSize = 2048
       analyserRef.current = analyser
 
-      // Connect audio graph
-      source.connect(masterGain)
+      // Create effect nodes
+      let lastNode: AudioNode = source
+
+      // EQ
+      if (fxEnabled.eq) {
+        const eqLow = ctx.createBiquadFilter()
+        eqLow.type = 'lowshelf'
+        eqLow.frequency.value = 320
+        eqLow.gain.value = fxParams.eq.low
+        eqLowNodeRef.current = eqLow
+
+        const eqMid = ctx.createBiquadFilter()
+        eqMid.type = 'peaking'
+        eqMid.frequency.value = 1000
+        eqMid.Q.value = 0.5
+        eqMid.gain.value = fxParams.eq.mid
+        eqMidNodeRef.current = eqMid
+
+        const eqHigh = ctx.createBiquadFilter()
+        eqHigh.type = 'highshelf'
+        eqHigh.frequency.value = 3200
+        eqHigh.gain.value = fxParams.eq.high
+        eqHighNodeRef.current = eqHigh
+
+        lastNode.connect(eqLow)
+        eqLow.connect(eqMid)
+        eqMid.connect(eqHigh)
+        lastNode = eqHigh
+      }
+
+      // Compression
+      if (fxEnabled.compression) {
+        const compressor = ctx.createDynamicsCompressor()
+        compressor.threshold.value = fxParams.compression.threshold
+        compressor.ratio.value = fxParams.compression.ratio
+        compressor.attack.value = fxParams.compression.attack / 1000
+        compressor.release.value = fxParams.compression.release / 1000
+        compressor.knee.value = 6
+        compressorNodeRef.current = compressor
+
+        lastNode.connect(compressor)
+        lastNode = compressor
+      }
+
+      // Delay
+      if (fxEnabled.delay) {
+        const delay = ctx.createDelay(2)
+        delay.delayTime.value = fxParams.delay.time
+        delayNodeRef.current = delay
+
+        const delayFeedback = ctx.createGain()
+        delayFeedback.gain.value = fxParams.delay.feedback
+        delayFeedbackNodeRef.current = delayFeedback
+
+        const delayWet = ctx.createGain()
+        delayWet.gain.value = fxParams.delay.wet
+
+        const delayDry = ctx.createGain()
+        delayDry.gain.value = 1 - fxParams.delay.wet
+
+        // Connect delay loop
+        lastNode.connect(delay)
+        delay.connect(delayFeedback)
+        delayFeedback.connect(delay)
+
+        // Mix wet/dry
+        lastNode.connect(delayDry)
+        delay.connect(delayWet)
+
+        // Create mixer for delay
+        const delayMixer = ctx.createGain()
+        delayDry.connect(delayMixer)
+        delayWet.connect(delayMixer)
+        lastNode = delayMixer
+      }
+
+      // Reverb
+      if (fxEnabled.reverb) {
+        const reverb = ctx.createConvolver()
+        const impulse = createReverbImpulse(fxParams.reverb.decay, fxParams.reverb.decay)
+        reverb.buffer = impulse
+        reverbNodeRef.current = reverb
+
+        const reverbWet = ctx.createGain()
+        reverbWet.gain.value = fxParams.reverb.wet
+
+        const reverbDry = ctx.createGain()
+        reverbDry.gain.value = 1 - fxParams.reverb.wet
+
+        lastNode.connect(reverbDry)
+        lastNode.connect(reverb)
+        reverb.connect(reverbWet)
+
+        const reverbMixer = ctx.createGain()
+        reverbDry.connect(reverbMixer)
+        reverbWet.connect(reverbMixer)
+        lastNode = reverbMixer
+      }
+
+      // Connect to master gain and analyser
+      lastNode.connect(masterGain)
       masterGain.connect(analyser)
       analyser.connect(ctx.destination)
 
@@ -518,6 +642,44 @@ export default function MixingStudioPage() {
       drawStaticWaveform(audioBufferRef.current)
     }
   }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration])
+
+  // Update EQ nodes in real-time
+  useEffect(() => {
+    if (fxEnabled.eq && eqLowNodeRef.current) {
+      eqLowNodeRef.current.gain.value = fxParams.eq.low
+    }
+    if (fxEnabled.eq && eqMidNodeRef.current) {
+      eqMidNodeRef.current.gain.value = fxParams.eq.mid
+    }
+    if (fxEnabled.eq && eqHighNodeRef.current) {
+      eqHighNodeRef.current.gain.value = fxParams.eq.high
+    }
+  }, [fxParams.eq, fxEnabled.eq])
+
+  // Update delay nodes in real-time
+  useEffect(() => {
+    if (fxEnabled.delay && delayNodeRef.current) {
+      delayNodeRef.current.delayTime.value = fxParams.delay.time
+    }
+    if (fxEnabled.delay && delayFeedbackNodeRef.current) {
+      delayFeedbackNodeRef.current.gain.value = fxParams.delay.feedback
+    }
+  }, [fxParams.delay, fxEnabled.delay])
+
+  // Update compressor in real-time
+  useEffect(() => {
+    if (fxEnabled.compression && compressorNodeRef.current) {
+      compressorNodeRef.current.threshold.value = fxParams.compression.threshold
+      compressorNodeRef.current.ratio.value = fxParams.compression.ratio
+    }
+  }, [fxParams.compression, fxEnabled.compression])
+
+  // Update master volume in real-time
+  useEffect(() => {
+    if (masterGainRef.current) {
+      masterGainRef.current.gain.value = masterVolume
+    }
+  }, [masterVolume])
 
   const toggleMute = (id: number) => {
     setTracks(tracks.map(t => t.id === id ? { ...t, muted: !t.muted } : t))
