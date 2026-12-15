@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
-import { supabaseAdminAdmin } from '@/lib/supabaseAdmin'
+import { supabase } from '@/lib/supabase'
 import { Send, Clock, CheckCircle, XCircle, MessageSquare, Home, User, AudioLines, FileText, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 
@@ -22,7 +22,7 @@ export default function VolunteerSubmissionsPage() {
   }, [user])
 
   const loadProfile = async () => {
-    const { data } = await supabaseAdmin
+    const { data } = await supabase
       .from('voice_profiles')
       .select('*')
       .eq('clerk_user_id', user?.id)
@@ -38,7 +38,7 @@ export default function VolunteerSubmissionsPage() {
 
   const loadSubmissions = async (profileId: string) => {
     setIsLoading(true)
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
       .from('voice_submissions')
       .select(`
         *,
@@ -59,19 +59,19 @@ export default function VolunteerSubmissionsPage() {
   const handleCreateSubmission = async (characterId: string, episodeId: string) => {
     if (!profile) return
 
-    const { data: assignments } = await supabaseAdmin
+    const { data: assignments } = await supabase
       .from('voice_character_assignments')
       .select('dialogue_line_id')
       .eq('character_id', characterId)
       .eq('volunteer_id', profile.id)
 
-    const { data: recordings } = await supabaseAdmin
+    const { data: recordings } = await supabase
       .from('voice_recording_takes')
       .select('dialogue_line_id')
       .eq('volunteer_id', profile.id)
       .in('status', ['saved', 'submitted'])
 
-    const { error } = await supabaseAdmin
+    const { error } = await supabase
       .from('voice_submissions')
       .insert({
         volunteer_id: profile.id,
