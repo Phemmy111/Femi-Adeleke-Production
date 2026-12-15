@@ -47,6 +47,13 @@ export default function MixingStudioPage() {
   const eqMidNodeRef = useRef<BiquadFilterNode | null>(null)
   const eqHighNodeRef = useRef<BiquadFilterNode | null>(null)
   const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null)
+  const denoiseHighPassRef = useRef<BiquadFilterNode | null>(null)
+  const denoiseGateRef = useRef<DynamicsCompressorNode | null>(null)
+  const freshAirNodeRef = useRef<BiquadFilterNode | null>(null)
+  const saturationNodeRef = useRef<WaveShaperNode | null>(null)
+  const saturationMixNodeRef = useRef<GainNode | null>(null)
+  const saturationDryNodeRef = useRef<GainNode | null>(null)
+  const gainNodeRef = useRef<GainNode | null>(null)
 
   // Trim/Fade
   const [selectionStart, setSelectionStart] = useState<number | null>(null)
@@ -72,6 +79,10 @@ export default function MixingStudioPage() {
     eq: false,
     compression: false,
     chorus: false,
+    denoise: false,
+    freshAir: false,
+    saturation: false,
+    gain: false,
   })
 
   const [fxParams, setFxParams] = useState({
@@ -80,6 +91,10 @@ export default function MixingStudioPage() {
     eq: { low: 0, mid: 0, high: 0 },
     compression: { threshold: -20, ratio: 4, attack: 10, release: 100 },
     chorus: { rate: 1.5, depth: 0.5, wet: 0.3 },
+    denoise: { threshold: -30, reduction: 10, highPass: 80 },
+    freshAir: { frequency: 8000, gain: 6, q: 1 },
+    saturation: { drive: 1, output: 1, mix: 0.5 },
+    gain: { value: 0 },
   })
 
   useEffect(() => {
@@ -151,6 +166,71 @@ export default function MixingStudioPage() {
 
     // Create effect nodes
     let lastNode: AudioNode = source
+
+    // Denoise (High-pass + Gate)
+    if (fxEnabled.denoise) {
+      const highPass = ctx.createBiquadFilter()
+      highPass.type = 'highpass'
+      highPass.frequency.value = fxParams.denoise.highPass
+      highPass.Q.value = 1
+      denoiseHighPassRef.current = highPass
+
+      const gate = ctx.createDynamicsCompressor()
+      gate.threshold.value = fxParams.denoise.threshold
+      gate.ratio.value = 20
+      gate.attack.value = 0.001
+      gate.release.value = 0.1
+      gate.knee.value = 6
+      denoiseGateRef.current = gate
+
+      lastNode.connect(highPass)
+      highPass.connect(gate)
+      lastNode = gate
+    }
+
+    // Fresh Air (High-frequency enhancement)
+    if (fxEnabled.freshAir) {
+      const freshAir = ctx.createBiquadFilter()
+      freshAir.type = 'highshelf'
+      freshAir.frequency.value = fxParams.freshAir.frequency
+      freshAir.gain.value = fxParams.freshAir.gain
+      freshAir.Q.value = fxParams.freshAir.q
+      freshAirNodeRef.current = freshAir
+
+      lastNode.connect(freshAir)
+      lastNode = freshAir
+    }
+
+    // Saturation
+    if (fxEnabled.saturation) {
+      const saturation = ctx.createWaveShaper()
+      const drive = fxParams.saturation.drive
+      const curve = new Float32Array(44100)
+      for (let i = 0; i < 44100; i++) {
+        const x = (i * 2) / 44100 - 1
+        curve[i] = Math.tanh(x * drive)
+      }
+      saturation.curve = curve
+      saturationNodeRef.current = saturation
+
+      const saturationMix = ctx.createGain()
+      saturationMix.gain.value = fxParams.saturation.mix
+      saturationMixNodeRef.current = saturationMix
+
+      const saturationDry = ctx.createGain()
+      saturationDry.gain.value = 1 - fxParams.saturation.mix
+      saturationDryNodeRef.current = saturationDry
+
+      const saturationOutput = ctx.createGain()
+      saturationOutput.gain.value = fxParams.saturation.output
+
+      lastNode.connect(saturationDry)
+      lastNode.connect(saturation)
+      saturation.connect(saturationMix)
+      saturationDry.connect(saturationOutput)
+      saturationMix.connect(saturationOutput)
+      lastNode = saturationOutput
+    }
 
     // EQ
     if (fxEnabled.eq) {
@@ -246,6 +326,16 @@ export default function MixingStudioPage() {
       reverbDry.connect(reverbMixer)
       reverbWet.connect(reverbMixer)
       lastNode = reverbMixer
+    }
+
+    // Gain
+    if (fxEnabled.gain) {
+      const gain = ctx.createGain()
+      gain.gain.value = Math.pow(10, fxParams.gain.value / 20) // Convert dB to linear
+      gainNodeRef.current = gain
+
+      lastNode.connect(gain)
+      lastNode = gain
     }
 
     // Connect to master gain and analyser
@@ -782,6 +872,51 @@ export default function MixingStudioPage() {
       masterGainRef.current.gain.value = masterVolume
     }
   }, [masterVolume])
+
+  // Update denoise in real-time
+  useEffect(() => {
+    if (fxEnabled.denoise && denoiseHighPassRef.current) {
+      denoiseHighPassRef.current.frequency.value = fxParams.denoise.highPass
+    }
+    if (fxEnabled.denoise && denoiseGateRef.current) {
+      denoiseGateRef.current.threshold.value = fxParams.denoise.threshold
+    }
+  }, [fxParams.denoise])
+
+  // Update fresh air in real-time
+  useEffect(() => {
+    if (fxEnabled.freshAir && freshAirNodeRef.current) {
+      freshAirNodeRef.current.frequency.value = fxParams.freshAir.frequency
+      freshAirNodeRef.current.gain.value = fxParams.freshAir.gain
+      freshAirNodeRef.current.Q.value = fxParams.freshAir.q
+    }
+  }, [fxParams.freshAir])
+
+  // Update saturation in real-time
+  useEffect(() => {
+    if (fxEnabled.saturation && saturationNodeRef.current) {
+      const drive = fxParams.saturation.drive
+      const curve = new Float32Array(44100)
+      for (let i = 0; i < 44100; i++) {
+        const x = (i * 2) / 44100 - 1
+        curve[i] = Math.tanh(x * drive)
+      }
+      saturationNodeRef.current.curve = curve
+    }
+    if (fxEnabled.saturation && saturationMixNodeRef.current) {
+      saturationMixNodeRef.current.gain.value = fxParams.saturation.mix
+    }
+    if (fxEnabled.saturation && saturationDryNodeRef.current) {
+      saturationDryNodeRef.current.gain.value = 1 - fxParams.saturation.mix
+    }
+  }, [fxParams.saturation])
+
+  // Update gain in real-time
+  useEffect(() => {
+    if (fxEnabled.gain && gainNodeRef.current) {
+      gainNodeRef.current.gain.value = Math.pow(10, fxParams.gain.value / 20)
+    }
+  }, [fxParams.gain])
 
   const toggleMute = (id: number) => {
     setTracks(tracks.map(t => t.id === id ? { ...t, muted: !t.muted } : t))
@@ -1466,6 +1601,165 @@ export default function MixingStudioPage() {
                       step="0.01"
                       value={fxParams.chorus.depth}
                       onChange={(e) => setFxParams({ ...fxParams, chorus: { ...fxParams.chorus, depth: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Denoise */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.denoise ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Denoise</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, denoise: !fxEnabled.denoise })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.denoise ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.denoise ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.denoise && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Threshold (dB)</label>
+                    <input
+                      type="range"
+                      min="-60"
+                      max="0"
+                      value={fxParams.denoise.threshold}
+                      onChange={(e) => setFxParams({ ...fxParams, denoise: { ...fxParams.denoise, threshold: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">High Pass (Hz)</label>
+                    <input
+                      type="range"
+                      min="20"
+                      max="500"
+                      value={fxParams.denoise.highPass}
+                      onChange={(e) => setFxParams({ ...fxParams, denoise: { ...fxParams.denoise, highPass: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Fresh Air */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.freshAir ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Fresh Air</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, freshAir: !fxEnabled.freshAir })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.freshAir ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.freshAir ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.freshAir && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Frequency (Hz)</label>
+                    <input
+                      type="range"
+                      min="2000"
+                      max="16000"
+                      value={fxParams.freshAir.frequency}
+                      onChange={(e) => setFxParams({ ...fxParams, freshAir: { ...fxParams.freshAir, frequency: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Gain (dB)</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="20"
+                      value={fxParams.freshAir.gain}
+                      onChange={(e) => setFxParams({ ...fxParams, freshAir: { ...fxParams.freshAir, gain: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Saturation */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.saturation ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Saturation</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, saturation: !fxEnabled.saturation })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.saturation ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.saturation ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.saturation && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Drive</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      step="0.1"
+                      value={fxParams.saturation.drive}
+                      onChange={(e) => setFxParams({ ...fxParams, saturation: { ...fxParams.saturation, drive: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Mix</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={fxParams.saturation.mix}
+                      onChange={(e) => setFxParams({ ...fxParams, saturation: { ...fxParams.saturation, mix: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Output</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="2"
+                      step="0.1"
+                      value={fxParams.saturation.output}
+                      onChange={(e) => setFxParams({ ...fxParams, saturation: { ...fxParams.saturation, output: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Gain */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.gain ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Gain</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, gain: !fxEnabled.gain })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.gain ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.gain ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.gain && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Gain (dB)</label>
+                    <input
+                      type="range"
+                      min="-20"
+                      max="20"
+                      value={fxParams.gain.value}
+                      onChange={(e) => setFxParams({ ...fxParams, gain: { ...fxParams.gain, value: parseFloat(e.target.value) } })}
                       className="w-full accent-emerald-500"
                     />
                   </div>
