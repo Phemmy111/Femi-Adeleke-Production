@@ -68,6 +68,9 @@ export default function MixingStudioPage() {
   const [fadeInDuration, setFadeInDuration] = useState(0)
   const [fadeOutDuration, setFadeOutDuration] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
+  const [trimStart, setTrimStart] = useState<number | null>(null)
+  const [trimEnd, setTrimEnd] = useState<number | null>(null)
+  const [isDraggingTrimEdge, setIsDraggingTrimEdge] = useState<'start' | 'end' | null>(null)
   
   // Loop & Playhead
   const [isLooping, setIsLooping] = useState(false)
@@ -689,6 +692,22 @@ export default function MixingStudioPage() {
       return
     }
 
+    // Check if clicking near trim edges (within 15px)
+    if (trimStart !== null) {
+      const trimStartX = (trimStart / audioBufferRef.current.duration) * rect.width
+      if (Math.abs(x - trimStartX) < 15) {
+        setIsDraggingTrimEdge('start')
+        return
+      }
+    }
+    if (trimEnd !== null) {
+      const trimEndX = (trimEnd / audioBufferRef.current.duration) * rect.width
+      if (Math.abs(x - trimEndX) < 15) {
+        setIsDraggingTrimEdge('end')
+        return
+      }
+    }
+
     setSelectionStart(time)
     setSelectionEnd(time)
     setIsSelecting(true)
@@ -715,6 +734,22 @@ export default function MixingStudioPage() {
       return
     }
 
+    if (isDraggingTrimEdge && audioBufferRef.current) {
+      const canvas = waveformCanvasRef.current
+      if (!canvas) return
+
+      const rect = canvas.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const time = (x / rect.width) * audioBufferRef.current.duration
+      
+      if (isDraggingTrimEdge === 'start') {
+        setTrimStart(Math.max(0, Math.min(time, trimEnd || audioBufferRef.current.duration)))
+      } else if (isDraggingTrimEdge === 'end') {
+        setTrimEnd(Math.max(trimStart || 0, Math.min(time, audioBufferRef.current.duration)))
+      }
+      return
+    }
+
     if (!isSelecting || selectionStart === null || !audioBufferRef.current) return
 
     const canvas = waveformCanvasRef.current
@@ -729,6 +764,7 @@ export default function MixingStudioPage() {
   const handleWaveformMouseUp = () => {
     setIsSelecting(false)
     setIsDraggingPlayhead(false)
+    setIsDraggingTrimEdge(null)
   }
 
   const handleTrim = () => {
@@ -740,14 +776,25 @@ export default function MixingStudioPage() {
     const start = Math.min(selectionStart, selectionEnd)
     const end = Math.max(selectionStart, selectionEnd)
 
-    if (confirm(`Trim audio from ${formatTime(start)} to ${formatTime(end)}?`)) {
-      // Apply trim by updating the playback start/end
-      audioBufferRef.current = audioBufferRef.current
-      setDuration(end - start)
+    // Set trim edges instead of applying immediately
+    setTrimStart(start)
+    setTrimEnd(end)
+    setSelectionStart(null)
+    setSelectionEnd(null)
+  }
+
+  const applyTrim = () => {
+    if (trimStart === null || trimEnd === null || !audioBufferRef.current) {
+      return
+    }
+
+    if (confirm(`Apply trim from ${formatTime(trimStart)} to ${formatTime(trimEnd)}?`)) {
+      // Apply trim by updating the audio buffer (visual trim for now)
+      setDuration(trimEnd - trimStart)
       setCurrentTime(0)
-      setSelectionStart(null)
-      setSelectionEnd(null)
-      alert('Audio trimmed! (This is a visual trim - actual audio processing would require backend)')
+      setTrimStart(null)
+      setTrimEnd(null)
+      alert('Trim applied! (Visual trim - actual audio processing would require backend)')
     }
   }
 
@@ -1021,6 +1068,51 @@ export default function MixingStudioPage() {
       ctx.strokeStyle = '#ef4444'
       ctx.lineWidth = 2
       ctx.strokeRect(startX, 0, endX - startX, displayHeight)
+    }
+
+    // Draw trim edges
+    if (trimStart !== null) {
+      const trimStartX = (trimStart / audioBuffer.duration) * displayWidth
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.3)'
+      ctx.fillRect(0, 0, trimStartX, displayHeight)
+      ctx.strokeStyle = '#10b981'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(trimStartX, 0)
+      ctx.lineTo(trimStartX, displayHeight)
+      ctx.stroke()
+      
+      // Draw trim handle
+      ctx.fillStyle = '#10b981'
+      ctx.beginPath()
+      ctx.arc(trimStartX, displayHeight / 2, 8, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#ffffff'
+      ctx.font = '10px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('⟨', trimStartX, displayHeight / 2 + 3)
+    }
+
+    if (trimEnd !== null) {
+      const trimEndX = (trimEnd / audioBuffer.duration) * displayWidth
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.3)'
+      ctx.fillRect(trimEndX, 0, displayWidth - trimEndX, displayHeight)
+      ctx.strokeStyle = '#10b981'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(trimEndX, 0)
+      ctx.lineTo(trimEndX, displayHeight)
+      ctx.stroke()
+      
+      // Draw trim handle
+      ctx.fillStyle = '#10b981'
+      ctx.beginPath()
+      ctx.arc(trimEndX, displayHeight / 2, 8, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#ffffff'
+      ctx.font = '10px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('⟩', trimEndX, displayHeight / 2 + 3)
     }
 
     // Draw loop region
@@ -1417,7 +1509,11 @@ export default function MixingStudioPage() {
             <canvas
               ref={waveformCanvasRef}
               className="w-full h-full"
-              style={{ minHeight: '120px', maxHeight: '200px', cursor: isDraggingPlayhead ? 'grabbing' : 'default' }}
+              style={{ 
+                minHeight: '120px', 
+                maxHeight: '200px', 
+                cursor: isDraggingPlayhead ? 'grabbing' : isDraggingTrimEdge ? 'ew-resize' : 'default'
+              }}
               onMouseDown={handleWaveformMouseDown}
               onMouseMove={handleWaveformMouseMove}
               onMouseUp={handleWaveformMouseUp}
@@ -1433,8 +1529,26 @@ export default function MixingStudioPage() {
                   className="flex items-center gap-1 px-2 py-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[#2a2a4a] disabled:opacity-50 rounded text-xs transition-colors"
                 >
                   <Scissors className="w-3 h-3" />
-                  Trim
+                  Set Trim
                 </button>
+                {trimStart !== null && trimEnd !== null && (
+                  <>
+                    <button
+                      onClick={applyTrim}
+                      className="flex items-center gap-1 px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded text-xs transition-colors"
+                    >
+                      <CheckCircle className="w-3 h-3" />
+                      Apply
+                    </button>
+                    <button
+                      onClick={() => { setTrimStart(null); setTrimEnd(null); }}
+                      className="flex items-center gap-1 px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-xs transition-colors"
+                    >
+                      <X className="w-3 h-3" />
+                      Cancel
+                    </button>
+                  </>
+                )}
                 <button
                   onClick={handleResetTrim}
                   className="flex items-center gap-1 px-2 py-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded text-xs transition-colors"
@@ -1447,14 +1561,15 @@ export default function MixingStudioPage() {
                     if (selectionStart !== null && selectionEnd !== null) {
                       const start = Math.min(selectionStart, selectionEnd)
                       const end = Math.max(selectionStart, selectionEnd)
-                      if (end > start) {
+                      // Allow any valid region, even small ones
+                      if (end >= start && end - start >= 0.1) {
                         setLoopStart(start)
                         setLoopEnd(end)
                         setIsLooping(true)
                         setSelectionStart(null)
                         setSelectionEnd(null)
                       } else {
-                        alert('Invalid loop region')
+                        alert('Loop region must be at least 0.1 seconds')
                       }
                     } else {
                       alert('Select a region first to set loop')
@@ -1519,6 +1634,13 @@ export default function MixingStudioPage() {
                   </p>
                   <p className="text-slate-500 text-xs">or drag and drop an audio file</p>
                 </div>
+              </div>
+            )}
+
+            {/* Trim Hint */}
+            {tracks.length > 0 && trimStart === null && trimEnd === null && (
+              <div className="absolute bottom-12 left-1/2 -translate-x-1/2 text-xs text-slate-400 pointer-events-none">
+                Select region → Click "Set Trim" → Drag green edges to adjust → Click "Apply"
               </div>
             )}
 
