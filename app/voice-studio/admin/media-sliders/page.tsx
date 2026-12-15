@@ -105,6 +105,7 @@ export default function MediaSlidersManagement() {
       }
 
       // Create new homepage slider if none exists
+      console.log('No homepage slider found, creating one...')
       const createResponse = await fetch('/api/admin/media-sliders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -120,9 +121,13 @@ export default function MediaSlidersManagement() {
       if (createResponse.slider) {
         console.log('Created new slider:', createResponse.slider)
         setSlider(createResponse.slider)
+      } else {
+        console.error('Failed to create slider:', createResponse.error)
+        alert('Failed to create slider. Please run the SQL migrations in Supabase.')
       }
     } catch (error) {
       console.error('Failed to load/create slider:', error)
+      alert('Failed to load slider. Please run the SQL migrations in Supabase.')
     }
   }
 
@@ -157,7 +162,19 @@ export default function MediaSlidersManagement() {
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
-    if (files.length === 0 || !slider || !slider.id) return
+    if (files.length === 0) return
+
+    // Ensure slider exists before uploading
+    if (!slider || !slider.id) {
+      setUploading(true)
+      await loadOrCreateSlider()
+      setUploading(false)
+      
+      if (!slider || !slider.id) {
+        alert('Failed to create slider. Please run the SQL migrations in Supabase.')
+        return
+      }
+    }
 
     setUploading(true)
     try {
@@ -177,6 +194,8 @@ export default function MediaSlidersManagement() {
           successCount++
         } else {
           errorCount++
+          const data = await response.json()
+          console.error('Upload failed for file:', file.name, data.error)
         }
       }
 

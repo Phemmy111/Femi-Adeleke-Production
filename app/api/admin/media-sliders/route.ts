@@ -34,7 +34,8 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('Supabase error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      // Return empty array if table doesn't exist yet
+      return NextResponse.json({ sliders: [] })
     }
 
     // Get public URLs for media items
@@ -101,12 +102,13 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Supabase error:', error)
+      return NextResponse.json({ error: 'Failed to create slider: ' + error.message }, { status: 500 })
     }
 
     return NextResponse.json({ slider })
   } catch (error) {
     console.error('Sliders POST error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Internal server error: ' + (error as Error).message }, { status: 500 })
   }
 }
