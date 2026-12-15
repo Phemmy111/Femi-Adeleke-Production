@@ -167,7 +167,7 @@ export default function VolunteerDashboard() {
       <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
-          <div className="max-w-lg mx-auto">
+          <div className="w-full lg:max-w-4xl lg:mx-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
@@ -183,7 +183,7 @@ export default function VolunteerDashboard() {
 
         {/* No Profile State */}
         <div className="px-4 py-8">
-          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+          <div className="w-full lg:max-w-4xl lg:mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
             <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
               <User className="w-10 h-10" />
             </div>
@@ -202,7 +202,7 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="max-w-lg mx-auto px-4">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-4">
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
@@ -265,7 +265,7 @@ export default function VolunteerDashboard() {
       <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
-          <div className="max-w-lg mx-auto">
+          <div className="w-full lg:max-w-4xl lg:mx-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
@@ -281,7 +281,7 @@ export default function VolunteerDashboard() {
 
         {/* Pending State */}
         <div className="px-4 py-8">
-          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+          <div className="w-full lg:max-w-4xl lg:mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
             <div className="w-20 h-20 bg-yellow-500/20 rounded-full flex items-center justify-center text-yellow-400 mx-auto mb-6">
               <Clock className="w-10 h-10" />
             </div>
@@ -318,7 +318,7 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="max-w-lg mx-auto px-4">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-4">
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
@@ -381,7 +381,7 @@ export default function VolunteerDashboard() {
       <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
-          <div className="max-w-lg mx-auto">
+          <div className="w-full lg:max-w-4xl lg:mx-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
@@ -397,7 +397,7 @@ export default function VolunteerDashboard() {
 
         {/* Rejected State */}
         <div className="px-4 py-8">
-          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+          <div className="w-full lg:max-w-4xl lg:mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
             <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center text-red-400 mx-auto mb-6">
               <AlertCircle className="w-10 h-10" />
             </div>
@@ -416,7 +416,7 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="max-w-lg mx-auto px-4">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-4">
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
@@ -479,7 +479,7 @@ export default function VolunteerDashboard() {
       <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
-          <div className="max-w-lg mx-auto">
+          <div className="w-full lg:max-w-4xl lg:mx-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
@@ -495,7 +495,7 @@ export default function VolunteerDashboard() {
 
         {/* Empty State */}
         <div className="px-4 py-8">
-          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+          <div className="w-full lg:max-w-4xl lg:mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
             <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
               <Clock className="w-10 h-10" />
             </div>
@@ -532,7 +532,7 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="max-w-lg mx-auto px-4">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-4">
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
@@ -594,7 +594,7 @@ export default function VolunteerDashboard() {
     <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
       {/* Welcome Header with Background Image */}
       <div className="relative px-4 py-6">
-        <div className="max-w-lg mx-auto">
+        <div className="w-full lg:max-w-4xl lg:mx-auto">
           <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#1a1a2e] to-[#2a2a4a] border border-[#2a2a4a]">
             {/* Background Image */}
             <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent z-10" />
@@ -615,7 +615,7 @@ export default function VolunteerDashboard() {
 
       {/* Statistics Grid */}
       <div className="px-4 py-4">
-        <div className="max-w-lg mx-auto grid grid-cols-2 gap-3">
+        <div className="w-full lg:max-w-4xl lg:mx-auto grid grid-cols-2 gap-3">
           <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center text-emerald-400">
@@ -660,7 +660,7 @@ export default function VolunteerDashboard() {
 
       {/* Your Characters */}
       <div className="px-4 py-4">
-        <div className="max-w-lg mx-auto">
+        <div className="w-full lg:max-w-4xl lg:mx-auto">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <User className="w-5 h-5 text-amber-400" />
             Your Characters & Tasks
@@ -696,7 +696,7 @@ export default function VolunteerDashboard() {
                         <PlayCircle className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="w-full h-2 bg-[#0a0a1a] rounded-full overflow-hidden">
+                    <div className="w-full lg:max-w-4xl lg:mx-auto h-2 bg-[#0a0a1a] rounded-full overflow-hidden">
                       <div className="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full" style={{ width: '75%' }} />
                     </div>
                   </div>
@@ -718,21 +718,21 @@ export default function VolunteerDashboard() {
                   <div className="p-4 space-y-2">
                     <Link
                       href="/voice-studio/record"
-                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors h-12"
+                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-4 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors h-12"
                     >
                       <Mic className="w-5 h-5" />
                       Recording Studio
                     </Link>
                     <button
                       onClick={() => handleSubmitForReview(assignment.character_id, assignment.episode_id)}
-                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg transition-colors h-12"
+                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-4 py-3 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg transition-colors h-12"
                     >
                       <Upload className="w-5 h-5" />
                       Submit for Review
                     </button>
                     <Link
                       href="/voice-studio/submissions"
-                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-[#2a2a4a] hover:bg-[#3a3a5a] text-white font-medium rounded-lg transition-colors h-12"
+                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-4 py-3 bg-[#2a2a4a] hover:bg-[#3a3a5a] text-white font-medium rounded-lg transition-colors h-12"
                     >
                       <Send className="w-5 h-5" />
                       My Submissions
@@ -748,7 +748,7 @@ export default function VolunteerDashboard() {
       {/* Recent Recordings */}
       {recordings.length > 0 && (
         <div className="px-4 py-4">
-          <div className="max-w-lg mx-auto">
+          <div className="w-full lg:max-w-4xl lg:mx-auto">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <AudioLines className="w-5 h-5 text-amber-400" />
               Your Recent Recordings
@@ -798,7 +798,7 @@ export default function VolunteerDashboard() {
 
       {/* Studio Tips */}
       <div className="px-4 py-4">
-        <div className="max-w-lg mx-auto">
+        <div className="w-full lg:max-w-4xl lg:mx-auto">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <Headphones className="w-5 h-5 text-amber-400" />
             Studio Tip
@@ -820,7 +820,7 @@ export default function VolunteerDashboard() {
 
       {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-        <div className="max-w-lg mx-auto px-4">
+        <div className="w-full lg:max-w-4xl lg:mx-auto px-4">
           <div className="flex items-center justify-around py-2">
             <button
               onClick={() => setActiveTab('home')}
