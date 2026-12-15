@@ -34,8 +34,8 @@ export default function MediaSlidersManagement() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
   const [slider, setSlider] = useState<Slider | null>(null)
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [previewUrls, setPreviewUrls] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -159,38 +159,49 @@ export default function MediaSlidersManagement() {
   }
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      setSelectedFile(file)
-      setPreviewUrl(URL.createObjectURL(file))
+    const files = Array.from(e.target.files || [])
+    if (files.length > 0) {
+      setSelectedFiles(files)
+      setPreviewUrls(files.map(file => URL.createObjectURL(file)))
     }
   }
 
   const handleAddMedia = async () => {
-    if (!selectedFile || !slider || !slider.id) return
+    if (selectedFiles.length === 0 || !slider || !slider.id) return
 
     setUploading(true)
     try {
-      const formData = new FormData()
-      formData.append('file', selectedFile)
-      formData.append('altText', altText)
+      let successCount = 0
+      let errorCount = 0
 
-      const response = await fetch(`/api/admin/media-sliders/${slider.id}/items`, {
-        method: 'POST',
-        body: formData,
-      })
+      for (const file of selectedFiles) {
+        const formData = new FormData()
+        formData.append('file', file)
+        formData.append('altText', altText)
 
-      const data = await response.json()
+        const response = await fetch(`/api/admin/media-sliders/${slider.id}/items`, {
+          method: 'POST',
+          body: formData,
+        })
 
-      if (response.ok) {
-        setSelectedFile(null)
-        setPreviewUrl(null)
-        setAltText('')
-        // Reload the slider to get all items
-        await loadOrCreateSlider()
-        alert('Media added successfully!')
+        if (response.ok) {
+          successCount++
+        } else {
+          errorCount++
+        }
+      }
+
+      setSelectedFiles([])
+      setPreviewUrls([])
+      setAltText('')
+      
+      // Reload the slider to get all items
+      await loadOrCreateSlider()
+      
+      if (errorCount === 0) {
+        alert(`Successfully added ${successCount} media item(s)!`)
       } else {
-        alert(data.error || 'Upload failed')
+        alert(`Added ${successCount} media item(s), ${errorCount} failed.`)
       }
     } catch (error) {
       console.error('Upload error:', error)
@@ -320,28 +331,35 @@ export default function MediaSlidersManagement() {
                 id="fileInput"
                 type="file"
                 accept="image/*,video/*"
+                multiple
                 onChange={handleFileSelect}
                 className="hidden"
               />
             </div>
 
-            {previewUrl && (
+            {previewUrls.length > 0 && (
               <div className="space-y-2">
-                <label className="block text-sm text-slate-400 mb-2">Preview</label>
-                <div className="w-32 h-20 bg-[#0a0a1a] rounded-lg overflow-hidden">
-                  {selectedFile?.type.startsWith('video') ? (
-                    <video src={previewUrl} controls className="w-full h-full object-cover" />
-                  ) : (
-                    <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
-                  )}
+                <label className="block text-sm text-slate-400 mb-2">Preview ({previewUrls.length} file(s) selected)</label>
+                <div className="grid grid-cols-4 gap-2">
+                  {previewUrls.map((url, index) => (
+                    <div key={index} className="w-20 h-20 bg-[#0a0a1a] rounded-lg overflow-hidden">
+                      {selectedFiles[index]?.type.startsWith('video') ? (
+                        <video src={url} controls className="w-full h-full object-cover" />
+                      ) : (
+                        <img src={url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+                      )}
+                    </div>
+                  ))}
                 </div>
                 <div>
-                  <label className="block text-sm text-slate-400 mb-2">Alt Text</label>
+                  <label className="block text-sm text-slate-400 mb-2">
+                    Alt Text (Optional - describes media for screen readers)
+                  </label>
                   <input
                     type="text"
                     value={altText}
                     onChange={(e) => setAltText(e.target.value)}
-                    placeholder="Describe the media for accessibility"
+                    placeholder="e.g., Traditional Yoruba throne scene"
                     className="w-full bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-3 text-white"
                   />
                 </div>
@@ -350,7 +368,7 @@ export default function MediaSlidersManagement() {
                   disabled={uploading}
                   className="w-full bg-amber-500 hover:bg-amber-600 text-black font-semibold px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {uploading ? 'Uploading...' : 'Add to Slider'}
+                  {uploading ? 'Uploading...' : `Add ${previewUrls.length} Media to Slider`}
                 </button>
               </div>
             )}
@@ -386,7 +404,12 @@ export default function MediaSlidersManagement() {
             {/* Actions */}
             <div className="flex justify-end gap-4 pt-4 border-t border-[#2a2a4a]">
               <button
-                onClick={() => router.push('/voice-studio/admin')}
+                onClick={() => {
+                  setSelectedFiles([])
+                  setPreviewUrls([])
+                  setAltText('')
+                  router.push('/voice-studio/admin')
+                }}
                 className="px-6 py-2 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded-lg transition-colors"
               >
                 Cancel
