@@ -115,3 +115,23 @@ ALTER TABLE media_slider_items DISABLE ROW LEVEL SECURITY;
 -- To re-enable later with proper policies:
 -- ALTER TABLE media_sliders ENABLE ROW LEVEL SECURITY;
 -- ALTER TABLE media_slider_items ENABLE ROW LEVEL SECURITY;
+
+-- 5. Featured Productions
+CREATE TABLE IF NOT EXISTS featured_productions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  title VARCHAR(255) NOT NULL,
+  subtitle VARCHAR(255),
+  description TEXT,
+  youtube_video_id VARCHAR(100),
+  episode_number INTEGER,
+  cta_text VARCHAR(100) DEFAULT 'Watch Now',
+  cta_link VARCHAR(500),
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_featured_productions_active ON featured_productions(is_active);
+
+-- Grant permissions
+GRANT ALL ON public.featured_productions TO service_role;

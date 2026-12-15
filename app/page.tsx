@@ -25,11 +25,13 @@ interface HomepageMedia {
 
 export default function Homepage() {
   const [mediaData, setMediaData] = useState<HomepageMedia[]>([])
+  const [featuredProduction, setFeaturedProduction] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     loadHomepageMedia()
+    loadFeaturedProduction()
   }, [])
 
   const loadHomepageMedia = async () => {
@@ -41,6 +43,18 @@ export default function Homepage() {
       }
     } catch (error) {
       console.error('Failed to load homepage media:', error)
+    }
+  }
+
+  const loadFeaturedProduction = async () => {
+    try {
+      const response = await fetch('/api/featured-production')
+      const data = await response.json()
+      if (data.production) {
+        setFeaturedProduction(data.production)
+      }
+    } catch (error) {
+      console.error('Failed to load featured production:', error)
     } finally {
       setLoading(false)
     }
@@ -192,42 +206,64 @@ export default function Homepage() {
         <HeroTextSlider />
       </section>
 
-      {/* Featured Production - ASÁN */}
-      <section className="py-20 px-4 bg-[#0a0a1a]">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <p className="text-sm text-amber-400 uppercase tracking-widest mb-2">
-                Our Flagship Series
-              </p>
-              <h2 className="text-4xl md:text-5xl font-serif text-amber-400 mb-4">
-                ASÁN
-              </h2>
-              <div className="flex items-center gap-2 mb-4">
-                {Array(3).fill(0).map((_, i) => (
-                  <div key={i} className="w-8 h-0.5 bg-amber-400" />
-                ))}
+      {/* Featured Production */}
+      {featuredProduction && (
+        <section className="py-20 px-4 bg-[#0a0a1a]">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid md:grid-cols-2 gap-12 items-center">
+              <div>
+                <p className="text-sm text-amber-400 uppercase tracking-widest mb-2">
+                  Our Flagship Series
+                </p>
+                <h2 className="text-4xl md:text-5xl font-serif text-amber-400 mb-4">
+                  {featuredProduction.title}
+                </h2>
+                <div className="flex items-center gap-2 mb-4">
+                  {Array(3).fill(0).map((_, i) => (
+                    <div key={i} className="w-8 h-0.5 bg-amber-400" />
+                  ))}
+                </div>
+                {featuredProduction.subtitle && (
+                  <p className="text-xl text-white/90 mb-6">
+                    {featuredProduction.subtitle}
+                  </p>
+                )}
+                {featuredProduction.description && (
+                  <p className="text-slate-400 mb-8 leading-relaxed">
+                    {featuredProduction.description}
+                  </p>
+                )}
+                {featuredProduction.youtube_video_id ? (
+                  <div className="mb-8">
+                    <div className="aspect-video rounded-lg overflow-hidden">
+                      <iframe
+                        width="100%"
+                        height="100%"
+                        src={`https://www.youtube.com/embed/${featuredProduction.youtube_video_id}`}
+                        title="YouTube video player"
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="w-full h-full"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+                <Link
+                  href={featuredProduction.cta_link || '#'}
+                  className="inline-flex items-center gap-2 border-2 border-white/30 hover:border-amber-400 text-white px-6 py-3 rounded-lg transition-colors"
+                >
+                  {featuredProduction.cta_text}
+                  <ChevronRight className="w-5 h-5" />
+                </Link>
               </div>
-              <p className="text-xl text-white/90 mb-6">
-                THE SHADOW OF THE CROWN
-              </p>
-              <p className="text-slate-400 mb-8 leading-relaxed">
-                Power. Politics. Destiny. In a kingdom where ambition never sleeps, one man's rise could change everything.
-              </p>
-              <Link
-                href="/productions/asan"
-                className="inline-flex items-center gap-2 border-2 border-white/30 hover:border-amber-400 text-white px-6 py-3 rounded-lg transition-colors"
-              >
-                Watch Episode 2
-                <ChevronRight className="w-5 h-5" />
-              </Link>
-            </div>
-            <div className="aspect-video">
-              {renderMedia('featured_production', 'rounded-lg overflow-hidden')}
+              <div className="aspect-video rounded-lg overflow-hidden">
+                <MediaSlider targetPage="featured-production" className="h-full w-full" />
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* About Section */}
       <section className="py-20 px-4 bg-[#0a0a1a]">
