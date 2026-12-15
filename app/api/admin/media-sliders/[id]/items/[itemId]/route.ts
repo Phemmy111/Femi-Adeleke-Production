@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabaseAdmin } from '@/lib/supabase'
 import { auth } from '@clerk/nextjs/server'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +25,7 @@ export async function PATCH(
     const updateData: any = {}
     if (order_index !== undefined) updateData.order_index = order_index
 
-    const { data: item, error } = await supabase
+    const { data: item, error } = await supabaseAdmin
       .from('media_slider_items')
       .update(updateData)
       .eq('id', params.itemId)
@@ -59,14 +59,14 @@ export async function DELETE(
     console.log('DELETE slider item - userId:', userId, 'sliderId:', params.id, 'itemId:', params.itemId)
 
     // Get item info to delete file from storage
-    const { data: item } = await supabase
+    const { data: item } = await supabaseAdmin
       .from('media_slider_items')
       .select('file_path')
       .eq('id', params.itemId)
       .single()
 
     if (item) {
-      const { error: storageError } = await supabase.storage
+      const { error: storageError } = await supabaseAdmin.storage
         .from('homepage-media')
         .remove([item.file_path])
 
@@ -76,7 +76,7 @@ export async function DELETE(
     }
 
     // Delete from database
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('media_slider_items')
       .delete()
       .eq('id', params.itemId)

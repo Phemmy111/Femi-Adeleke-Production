@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabaseAdmin } from '@/lib/supabase'
 import { auth } from '@clerk/nextjs/server'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     // TODO: Re-enable proper admin check after database setup
     console.log('GET sliders - userId:', userId)
 
-    const { data: sliders, error } = await supabase
+    const { data: sliders, error } = await supabaseAdmin
       .from('media_sliders')
       .select(`
         *,
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       sliders.map(async (slider: any) => {
         const itemsWithUrls = await Promise.all(
           slider.media_slider_items.map(async (item: any) => {
-            const { data: urlData } = supabase.storage
+            const { data: urlData } = supabaseAdmin.storage
               .from('homepage-media')
               .getPublicUrl(item.file_path)
             
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'name and target_page are required' }, { status: 400 })
     }
 
-    const { data: slider, error } = await supabase
+    const { data: slider, error } = await supabaseAdmin
       .from('media_sliders')
       .insert({
         name,

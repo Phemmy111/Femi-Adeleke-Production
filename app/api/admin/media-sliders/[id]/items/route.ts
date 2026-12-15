@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabaseAdmin } from '@/lib/supabase'
 import { auth } from '@clerk/nextjs/server'
 
 export const dynamic = 'force-dynamic'
@@ -48,7 +48,7 @@ export async function POST(
 
     console.log('Uploading file:', filePath, 'type:', file.type, 'size:', file.size)
 
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from('homepage-media')
       .upload(filePath, file)
 
@@ -60,7 +60,7 @@ export async function POST(
     console.log('Upload successful, bucket data:', uploadData)
 
     // Get current max order index
-    const { data: maxOrder } = await supabase
+    const { data: maxOrder } = await supabaseAdmin
       .from('media_slider_items')
       .select('order_index')
       .eq('slider_id', params.id)
@@ -73,7 +73,7 @@ export async function POST(
     console.log('Next order index:', nextOrderIndex)
 
     // Save to database
-    const { data: item, error: dbError } = await supabase
+    const { data: item, error: dbError } = await supabaseAdmin
       .from('media_slider_items')
       .insert({
         slider_id: params.id,
@@ -93,7 +93,7 @@ export async function POST(
     console.log('Item saved:', item)
 
     // Get public URL
-    const { data: urlData } = supabase.storage
+    const { data: urlData } = supabaseAdmin.storage
       .from('homepage-media')
       .getPublicUrl(filePath)
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabaseAdmin } from '@/lib/supabase'
 import { auth } from '@clerk/nextjs/server'
 
 export const dynamic = 'force-dynamic'
@@ -29,7 +29,7 @@ export async function PATCH(
     if (slide_duration !== undefined) updateData.slide_duration = slide_duration
     if (is_active !== undefined) updateData.is_active = is_active
 
-    const { data: slider, error } = await supabase
+    const { data: slider, error } = await supabaseAdmin
       .from('media_sliders')
       .update(updateData)
       .eq('id', params.id)
@@ -62,7 +62,7 @@ export async function DELETE(
     // TODO: Re-enable proper admin check after database setup
     console.log('DELETE slider - userId:', userId, 'sliderId:', params.id)
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('media_sliders')
       .delete()
       .eq('id', params.id)
