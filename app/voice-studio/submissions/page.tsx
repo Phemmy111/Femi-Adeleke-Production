@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
 import { supabase } from '@/lib/supabase'
-import { Send, Clock, CheckCircle, XCircle, MessageSquare } from 'lucide-react'
+import { Send, Clock, CheckCircle, XCircle, MessageSquare, Home, User, AudioLines, FileText, ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,6 +13,7 @@ export default function VolunteerSubmissionsPage() {
   const [submissions, setSubmissions] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [profile, setProfile] = useState<any>(null)
+  const [activeTab, setActiveTab] = useState('submissions')
 
   useEffect(() => {
     if (user) {
@@ -29,6 +31,8 @@ export default function VolunteerSubmissionsPage() {
     if (data) {
       setProfile(data)
       loadSubmissions(data.id)
+    } else {
+      setIsLoading(false)
     }
   }
 
@@ -55,14 +59,12 @@ export default function VolunteerSubmissionsPage() {
   const handleCreateSubmission = async (characterId: string, episodeId: string) => {
     if (!profile) return
 
-    // Get total assigned lines for this character
     const { data: assignments } = await supabase
       .from('voice_character_assignments')
       .select('dialogue_line_id')
       .eq('character_id', characterId)
       .eq('volunteer_id', profile.id)
 
-    // Get completed recordings
     const { data: recordings } = await supabase
       .from('voice_recording_takes')
       .select('dialogue_line_id')
@@ -92,13 +94,13 @@ export default function VolunteerSubmissionsPage() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
-        return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+        return 'bg-emerald-500/20 text-emerald-400'
       case 'rejected':
-        return 'bg-red-500/20 text-red-400 border-red-500/30'
+        return 'bg-red-500/20 text-red-400'
       case 'submitted':
-        return 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+        return 'bg-blue-500/20 text-blue-400'
       default:
-        return 'bg-slate-500/20 text-slate-400 border-slate-500/30'
+        return 'bg-slate-500/20 text-slate-400'
     }
   }
 
@@ -113,80 +115,219 @@ export default function VolunteerSubmissionsPage() {
     }
   }
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#0a0a1a] text-white flex items-center justify-center px-4">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-slate-400">Loading submissions...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+        <div className="px-4 py-6">
+          <div className="w-full lg:max-w-4xl lg:mx-auto">
+            <div className="flex items-center gap-4 mb-4">
+              <Link
+                href="/voice-studio/dashboard"
+                className="w-10 h-10 bg-[#2a2a4a] rounded-full flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Link>
+              <h1 className="text-xl font-cormorant font-semibold">My Submissions</h1>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 py-6">
+          <div className="w-full lg:max-w-4xl lg:mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-6 text-center">
+            <p className="text-slate-400 mb-4">Please complete your profile first.</p>
+            <Link
+              href="/voice-studio/register"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors"
+            >
+              Complete Registration
+            </Link>
+          </div>
+        </div>
+
+        {/* Bottom Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+            <div className="flex items-center justify-around py-2 min-w-max">
+              <Link
+                href="/voice-studio/dashboard"
+                className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+              >
+                <Home className="w-5 h-5" />
+                <span className="text-[10px]">Home</span>
+              </Link>
+
+              <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400">
+                <User className="w-5 h-5" />
+                <span className="text-[10px]">Characters</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+              >
+                <AudioLines className="w-5 h-5" />
+                <span className="text-[10px]">Record</span>
+              </Link>
+
+              <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-amber-400">
+                <FileText className="w-5 h-5" />
+                <span className="text-[10px]">Submit</span>
+              </button>
+
+              <Link
+                href="/voice-studio/profile"
+                className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+              >
+                <User className="w-5 h-5" />
+                <span className="text-[10px]">Profile</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">My Submissions</h1>
-        <p className="text-slate-400">Track your dialogue submissions and review status</p>
+    <div className="min-h-screen bg-[#0a0a1a] text-white pb-24 overflow-x-hidden">
+      {/* Header */}
+      <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
+        <div className="w-full lg:max-w-4xl lg:mx-auto">
+          <div className="flex items-center gap-4 mb-4">
+            <Link
+              href="/voice-studio/dashboard"
+              className="w-10 h-10 bg-[#2a2a4a] rounded-full flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <h1 className="text-xl font-cormorant font-semibold">My Submissions</h1>
+          </div>
+          <p className="text-sm text-slate-400">Track your dialogue submissions and review status</p>
+        </div>
       </div>
 
-      {isLoading ? (
-        <div className="text-center py-12 text-slate-400">Loading submissions...</div>
-      ) : submissions.length === 0 ? (
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-12 text-center">
-          <Send className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No Submissions Yet</h3>
-          <p className="text-slate-400 mb-6">
-            Complete your assigned dialogue recordings and submit them for review.
-          </p>
-          <a
-            href="/voice-studio/dashboard"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all"
-          >
-            Go to Dashboard
-          </a>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {submissions.map((submission) => (
-            <div
-              key={submission.id}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 hover:border-emerald-500/30 transition-all"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-semibold text-lg">
-                      {submission.character?.name}
-                    </h3>
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(submission.status)}`}>
-                      <span className="flex items-center gap-1">
-                        {getStatusIcon(submission.status)}
-                        {submission.status}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="text-sm text-slate-400 space-y-1">
-                    <p>Episode: {submission.episode?.title}</p>
-                    <p>Submitted: {new Date(submission.submitted_at).toLocaleDateString()}</p>
-                    <p>Progress: {submission.completed_lines} / {submission.total_lines} lines</p>
-                  </div>
-                </div>
+      {/* Submissions List */}
+      <div className="px-4 py-6">
+        <div className="w-full lg:max-w-4xl lg:mx-auto">
+          {submissions.length === 0 ? (
+            <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+              <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
+                <Send className="w-10 h-10" />
               </div>
-
-              {submission.admin_review_comments && (
-                <div className="bg-white/5 rounded-lg p-3 mb-4">
-                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4" />
-                    Admin Review Comments:
-                  </p>
-                  <p className="text-sm text-slate-400">{submission.admin_review_comments}</p>
-                </div>
-              )}
-
-              {submission.status === 'rejected' && (
-                <button
-                  onClick={() => handleCreateSubmission(submission.character_id, submission.episode_id)}
-                  className="w-full py-2 bg-orange-600/20 hover:bg-orange-600/30 text-orange-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
-                >
-                  <Send className="w-4 h-4" />
-                  Resubmit
-                </button>
-              )}
+              <h2 className="text-xl font-semibold mb-3">No Submissions Yet</h2>
+              <p className="text-slate-400 mb-6 text-sm">
+                Complete your assigned dialogue recordings and submit them for review.
+              </p>
+              <Link
+                href="/voice-studio/dashboard"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors"
+              >
+                Go to Dashboard
+              </Link>
             </div>
-          ))}
+          ) : (
+            <div className="space-y-4">
+              {submissions.map((submission) => (
+                <div
+                  key={submission.id}
+                  className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h3 className="font-semibold text-lg">{submission.character?.name}</h3>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
+                          <span className="flex items-center gap-1">
+                            {getStatusIcon(submission.status)}
+                            {submission.status}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="text-sm text-slate-400 space-y-1">
+                        <p>Episode: {submission.episode?.title}</p>
+                        <p>Submitted: {new Date(submission.submitted_at).toLocaleDateString()}</p>
+                        <p>Progress: {submission.completed_lines} / {submission.total_lines} lines</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {submission.admin_review_comments && (
+                    <div className="bg-[#0a0a1a] rounded-lg p-3 mb-3">
+                      <p className="text-sm font-medium mb-1 flex items-center gap-2 text-amber-400">
+                        <MessageSquare className="w-4 h-4" />
+                        Admin Review Comments:
+                      </p>
+                      <p className="text-sm text-slate-400">{submission.admin_review_comments}</p>
+                    </div>
+                  )}
+
+                  {submission.status === 'rejected' && (
+                    <button
+                      onClick={() => handleCreateSubmission(submission.character_id, submission.episode_id)}
+                      className="w-full py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Send className="w-4 h-4" />
+                      Resubmit
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
+
+      {/* Bottom Navigation */}
+      <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+        <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+          <div className="flex items-center justify-around py-2 min-w-max">
+            <Link
+              href="/voice-studio/dashboard"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+            >
+              <Home className="w-5 h-5" />
+              <span className="text-[10px]">Home</span>
+            </Link>
+
+            <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400">
+              <User className="w-5 h-5" />
+              <span className="text-[10px]">Characters</span>
+            </button>
+
+            <Link
+              href="/voice-studio/record"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+            >
+              <AudioLines className="w-5 h-5" />
+              <span className="text-[10px]">Record</span>
+            </Link>
+
+            <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-amber-400">
+              <FileText className="w-5 h-5" />
+              <span className="text-[10px]">Submit</span>
+            </button>
+
+            <Link
+              href="/voice-studio/profile"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+            >
+              <User className="w-5 h-5" />
+              <span className="text-[10px]">Profile</span>
+            </Link>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

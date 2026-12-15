@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, Play, Square, RotateCcw, Save, ArrowLeft, Clock, Volume2, VolumeX } from 'lucide-react'
+import { Mic, Play, Square, RotateCcw, Save, ArrowLeft, Clock, Volume2, VolumeX, Home, User, AudioLines, FileText } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -228,9 +228,9 @@ export default function RecordingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center">
+      <div className="min-h-screen bg-[#0a0a1a] text-white flex items-center justify-center px-4">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-400">Loading...</p>
         </div>
       </div>
@@ -239,34 +239,95 @@ export default function RecordingPage() {
 
   if (assignments.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
-          <Mic className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-4">No Assignments Yet</h2>
-          <p className="text-slate-400 mb-6">
-            You haven't been assigned to any characters yet. Contact the production team to get started.
-          </p>
-          <Link
-            href="/voice-studio/dashboard"
-            className="inline-block px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
-          >
-            Back to Dashboard
-          </Link>
+      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+        <div className="px-4 py-6">
+          <div className="w-full lg:max-w-4xl lg:mx-auto">
+            <div className="flex items-center gap-4 mb-4">
+              <Link
+                href="/voice-studio/dashboard"
+                className="w-10 h-10 bg-[#2a2a4a] rounded-full flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Link>
+              <h1 className="text-xl font-cormorant font-semibold">Recording Studio</h1>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 py-6">
+          <div className="w-full lg:max-w-4xl lg:mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+            <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
+              <Mic className="w-10 h-10" />
+            </div>
+            <h2 className="text-2xl font-semibold mb-3">No Assignments Yet</h2>
+            <p className="text-slate-400 mb-6 text-sm">
+              You haven't been assigned to any characters yet. Contact the production team to get started.
+            </p>
+            <Link
+              href="/voice-studio/dashboard"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors"
+            >
+              Back to Dashboard
+            </Link>
+          </div>
+        </div>
+
+        {/* Bottom Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+            <div className="flex items-center justify-around py-2 min-w-max">
+              <Link
+                href="/voice-studio/dashboard"
+                className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+              >
+                <Home className="w-5 h-5" />
+                <span className="text-[10px]">Home</span>
+              </Link>
+
+              <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400">
+                <User className="w-5 h-5" />
+                <span className="text-[10px]">Characters</span>
+              </button>
+
+              <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-amber-400">
+                <AudioLines className="w-5 h-5" />
+                <span className="text-[10px]">Record</span>
+              </button>
+
+              <Link
+                href="/voice-studio/submissions"
+                className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+              >
+                <FileText className="w-5 h-5" />
+                <span className="text-[10px]">Submit</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/profile"
+                className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+              >
+                <User className="w-5 h-5" />
+                <span className="text-[10px]">Profile</span>
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white">
-      <div className="max-w-6xl mx-auto px-4 py-8">
+    <div className="min-h-screen bg-[#0a0a1a] text-white pb-24 overflow-x-hidden">
+      <div className="w-full lg:max-w-4xl lg:mx-auto px-4 py-6">
         <div className="flex items-center justify-between mb-8">
-          <div>
-            <Link href="/voice-studio/dashboard" className="text-slate-400 hover:text-white mb-2 inline-block">
-              <ArrowLeft className="w-4 h-4 inline mr-1" />
-              Back to Dashboard
+          <div className="flex items-center gap-4">
+            <Link
+              href="/voice-studio/dashboard"
+              className="w-10 h-10 bg-[#2a2a4a] rounded-full flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
             </Link>
-            <h1 className="text-3xl font-bold">Recording Studio</h1>
+            <h1 className="text-xl font-cormorant font-semibold">Recording Studio</h1>
           </div>
         </div>
 
@@ -280,7 +341,7 @@ export default function RecordingPage() {
                   setSelectedAssignment(assignment)
                   loadDialogueLines(assignment.character_id)
                 }}
-                className="w-full bg-white/5 border border-white/10 rounded-xl p-6 text-left hover:bg-white/10 transition-colors"
+                className="w-full bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6 text-left hover:border-amber-400/50 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div>
@@ -319,7 +380,7 @@ export default function RecordingPage() {
                   <button
                     key={scene.id}
                     onClick={() => setSelectedScene(scene)}
-                    className="bg-white/5 border border-white/10 rounded-xl p-6 text-left hover:bg-white/10 transition-colors"
+                    className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6 text-left hover:border-amber-400/50 transition-colors"
                   >
                     <h3 className="text-xl font-semibold mb-2">
                       {scene.episode_title} • Scene {scene.scene_number}
@@ -375,7 +436,7 @@ export default function RecordingPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Video Section */}
-              <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-xl font-semibold">
                     {selectedScene.episode_title} • Scene {selectedScene.scene_number}
@@ -434,7 +495,7 @@ export default function RecordingPage() {
               </div>
 
               {/* Dialogue Lines Section */}
-              <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6">
                 <h2 className="text-xl font-semibold mb-4">Your Dialogue Lines</h2>
                 <div className="space-y-3">
                   {selectedScene.lines.map((line: any) => (
@@ -444,7 +505,7 @@ export default function RecordingPage() {
                       className={`p-4 rounded-lg border cursor-pointer transition-colors ${
                         selectedLine?.id === line.id
                           ? 'bg-emerald-500/20 border-emerald-500'
-                          : 'bg-white/5 border-white/10 hover:bg-white/10'
+                          : 'bg-white/5 border-white/10 hover:border-amber-400/50'
                       }`}
                     >
                       <div className="flex items-start justify-between">
@@ -465,7 +526,7 @@ export default function RecordingPage() {
 
             {/* Recording Section */}
             {selectedLine && (
-              <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6">
                 <h2 className="text-xl font-semibold mb-4">Record: {selectedLine.yoruba_dialogue || selectedLine.yoruba_text || 'Dialogue'}</h2>
                 <p className="text-sm text-slate-400 mb-4">{selectedLine.english_interpretation || selectedLine.english_text || ''}</p>
 
@@ -532,6 +593,47 @@ export default function RecordingPage() {
             )}
           </div>
         )}
+      </div>
+
+      {/* Bottom Navigation */}
+      <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+        <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+          <div className="flex items-center justify-around py-2 min-w-max">
+            <Link
+              href="/voice-studio/dashboard"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+            >
+              <Home className="w-5 h-5" />
+              <span className="text-[10px]">Home</span>
+            </Link>
+
+            <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400">
+              <User className="w-5 h-5" />
+              <span className="text-[10px]">Characters</span>
+            </button>
+
+            <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-amber-400">
+              <AudioLines className="w-5 h-5" />
+              <span className="text-[10px]">Record</span>
+            </button>
+
+            <Link
+              href="/voice-studio/submissions"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+            >
+              <FileText className="w-5 h-5" />
+              <span className="text-[10px]">Submit</span>
+            </Link>
+
+            <Link
+              href="/voice-studio/profile"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
+            >
+              <User className="w-5 h-5" />
+              <span className="text-[10px]">Profile</span>
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   )
