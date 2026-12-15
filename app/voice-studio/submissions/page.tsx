@@ -23,17 +23,22 @@ export default function VolunteerSubmissionsPage() {
   }, [user])
 
   const loadProfile = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('voice_profiles')
       .select('*')
       .eq('clerk_user_id', user?.id)
       .single()
 
-    if (data) {
+    if (error) {
+      console.error('Error loading profile:', error)
+      setIsLoading(false)
+    } else if (data) {
+      console.log('Profile loaded:', data.id)
       setProfile(data)
       loadSubmissions(data.id)
       loadSavedRecordings(data.id)
     } else {
+      console.log('No profile found')
       setIsLoading(false)
     }
   }
@@ -51,12 +56,13 @@ export default function VolunteerSubmissionsPage() {
         )
       `)
       .eq('volunteer_id', profileId)
-      .eq('status', 'saved')
+      .in('status', ['saved', 'draft'])
       .order('created_at', { ascending: false })
 
     if (error) {
       console.error('Error loading saved recordings:', error)
     } else {
+      console.log('Saved recordings loaded:', data?.length)
       setSavedRecordings(data || [])
     }
   }
@@ -76,6 +82,7 @@ export default function VolunteerSubmissionsPage() {
     if (error) {
       console.error('Error loading submissions:', error)
     } else {
+      console.log('Submissions loaded:', data?.length)
       setSubmissions(data || [])
     }
     setIsLoading(false)
