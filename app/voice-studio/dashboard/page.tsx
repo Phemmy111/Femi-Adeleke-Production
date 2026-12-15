@@ -677,14 +677,14 @@ export default function VolunteerDashboard() {
       </div>
 
       {/* Live Rehearsals */}
-      {rehearsals.length > 0 && (
-        <div className="px-2 py-4">
-          <div className="w-full lg:max-w-4xl lg:mx-auto">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <Video className="w-5 h-5 text-purple-400" />
-              Live Rehearsals
-            </h2>
+      <div className="px-2 py-4">
+        <div className="w-full lg:max-w-4xl lg:mx-auto">
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <Video className="w-5 h-5 text-purple-400" />
+            Live Rehearsals
+          </h2>
 
+          {rehearsals.length > 0 ? (
             <div className="space-y-3">
               {rehearsals.map((rehearsal: any) => (
                 <div
@@ -713,9 +713,14 @@ export default function VolunteerDashboard() {
                 </div>
               ))}
             </div>
-          </div>
+          ) : (
+            <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6 text-center">
+              <Video className="w-12 h-12 text-slate-600 mx-auto mb-3" />
+              <p className="text-slate-400 text-sm">No upcoming rehearsals scheduled</p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Your Characters */}
       <div className="px-2 py-4">
