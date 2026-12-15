@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines, Send, Upload, Home, FileText, Headphones, Settings, LogOut, ChevronDown, ChevronUp } from 'lucide-react'
+import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines, Send, Upload, Home, FileText, Headphones, Settings, LogOut } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -19,7 +19,6 @@ export default function VolunteerDashboard() {
   const [recordings, setRecordings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('home')
-  const [expandedCharacter, setExpandedCharacter] = useState<string | null>(null)
 
   const heroRef = useRef<HTMLDivElement>(null)
   const statsRef = useRef<HTMLDivElement>(null)
@@ -238,7 +237,7 @@ export default function VolunteerDashboard() {
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -246,19 +245,29 @@ export default function VolunteerDashboard() {
                 <span className="text-xs">Home</span>
               </button>
 
-              <Link
-                href="/voice-studio/record"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+              <button
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'characters' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
-                <Mic className="w-5 h-5" />
-                <span className="text-xs">Record</span>
+                <User className="w-5 h-5" />
+                <span className="text-xs">My Characters</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'recordings' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <AudioLines className="w-5 h-5" />
+                <span className="text-xs">Recordings</span>
               </Link>
 
               <Link
                 href="/voice-studio/submissions"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -268,7 +277,7 @@ export default function VolunteerDashboard() {
 
               <Link
                 href="/voice-studio/profile"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -344,7 +353,7 @@ export default function VolunteerDashboard() {
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -352,19 +361,29 @@ export default function VolunteerDashboard() {
                 <span className="text-xs">Home</span>
               </button>
 
-              <Link
-                href="/voice-studio/record"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+              <button
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'characters' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
-                <Mic className="w-5 h-5" />
-                <span className="text-xs">Record</span>
+                <User className="w-5 h-5" />
+                <span className="text-xs">My Characters</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'recordings' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <AudioLines className="w-5 h-5" />
+                <span className="text-xs">Recordings</span>
               </Link>
 
               <Link
                 href="/voice-studio/submissions"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -374,7 +393,7 @@ export default function VolunteerDashboard() {
 
               <Link
                 href="/voice-studio/profile"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -432,7 +451,7 @@ export default function VolunteerDashboard() {
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -440,19 +459,29 @@ export default function VolunteerDashboard() {
                 <span className="text-xs">Home</span>
               </button>
 
-              <Link
-                href="/voice-studio/record"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+              <button
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'characters' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
-                <Mic className="w-5 h-5" />
-                <span className="text-xs">Record</span>
+                <User className="w-5 h-5" />
+                <span className="text-xs">My Characters</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'recordings' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <AudioLines className="w-5 h-5" />
+                <span className="text-xs">Recordings</span>
               </Link>
 
               <Link
                 href="/voice-studio/submissions"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -462,7 +491,7 @@ export default function VolunteerDashboard() {
 
               <Link
                 href="/voice-studio/profile"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -538,7 +567,7 @@ export default function VolunteerDashboard() {
             <div className="flex items-center justify-around py-2">
               <button
                 onClick={() => setActiveTab('home')}
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -546,19 +575,29 @@ export default function VolunteerDashboard() {
                 <span className="text-xs">Home</span>
               </button>
 
-              <Link
-                href="/voice-studio/record"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+              <button
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'characters' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
-                <Mic className="w-5 h-5" />
-                <span className="text-xs">Record</span>
+                <User className="w-5 h-5" />
+                <span className="text-xs">My Characters</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                  activeTab === 'recordings' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <AudioLines className="w-5 h-5" />
+                <span className="text-xs">Recordings</span>
               </Link>
 
               <Link
                 href="/voice-studio/submissions"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -568,7 +607,7 @@ export default function VolunteerDashboard() {
 
               <Link
                 href="/voice-studio/profile"
-                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                   activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
                 }`}
               >
@@ -584,36 +623,41 @@ export default function VolunteerDashboard() {
 
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
-      {/* Compact Welcome Header */}
-      <div ref={heroRef} className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6 opacity-0">
+      {/* Welcome Header with Background Image */}
+      <div ref={heroRef} className="relative px-4 py-6 opacity-0">
         <div className="max-w-lg mx-auto">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
-              <h1 className="text-xl font-cormorant font-semibold">Welcome, {profile?.full_name?.split(' ')[0]}</h1>
+          <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#1a1a2e] to-[#2a2a4a] border border-[#2a2a4a]">
+            {/* Background Image */}
+            <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent z-10" />
+            <div className="absolute inset-0 flex items-center justify-center z-0">
+              <div className="w-32 h-32 bg-amber-500/10 rounded-full blur-3xl" />
             </div>
-            <div className="w-12 h-12 bg-amber-500/20 rounded-full flex items-center justify-center">
-              <Mic className="w-6 h-6 text-amber-400" />
+
+            <div className="relative z-20 p-6">
+              <h1 className="text-2xl font-cormorant font-semibold mb-1">Welcome, {profile?.full_name?.split(' ')[0]}!</h1>
+              <p className="text-sm text-slate-300 mb-4">Bring characters to life. Your voice helps our stories reach farther.</p>
+              <button className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg text-sm transition-colors">
+                View Guidelines
+              </button>
             </div>
           </div>
-          <p className="text-sm text-slate-400 italic">Bring characters to life. Your voice helps our stories reach farther.</p>
         </div>
       </div>
 
       {/* Statistics Grid */}
       <div ref={statsRef} className="px-4 py-4 opacity-0">
         <div className="max-w-lg mx-auto grid grid-cols-2 gap-3">
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 hover:border-amber-400/50 transition-colors">
+          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center text-emerald-400">
                 <User className="w-4 h-4" />
               </div>
               <span className="text-2xl font-bold">{assignments.length}</span>
             </div>
-            <p className="text-xs text-slate-400">Characters</p>
+            <p className="text-xs text-slate-400">Assigned Characters</p>
           </div>
 
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 hover:border-amber-400/50 transition-colors">
+          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center text-blue-400">
                 <PlayCircle className="w-4 h-4" />
@@ -623,24 +667,24 @@ export default function VolunteerDashboard() {
             <p className="text-xs text-slate-400">Dialogue Lines</p>
           </div>
 
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 hover:border-amber-400/50 transition-colors">
+          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center text-purple-400">
                 <Mic className="w-4 h-4" />
               </div>
               <span className="text-2xl font-bold">Ready</span>
             </div>
-            <p className="text-xs text-slate-400">Studio</p>
+            <p className="text-xs text-slate-400">Recording Studio</p>
           </div>
 
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 hover:border-amber-400/50 transition-colors">
+          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center text-orange-400">
+              <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center text-amber-400">
                 <AudioLines className="w-4 h-4" />
               </div>
               <span className="text-2xl font-bold">{recordings.length}</span>
             </div>
-            <p className="text-xs text-slate-400">Recordings</p>
+            <p className="text-xs text-slate-400">Saved Recordings</p>
           </div>
         </div>
       </div>
@@ -650,102 +694,81 @@ export default function VolunteerDashboard() {
         <div className="max-w-lg mx-auto">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <User className="w-5 h-5 text-amber-400" />
-            Your Characters
+            Your Characters & Tasks
           </h2>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {assignments.map((assignment: any) => {
               const characterDialogue = dialogueLines.filter((d: any) => d.character_id === assignment.character_id)
-              const isExpanded = expandedCharacter === assignment.id
 
               return (
-                <div key={assignment.id} className="bg-[#12122a] border border-[#2a2a4a] rounded-xl overflow-hidden hover:border-amber-400/50 transition-colors">
-                  {/* Character Header - Always Visible */}
-                  <div
-                    className="p-4 cursor-pointer"
-                    onClick={() => setExpandedCharacter(isExpanded ? null : assignment.id)}
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="flex-1">
-                        <h3 className="font-semibold mb-1">{assignment.character?.name}</h3>
-                        <p className="text-xs text-slate-400">{assignment.character?.description}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
+                <div key={assignment.id} className="bg-[#12122a] border border-[#2a2a4a] rounded-xl overflow-hidden">
+                  {/* Character Header with Portrait */}
+                  <div className="flex items-center gap-4 p-4 border-b border-[#2a2a4a]">
+                    <div className="w-16 h-16 bg-gradient-to-br from-amber-500/20 to-purple-500/20 rounded-full flex items-center justify-center flex-shrink-0">
+                      <User className="w-8 h-8 text-amber-400" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between mb-1">
+                        <h3 className="font-semibold text-lg">{assignment.character?.name}</h3>
                         <span className="px-2 py-1 bg-emerald-500/20 text-emerald-400 text-xs rounded-full">
                           Active
                         </span>
-                        {isExpanded ? (
-                          <ChevronUp className="w-5 h-5 text-slate-400" />
-                        ) : (
-                          <ChevronDown className="w-5 h-5 text-slate-400" />
-                        )}
                       </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 text-xs text-slate-400">
-                      <span>{characterDialogue.length} lines</span>
-                      {assignment.character?.age_range && (
-                        <span>Age: {assignment.character?.age_range}</span>
-                      )}
+                      <p className="text-xs text-slate-400">{assignment.character?.description}</p>
                     </div>
                   </div>
 
-                  {/* Expanded Content */}
-                  {isExpanded && (
-                    <div className="px-4 pb-4 border-t border-[#2a2a4a]">
-                      {/* Voice Description */}
-                      <div className="py-3">
-                        <p className="text-xs text-slate-400 mb-1">
-                          <span className="font-medium">Voice:</span> {assignment.character?.voice_description}
-                        </p>
-                      </div>
-
-                      {/* Dialogue Preview */}
-                      {characterDialogue.length > 0 && (
-                        <div className="py-3">
-                          <p className="text-xs text-slate-400 mb-2">
-                            <span className="font-medium">Dialogue Preview:</span>
-                          </p>
-                          <div className="space-y-2">
-                            {characterDialogue.slice(0, 2).map((line: any) => (
-                              <div key={line.id} className="bg-[#0a0a1a] rounded-lg p-3 text-sm">
-                                <p className="text-amber-400 mb-1">{line.yoruba_dialogue}</p>
-                                <p className="text-slate-500 text-xs">{line.english_interpretation}</p>
-                              </div>
-                            ))}
-                            {characterDialogue.length > 2 && (
-                              <p className="text-xs text-slate-500">+ {characterDialogue.length - 2} more lines</p>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Action Buttons */}
-                      <div className="pt-3 space-y-2">
-                        <Link
-                          href="/voice-studio/record"
-                          className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors h-12"
-                        >
-                          <Mic className="w-5 h-5" />
-                          Recording Studio
-                        </Link>
-                        <button
-                          onClick={() => handleSubmitForReview(assignment.character_id, assignment.episode_id)}
-                          className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg transition-colors h-12"
-                        >
-                          <Upload className="w-5 h-5" />
-                          Submit for Review
-                        </button>
-                        <Link
-                          href="/voice-studio/submissions"
-                          className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-[#2a2a4a] hover:bg-[#3a3a5a] text-white font-medium rounded-lg transition-colors h-12"
-                        >
-                          <Send className="w-5 h-5" />
-                          My Submissions
-                        </Link>
-                      </div>
+                  {/* Voice Progress */}
+                  <div className="px-4 py-3 border-b border-[#2a2a4a]">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs text-slate-400">Voice Progress</span>
+                      <button className="w-8 h-8 bg-amber-500/20 rounded-full flex items-center justify-center text-amber-400">
+                        <PlayCircle className="w-4 h-4" />
+                      </button>
                     </div>
-                  )}
+                    <div className="w-full h-2 bg-[#0a0a1a] rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full" style={{ width: '75%' }} />
+                    </div>
+                  </div>
+
+                  {/* Dialogue Preview */}
+                  <div className="px-4 py-3 border-b border-[#2a2a4a]">
+                    <p className="text-xs text-slate-400 mb-2">
+                      <span className="font-medium">Dialogue Lines:</span> {characterDialogue.length}
+                    </p>
+                    {characterDialogue.length > 0 && (
+                      <div className="bg-[#0a0a1a] rounded-lg p-3">
+                        <p className="text-amber-400 text-sm mb-1">{characterDialogue[0]?.yoruba_dialogue}</p>
+                        <p className="text-slate-500 text-xs">{characterDialogue[0]?.english_interpretation}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="p-4 space-y-2">
+                    <Link
+                      href="/voice-studio/record"
+                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors h-12"
+                    >
+                      <Mic className="w-5 h-5" />
+                      Recording Studio
+                    </Link>
+                    <button
+                      onClick={() => handleSubmitForReview(assignment.character_id, assignment.episode_id)}
+                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg transition-colors h-12"
+                    >
+                      <Upload className="w-5 h-5" />
+                      Submit for Review
+                    </button>
+                    <Link
+                      href="/voice-studio/submissions"
+                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-[#2a2a4a] hover:bg-[#3a3a5a] text-white font-medium rounded-lg transition-colors h-12"
+                    >
+                      <Send className="w-5 h-5" />
+                      My Submissions
+                    </Link>
+                  </div>
                 </div>
               )
             })}
@@ -759,69 +782,39 @@ export default function VolunteerDashboard() {
           <div className="max-w-lg mx-auto">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <AudioLines className="w-5 h-5 text-amber-400" />
-              Recent Recordings
+              Your Recent Recordings
             </h2>
 
             <div className="space-y-3">
               {recordings.slice(0, 5).map((recording) => (
                 <div key={recording.id} className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
-                  <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 className="font-semibold text-sm">Version {recording.version_number}</h3>
+                      <p className="text-xs text-slate-400">
+                        {new Date(recording.submitted_at).toLocaleDateString()} at {new Date(recording.submitted_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                      </p>
+                    </div>
+                    <span className={`px-2 py-1 rounded text-xs ${
+                      recording.status === 'draft' ? 'bg-yellow-500/20 text-yellow-400' :
+                      recording.status === 'submitted' ? 'bg-blue-500/20 text-blue-400' :
+                      'bg-emerald-500/20 text-emerald-400'
+                    }`}>{recording.status}</span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button className="w-10 h-10 bg-amber-500/20 rounded-full flex items-center justify-center text-amber-400 flex-shrink-0">
+                      <PlayCircle className="w-5 h-5" />
+                    </button>
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center text-orange-400">
-                          <AudioLines className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-sm">Version {recording.version_number}</h3>
-                          <span className={`px-2 py-0.5 rounded text-xs ${
-                            recording.status === 'draft' ? 'bg-yellow-500/20 text-yellow-400' :
-                            recording.status === 'submitted' ? 'bg-blue-500/20 text-blue-400' :
-                            'bg-emerald-500/20 text-emerald-400'
-                          }`}>{recording.status}</span>
-                        </div>
-                      </div>
+                      <p className="text-sm text-slate-300 mb-1">{recording.dialogue_line?.character?.name || 'Unknown'}</p>
+                      <p className="text-xs text-slate-500 truncate">{recording.dialogue_line?.yoruba_dialogue || ''}</p>
                     </div>
-                  </div>
-
-                  <div className="bg-[#0a0a1a] rounded-lg p-3 mb-3">
-                    <p className="text-sm text-slate-400 mb-1">
-                      <span className="font-medium">Character:</span> {recording.dialogue_line?.character?.name || 'Unknown'}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {recording.dialogue_line?.yoruba_dialogue || ''} - {recording.dialogue_line?.english_interpretation || ''}
-                    </p>
-                  </div>
-
-                  {recording.original_file_path ? (
-                    <div className="mb-3">
-                      <audio
-                        controls
-                        src={recording.original_file_path}
-                        className="w-full h-10"
-                      />
-                    </div>
-                  ) : (
-                    <div className="mb-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-2 text-xs text-yellow-400">
-                      No audio file
-                    </div>
-                  )}
-
-                  <div className="flex gap-2">
-                    {recording.status === 'draft' && (
-                      <button
-                        onClick={() => handleSubmitRecording(recording.id)}
-                        className="flex-1 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 h-10"
-                      >
-                        <Upload className="w-3 h-3" />
-                        Submit
-                      </button>
-                    )}
-                    <button
-                      onClick={() => window.open(`/voice-studio/record?recordingId=${recording.id}`, '_blank')}
-                      className="flex-1 py-2 bg-[#2a2a4a] hover:bg-[#3a3a5a] text-white text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1 h-10"
-                    >
-                      <Mic className="w-3 h-3" />
-                      Retake
+                    <button className="w-8 h-8 bg-[#2a2a4a] rounded-full flex items-center justify-center text-slate-400">
+                      <Upload className="w-4 h-4" />
+                    </button>
+                    <button className="w-8 h-8 bg-[#2a2a4a] rounded-full flex items-center justify-center text-slate-400">
+                      <AlertCircle className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -839,47 +832,17 @@ export default function VolunteerDashboard() {
         <div className="max-w-lg mx-auto">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <Headphones className="w-5 h-5 text-amber-400" />
-            Studio Tips
+            Studio Tip
           </h2>
 
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 space-y-3">
+          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center text-amber-400 flex-shrink-0">
-                <Headphones className="w-4 h-4" />
+              <div className="w-10 h-10 bg-amber-500/20 rounded-full flex items-center justify-center text-amber-400 flex-shrink-0">
+                <Mic className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-medium mb-1">Use Quality Headphones</p>
-                <p className="text-xs text-slate-400">Clear audio monitoring improves recording quality</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center text-amber-400 flex-shrink-0">
-                <Mic className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-sm font-medium mb-1">Speak Clearly</p>
-                <p className="text-xs text-slate-400">Natural delivery with good enunciation</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center text-amber-400 flex-shrink-0">
-                <PlayCircle className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-sm font-medium mb-1">Follow Character Emotion</p>
-                <p className="text-xs text-slate-400">Match the tone and feeling of your character</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center text-amber-400 flex-shrink-0">
-                <Clock className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-sm font-medium mb-1">Submit Before Deadline</p>
-                <p className="text-xs text-slate-400">Timely submissions help production schedules</p>
+                <p className="text-sm font-medium mb-1">Speak clearly and naturally</p>
+                <p className="text-xs text-slate-400">Your voice brings characters to life - make it count!</p>
               </div>
             </div>
           </div>
@@ -892,7 +855,7 @@ export default function VolunteerDashboard() {
           <div className="flex items-center justify-around py-2">
             <button
               onClick={() => setActiveTab('home')}
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                 activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
               }`}
             >
@@ -900,19 +863,29 @@ export default function VolunteerDashboard() {
               <span className="text-xs">Home</span>
             </button>
 
-            <Link
-              href="/voice-studio/record"
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
-                activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+            <button
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                activeTab === 'characters' ? 'text-amber-400' : 'text-slate-400'
               }`}
             >
-              <Mic className="w-5 h-5" />
-              <span className="text-xs">Record</span>
+              <User className="w-5 h-5" />
+              <span className="text-xs">My Characters</span>
+            </button>
+
+            <Link
+              href="/voice-studio/record"
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+                activeTab === 'recordings' ? 'text-amber-400' : 'text-slate-400'
+              }`}
+            >
+              <AudioLines className="w-5 h-5" />
+              <span className="text-xs">Recordings</span>
             </Link>
 
             <Link
               href="/voice-studio/submissions"
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                 activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
               }`}
             >
@@ -922,7 +895,7 @@ export default function VolunteerDashboard() {
 
             <Link
               href="/voice-studio/profile"
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                 activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
               }`}
             >
