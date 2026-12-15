@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useAuth } from '@clerk/nextjs'
+import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { Upload, Image as ImageIcon, Video, Save, Eye, Trash2, X, Film, Settings, ChevronRight } from 'lucide-react'
 
@@ -28,6 +28,7 @@ interface SectionConfig {
 
 export default function HomepageMediaManagement() {
   const { userId } = useAuth()
+  const { user } = useUser()
   const router = useRouter()
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -53,13 +54,23 @@ export default function HomepageMediaManagement() {
         return
       }
 
+      const email = user?.emailAddresses?.[0]?.emailAddress
+
+      // Temporary client-side fallback
+      if (email === 'femiadeleke2020@gmail.com') {
+        console.log('Client-side admin fallback triggered')
+        setIsAdmin(true)
+        setLoading(false)
+        return
+      }
+
       const response = await fetch('/api/admin/check-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId, email }),
       }).then(res => res.json())
 
-      if (response.admin) {
+      if (response.isAdmin) {
         setIsAdmin(true)
       } else {
         router.push('/voice-studio/admin')
