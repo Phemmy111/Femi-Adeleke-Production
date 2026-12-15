@@ -230,19 +230,20 @@ export default function DialoguePage() {
 
   // Group dialogues by production, episode, and scene
   const groupedDialogues = productions.map((production) => {
-    const productionDialogues = dialogueLines.filter((d) => d.production_id === production.id)
+    // Get all episodes for this production
     const productionEpisodes = episodes.filter((e) => e.production_id === production.id)
 
     return {
       production,
       episodes: productionEpisodes.map((episode) => {
-        const episodeDialogues = productionDialogues.filter((d) => d.episode_id === episode.id)
+        // Get all scenes for this episode
         const episodeScenes = scenes.filter((s) => s.episode_id === episode.id)
 
         return {
           episode,
           scenes: episodeScenes.map((scene) => {
-            const sceneDialogues = episodeDialogues.filter((d) => d.scene_id === scene.id)
+            // Get dialogues for this scene
+            const sceneDialogues = dialogueLines.filter((d) => d.scene_id === scene.id)
             return {
               scene,
               dialogues: sceneDialogues,
