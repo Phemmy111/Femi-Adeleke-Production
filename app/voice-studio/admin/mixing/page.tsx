@@ -568,6 +568,14 @@ export default function MixingStudioPage() {
       source.buffer = audioBufferRef.current
       audioSourceRef.current = source
 
+      // Handle audio end
+      source.onended = () => {
+        setIsPlaying(false)
+        if (animationFrameRef.current) {
+          cancelAnimationFrame(animationFrameRef.current)
+        }
+      }
+
       // Build audio graph with effects
       buildAudioGraph(source, ctx)
 
@@ -578,32 +586,43 @@ export default function MixingStudioPage() {
       // Update current time continuously
       const startTime = ctx.currentTime - currentTime
       const updateTime = () => {
-        if (isPlaying && audioBufferRef.current) {
-          const elapsed = ctx.currentTime - startTime
-          setCurrentTime(elapsed)
-          
-          // Check for loop
-          if (isLooping && elapsed >= loopEnd) {
+        if (!isPlaying || !audioBufferRef.current) {
+          return
+        }
+
+        const elapsed = ctx.currentTime - startTime
+        setCurrentTime(elapsed)
+        
+        // Check for loop
+        if (isLooping && elapsed >= loopEnd) {
+          audioSourceRef.current?.stop()
+          setCurrentTime(loopStart)
+          setTimeout(() => {
+            if (isPlaying) {
+              handlePlayPause()
+            }
+          }, 50)
+          return
+        }
+        
+        // Check for end
+        if (elapsed >= audioBufferRef.current.duration) {
+          if (isLooping) {
             audioSourceRef.current?.stop()
             setCurrentTime(loopStart)
-            handlePlayPause() // Restart at loop start
-            return
-          }
-          
-          // Check for end
-          if (elapsed >= audioBufferRef.current.duration) {
-            if (isLooping) {
-              audioSourceRef.current?.stop()
-              setCurrentTime(loopStart)
-              handlePlayPause()
-            } else {
-              setIsPlaying(false)
-              setCurrentTime(0)
-            }
+            setTimeout(() => {
+              if (isPlaying) {
+                handlePlayPause()
+              }
+            }, 50)
           } else {
-            animationFrameRef.current = requestAnimationFrame(updateTime)
+            setIsPlaying(false)
+            setCurrentTime(0)
           }
+          return
         }
+        
+        animationFrameRef.current = requestAnimationFrame(updateTime)
       }
       animationFrameRef.current = requestAnimationFrame(updateTime)
     }
@@ -894,29 +913,37 @@ export default function MixingStudioPage() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    // Set canvas size
-    canvas.width = canvas.offsetWidth * 2
-    canvas.height = canvas.offsetHeight * 2
+    // Get actual display size
+    const displayWidth = canvas.offsetWidth
+    const displayHeight = canvas.offsetHeight
+    
+    // Set canvas size for high DPI
+    const dpr = window.devicePixelRatio || 1
+    canvas.width = displayWidth * dpr
+    canvas.height = displayHeight * dpr
+    
+    // Scale context
+    ctx.scale(dpr, dpr)
 
     const data = audioBuffer.getChannelData(0)
-    const step = Math.ceil(data.length / canvas.width)
-    const amp = canvas.height / 2
+    const step = Math.ceil(data.length / displayWidth)
+    const amp = displayHeight / 2
 
     ctx.fillStyle = '#1a1a2e'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillRect(0, 0, displayWidth, displayHeight)
 
     // Draw time markers
     ctx.fillStyle = '#4a4a6a'
-    ctx.font = '16px monospace'
+    ctx.font = '12px monospace'
     for (let i = 0; i <= audioBuffer.duration; i += 5) {
-      const x = (i / audioBuffer.duration) * canvas.width
+      const x = (i / audioBuffer.duration) * displayWidth
       ctx.fillText(i.toString(), x, 20)
-      ctx.fillRect(x, 30, 1, canvas.height - 30)
+      ctx.fillRect(x, 30, 1, displayHeight - 30)
     }
 
     // Draw waveform
     ctx.fillStyle = '#10b981'
-    for (let i = 0; i < canvas.width; i++) {
+    for (let i = 0; i < displayWidth; i++) {
       let min = 1.0
       let max = -1.0
       for (let j = 0; j < step; j++) {
@@ -929,82 +956,82 @@ export default function MixingStudioPage() {
 
     // Draw fade-in overlay
     if (fadeInDuration > 0) {
-      const fadeInWidth = (fadeInDuration / audioBuffer.duration) * canvas.width
+      const fadeInWidth = (fadeInDuration / audioBuffer.duration) * displayWidth
       const gradient = ctx.createLinearGradient(0, 0, fadeInWidth, 0)
       gradient.addColorStop(0, 'rgba(16, 185, 129, 0.3)')
       gradient.addColorStop(1, 'rgba(16, 185, 129, 0)')
       ctx.fillStyle = gradient
-      ctx.fillRect(0, 0, fadeInWidth, canvas.height)
+      ctx.fillRect(0, 0, fadeInWidth, displayHeight)
       
       // Draw fade-in label
       ctx.fillStyle = '#10b981'
-      ctx.font = '12px monospace'
-      ctx.fillText(`FADE IN ${fadeInDuration.toFixed(1)}s`, 10, canvas.height - 10)
+      ctx.font = '11px monospace'
+      ctx.fillText(`FADE IN ${fadeInDuration.toFixed(1)}s`, 10, displayHeight - 10)
     }
 
     // Draw fade-out overlay
     if (fadeOutDuration > 0) {
-      const fadeOutWidth = (fadeOutDuration / audioBuffer.duration) * canvas.width
-      const fadeOutStart = canvas.width - fadeOutWidth
-      const gradient = ctx.createLinearGradient(fadeOutStart, 0, canvas.width, 0)
+      const fadeOutWidth = (fadeOutDuration / audioBuffer.duration) * displayWidth
+      const fadeOutStart = displayWidth - fadeOutWidth
+      const gradient = ctx.createLinearGradient(fadeOutStart, 0, displayWidth, 0)
       gradient.addColorStop(0, 'rgba(16, 185, 129, 0)')
       gradient.addColorStop(1, 'rgba(16, 185, 129, 0.3)')
       ctx.fillStyle = gradient
-      ctx.fillRect(fadeOutStart, 0, fadeOutWidth, canvas.height)
+      ctx.fillRect(fadeOutStart, 0, fadeOutWidth, displayHeight)
       
       // Draw fade-out label
       ctx.fillStyle = '#10b981'
-      ctx.font = '12px monospace'
-      ctx.fillText(`FADE OUT ${fadeOutDuration.toFixed(1)}s`, canvas.width - 150, canvas.height - 10)
+      ctx.font = '11px monospace'
+      ctx.fillText(`FADE OUT ${fadeOutDuration.toFixed(1)}s`, displayWidth - 150, displayHeight - 10)
     }
 
     // Draw selection
     if (selectionStart !== null && selectionEnd !== null) {
-      const startX = (selectionStart / audioBuffer.duration) * canvas.width
-      const endX = (selectionEnd / audioBuffer.duration) * canvas.width
+      const startX = (selectionStart / audioBuffer.duration) * displayWidth
+      const endX = (selectionEnd / audioBuffer.duration) * displayWidth
       ctx.fillStyle = 'rgba(239, 68, 68, 0.2)'
-      ctx.fillRect(startX, 0, endX - startX, canvas.height)
+      ctx.fillRect(startX, 0, endX - startX, displayHeight)
       ctx.strokeStyle = '#ef4444'
       ctx.lineWidth = 2
-      ctx.strokeRect(startX, 0, endX - startX, canvas.height)
+      ctx.strokeRect(startX, 0, endX - startX, displayHeight)
     }
 
     // Draw loop region
     if (isLooping) {
-      const loopStartX = (loopStart / audioBuffer.duration) * canvas.width
-      const loopEndX = (loopEnd / audioBuffer.duration) * canvas.width
+      const loopStartX = (loopStart / audioBuffer.duration) * displayWidth
+      const loopEndX = (loopEnd / audioBuffer.duration) * displayWidth
       ctx.fillStyle = 'rgba(16, 185, 129, 0.15)'
-      ctx.fillRect(loopStartX, 0, loopEndX - loopStartX, canvas.height)
+      ctx.fillRect(loopStartX, 0, loopEndX - loopStartX, displayHeight)
       ctx.strokeStyle = '#10b981'
       ctx.lineWidth = 2
       ctx.setLineDash([5, 5])
-      ctx.strokeRect(loopStartX, 0, loopEndX - loopStartX, canvas.height)
+      ctx.strokeRect(loopStartX, 0, loopEndX - loopStartX, displayHeight)
       ctx.setLineDash([])
       
       // Draw loop markers
       ctx.fillStyle = '#10b981'
       ctx.beginPath()
       ctx.moveTo(loopStartX, 0)
-      ctx.lineTo(loopStartX - 10, 15)
-      ctx.lineTo(loopStartX + 10, 15)
+      ctx.lineTo(loopStartX - 8, 12)
+      ctx.lineTo(loopStartX + 8, 12)
       ctx.closePath()
       ctx.fill()
       
       ctx.beginPath()
       ctx.moveTo(loopEndX, 0)
-      ctx.lineTo(loopEndX - 10, 15)
-      ctx.lineTo(loopEndX + 10, 15)
+      ctx.lineTo(loopEndX - 8, 12)
+      ctx.lineTo(loopEndX + 8, 12)
       ctx.closePath()
       ctx.fill()
     }
 
     // Draw playhead
-    const playheadX = (currentTime / audioBuffer.duration) * canvas.width
+    const playheadX = (currentTime / audioBuffer.duration) * displayWidth
     ctx.strokeStyle = '#ef4444'
     ctx.lineWidth = 2
     ctx.beginPath()
     ctx.moveTo(playheadX, 0)
-    ctx.lineTo(playheadX, canvas.height)
+    ctx.lineTo(playheadX, displayHeight)
     ctx.stroke()
   }
 
@@ -1013,7 +1040,7 @@ export default function MixingStudioPage() {
     if (audioBufferRef.current) {
       drawStaticWaveform(audioBufferRef.current)
     }
-  }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration])
+  }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration, isLooping, loopStart, loopEnd])
 
   // Rebuild audio graph when effects are toggled (real-time effect updates)
   useEffect(() => {
