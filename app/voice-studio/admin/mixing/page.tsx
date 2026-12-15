@@ -68,7 +68,7 @@ export default function MixingStudioPage() {
     setIsLoadingRecordings(true)
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*)), assets:voice_recording_assets(*)')
       .order('created_at', { ascending: false })
       .limit(50)
 
@@ -79,7 +79,15 @@ export default function MixingStudioPage() {
     const { data, error } = await query
 
     if (!error) {
-      setRecordings(data || [])
+      // Add audio_url from assets or extracted_file_path
+      const recordingsWithAudio = (data || []).map(recording => {
+        const asset = recording.assets?.find((a: any) => a.asset_type === 'original' || a.asset_type === 'extracted')
+        return {
+          ...recording,
+          audio_url: asset?.file_path || recording.extracted_file_path || recording.original_file_path
+        }
+      })
+      setRecordings(recordingsWithAudio)
     }
     setIsLoadingRecordings(false)
   }
@@ -245,8 +253,10 @@ export default function MixingStudioPage() {
   }
 
   const addTrack = async (recording: any) => {
-    if (!recording.audio_url) {
-      alert('No audio file available for this recording')
+    const audioUrl = recording.audio_url || recording.extracted_file_path || recording.original_file_path
+    
+    if (!audioUrl) {
+      alert('No audio file available for this recording. The recording may not have been processed yet.')
       return
     }
 
@@ -254,7 +264,10 @@ export default function MixingStudioPage() {
     
     try {
       // Fetch and decode audio
-      const response = await fetch(recording.audio_url)
+      const response = await fetch(audioUrl)
+      if (!response.ok) {
+        throw new Error(`Failed to fetch audio: ${response.statusText}`)
+      }
       const arrayBuffer = await response.arrayBuffer()
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer)
       
@@ -271,7 +284,7 @@ export default function MixingStudioPage() {
         pan: 0,
         color: `hsl(${Math.random() * 360}, 70%, 50%)`,
         recordingId: recording.id,
-        audioUrl: recording.audio_url,
+        audioUrl: audioUrl,
         audioBuffer: audioBuffer,
       }
       setTracks([...tracks, newTrack])
@@ -282,7 +295,7 @@ export default function MixingStudioPage() {
       drawStaticWaveform(audioBuffer)
     } catch (error) {
       console.error('Error loading audio:', error)
-      alert('Failed to load audio file')
+      alert(`Failed to load audio file: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
 
@@ -508,30 +521,38 @@ export default function MixingStudioPage() {
               ) : filteredRecordings.length === 0 ? (
                 <div className="text-center text-slate-400 py-8">No recordings found</div>
               ) : (
-                filteredRecordings.map((recording) => (
-                  <div
-                    key={recording.id}
-                    onClick={() => addTrack(recording)}
-                    className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-4 hover:border-emerald-500 transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          {getStatusIcon(recording.status)}
-                          <span className="font-medium">{recording.dialogue_line?.character?.name || 'Unknown'}</span>
+                filteredRecordings.map((recording) => {
+                  const hasAudio = recording.audio_url || recording.extracted_file_path || recording.original_file_path
+                  return (
+                    <div
+                      key={recording.id}
+                      onClick={() => addTrack(recording)}
+                      className={`bg-[#1a1a2e] border rounded-lg p-4 transition-colors cursor-pointer ${
+                        hasAudio ? 'border-[#2a2a4a] hover:border-emerald-500' : 'border-slate-700 opacity-60'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            {getStatusIcon(recording.status)}
+                            <span className="font-medium">{recording.dialogue_line?.character?.name || 'Unknown'}</span>
+                            {!hasAudio && (
+                              <span className="text-xs text-red-400 bg-red-400/10 px-2 py-0.5 rounded">No Audio</span>
+                            )}
+                          </div>
+                          <p className="text-sm text-slate-400">{recording.dialogue_line?.episode?.title || 'Unknown Episode'}</p>
                         </div>
-                        <p className="text-sm text-slate-400">{recording.dialogue_line?.episode?.title || 'Unknown Episode'}</p>
+                        <span className={`px-2 py-1 rounded text-xs font-medium capitalize ${getStatusColor(recording.status)}`}>
+                          {recording.status.replace('_', ' ')}
+                        </span>
                       </div>
-                      <span className={`px-2 py-1 rounded text-xs font-medium capitalize ${getStatusColor(recording.status)}`}>
-                        {recording.status.replace('_', ' ')}
-                      </span>
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <Clock className="w-3 h-3" />
+                        {new Date(recording.created_at).toLocaleDateString()}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <Clock className="w-3 h-3" />
-                      {new Date(recording.created_at).toLocaleDateString()}
-                    </div>
-                  </div>
-                ))
+                  )
+                })
               )}
             </div>
           </div>
