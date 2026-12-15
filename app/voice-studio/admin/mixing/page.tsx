@@ -74,6 +74,7 @@ export default function MixingStudioPage() {
   const [loopStart, setLoopStart] = useState(0)
   const [loopEnd, setLoopEnd] = useState(0)
   const [isDraggingPlayhead, setIsDraggingPlayhead] = useState(false)
+  const isPlayingRef = useRef(false)
 
   // Tracks
   const [tracks, setTracks] = useState<any[]>([])
@@ -109,6 +110,24 @@ export default function MixingStudioPage() {
     loadRecordings()
     initAudioContext()
   }, [statusFilter])
+
+  // Sync ref with state
+  useEffect(() => {
+    isPlayingRef.current = isPlaying
+  }, [isPlaying])
+
+  // Handle canvas resize
+  useEffect(() => {
+    const canvas = waveformCanvasRef.current
+    if (!canvas || !audioBufferRef.current) return
+
+    const handleResize = () => {
+      drawStaticWaveform(audioBufferRef.current)
+    }
+
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [audioBufferRef.current])
 
   const loadRecordings = async () => {
     setIsLoadingRecordings(true)
@@ -550,6 +569,7 @@ export default function MixingStudioPage() {
     if (isPlaying) {
       audioSourceRef.current?.stop()
       setIsPlaying(false)
+      isPlayingRef.current = false
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current)
       }
@@ -571,6 +591,7 @@ export default function MixingStudioPage() {
       // Handle audio end
       source.onended = () => {
         setIsPlaying(false)
+        isPlayingRef.current = false
         if (animationFrameRef.current) {
           cancelAnimationFrame(animationFrameRef.current)
         }
@@ -582,11 +603,12 @@ export default function MixingStudioPage() {
       // Start playback
       source.start(0, currentTime)
       setIsPlaying(true)
+      isPlayingRef.current = true
 
       // Update current time continuously
       const startTime = ctx.currentTime - currentTime
       const updateTime = () => {
-        if (!isPlaying || !audioBufferRef.current) {
+        if (!isPlayingRef.current || !audioBufferRef.current) {
           return
         }
 
@@ -597,8 +619,9 @@ export default function MixingStudioPage() {
         if (isLooping && elapsed >= loopEnd) {
           audioSourceRef.current?.stop()
           setCurrentTime(loopStart)
+          isPlayingRef.current = false
           setTimeout(() => {
-            if (isPlaying) {
+            if (isPlayingRef.current) {
               handlePlayPause()
             }
           }, 50)
@@ -610,13 +633,15 @@ export default function MixingStudioPage() {
           if (isLooping) {
             audioSourceRef.current?.stop()
             setCurrentTime(loopStart)
+            isPlayingRef.current = false
             setTimeout(() => {
-              if (isPlaying) {
+              if (isPlayingRef.current) {
                 handlePlayPause()
               }
             }, 50)
           } else {
             setIsPlaying(false)
+            isPlayingRef.current = false
             setCurrentTime(0)
           }
           return
@@ -631,6 +656,7 @@ export default function MixingStudioPage() {
   const handleStop = () => {
     audioSourceRef.current?.stop()
     setIsPlaying(false)
+    isPlayingRef.current = false
     setCurrentTime(0)
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current)
@@ -676,10 +702,11 @@ export default function MixingStudioPage() {
       const rect = canvas.getBoundingClientRect()
       const x = e.clientX - rect.left
       const time = (x / rect.width) * audioBufferRef.current.duration
-      const wasPlaying = isPlaying
+      const wasPlaying = isPlayingRef.current
       
       if (wasPlaying) {
         audioSourceRef.current?.stop()
+        isPlayingRef.current = false
       }
       setCurrentTime(Math.max(0, Math.min(time, audioBufferRef.current.duration)))
       if (wasPlaying) {
@@ -1044,10 +1071,11 @@ export default function MixingStudioPage() {
 
   // Rebuild audio graph when effects are toggled (real-time effect updates)
   useEffect(() => {
-    if (isPlaying && audioBufferRef.current) {
-      const wasPlaying = isPlaying
+    if (isPlayingRef.current && audioBufferRef.current) {
+      const wasPlaying = isPlayingRef.current
       audioSourceRef.current?.stop()
       setIsPlaying(false)
+      isPlayingRef.current = false
       
       setTimeout(() => {
         const ctx = initAudioContext()
@@ -1058,6 +1086,7 @@ export default function MixingStudioPage() {
         buildAudioGraph(source, ctx)
         source.start(0, currentTime)
         setIsPlaying(true)
+        isPlayingRef.current = true
       }, 50)
     }
   }, [fxEnabled])
@@ -1416,11 +1445,17 @@ export default function MixingStudioPage() {
                 <button
                   onClick={() => {
                     if (selectionStart !== null && selectionEnd !== null) {
-                      setLoopStart(Math.min(selectionStart, selectionEnd))
-                      setLoopEnd(Math.max(selectionStart, selectionEnd))
-                      setIsLooping(true)
-                      setSelectionStart(null)
-                      setSelectionEnd(null)
+                      const start = Math.min(selectionStart, selectionEnd)
+                      const end = Math.max(selectionStart, selectionEnd)
+                      if (end > start) {
+                        setLoopStart(start)
+                        setLoopEnd(end)
+                        setIsLooping(true)
+                        setSelectionStart(null)
+                        setSelectionEnd(null)
+                      } else {
+                        alert('Invalid loop region')
+                      }
                     } else {
                       alert('Select a region first to set loop')
                     }
