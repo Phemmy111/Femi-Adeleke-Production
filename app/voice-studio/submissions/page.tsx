@@ -43,9 +43,12 @@ export default function VolunteerSubmissionsPage() {
       .from('voice_recording_takes')
       .select(`
         *,
-        dialogue:voice_dialogue_lines(*),
-        character:voice_characters(*),
-        episode:voice_episodes(*)
+        dialogue:voice_dialogue_lines(
+          *,
+          character:voice_characters(*),
+          scene:voice_scenes(*),
+          episode:voice_episodes(*)
+        )
       `)
       .eq('volunteer_id', profileId)
       .eq('status', 'saved')
@@ -346,7 +349,7 @@ export default function VolunteerSubmissionsPage() {
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
-                              <h3 className="font-semibold">{recording.character?.name}</h3>
+                              <h3 className="font-semibold">{recording.dialogue?.character?.name || 'Unknown Character'}</h3>
                               <span className="px-2 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400">
                                 Saved
                               </span>
@@ -355,7 +358,7 @@ export default function VolunteerSubmissionsPage() {
                               {recording.dialogue?.yoruba_dialogue || recording.dialogue?.yoruba_text || 'Dialogue'}
                             </p>
                             <p className="text-xs text-slate-500">
-                              {recording.episode?.title} • Scene {recording.dialogue?.scene?.scene_number || '?'}
+                              {recording.dialogue?.episode?.title || 'Unknown Episode'} • Scene {recording.dialogue?.scene?.scene_number || '?'}
                             </p>
                           </div>
                         </div>
