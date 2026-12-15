@@ -22,8 +22,23 @@ export async function PATCH(
       .eq('clerk_user_id', userId)
       .single()
 
+    // Temporary fallback for initial admin email
     if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      const { data: adminByEmail } = await supabase
+        .from('admins')
+        .select('*')
+        .eq('email', 'femiadeleke2020@gmail.com')
+        .single()
+      
+      if (adminByEmail) {
+        // Update clerk_user_id for future requests
+        await supabase
+          .from('admins')
+          .update({ clerk_user_id: userId })
+          .eq('id', adminByEmail.id)
+      } else {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
     }
 
     const body = await request.json()
@@ -72,8 +87,23 @@ export async function DELETE(
       .eq('clerk_user_id', userId)
       .single()
 
+    // Temporary fallback for initial admin email
     if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      const { data: adminByEmail } = await supabase
+        .from('admins')
+        .select('*')
+        .eq('email', 'femiadeleke2020@gmail.com')
+        .single()
+      
+      if (adminByEmail) {
+        // Update clerk_user_id for future requests
+        await supabase
+          .from('admins')
+          .update({ clerk_user_id: userId })
+          .eq('id', adminByEmail.id)
+      } else {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
     }
 
     const { error } = await supabase

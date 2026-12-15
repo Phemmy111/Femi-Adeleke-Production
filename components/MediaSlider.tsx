@@ -37,7 +37,7 @@ export default function MediaSlider({ targetPage, className = '' }: MediaSliderP
     try {
       const response = await fetch(`/api/sliders?target_page=${targetPage}`)
       const data = await response.json()
-      if (data.slider && data.slider.media_slider_items.length > 0) {
+      if (data.slider && data.slider.media_slider_items && data.slider.media_slider_items.length > 0) {
         setSlider(data.slider)
       }
     } catch (error) {
@@ -48,7 +48,7 @@ export default function MediaSlider({ targetPage, className = '' }: MediaSliderP
   }
 
   useEffect(() => {
-    if (!slider || slider.media_slider_items.length <= 1) return
+    if (!slider || !slider.media_slider_items || slider.media_slider_items.length <= 1) return
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % slider.media_slider_items.length)
@@ -57,7 +57,7 @@ export default function MediaSlider({ targetPage, className = '' }: MediaSliderP
     return () => clearInterval(interval)
   }, [slider])
 
-  if (loading || !slider || slider.media_slider_items.length === 0) {
+  if (loading || !slider || !slider.media_slider_items || slider.media_slider_items.length === 0) {
     return null
   }
 
@@ -71,7 +71,7 @@ export default function MediaSlider({ targetPage, className = '' }: MediaSliderP
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
-      {slider.media_slider_items.map((item, index) => (
+      {slider.media_slider_items && slider.media_slider_items.map((item, index) => (
         <div
           key={item.id}
           className={`absolute inset-0 transition-opacity duration-1000 ${
@@ -98,7 +98,7 @@ export default function MediaSlider({ targetPage, className = '' }: MediaSliderP
       ))}
 
       {/* Slider Indicators */}
-      {slider.media_slider_items.length > 1 && (
+      {slider.media_slider_items && slider.media_slider_items.length > 1 && (
         <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
           {slider.media_slider_items.map((_, index) => (
             <button

@@ -205,7 +205,7 @@ export default function MediaSlidersManagement() {
   }
 
   const handleAddMedia = async () => {
-    if (!selectedFile || !editingSlider) return
+    if (!selectedFile || !editingSlider || !editingSlider.id) return
 
     setUploading(true)
     try {
@@ -318,7 +318,7 @@ export default function MediaSlidersManagement() {
                   <div className="flex-1">
                     <h3 className="font-semibold text-amber-400">{slider.name}</h3>
                     <p className="text-sm text-slate-400 mt-1">
-                      {slider.target_page.charAt(0).toUpperCase() + slider.target_page.slice(1)} • {slider.transition_type.toUpperCase()} • {(slider.slide_duration / 1000).toFixed(1)}s • {slider.media_slider_items.length} ITEMS
+                      {slider.target_page.charAt(0).toUpperCase() + slider.target_page.slice(1)} • {slider.transition_type.toUpperCase()} • {(slider.slide_duration / 1000).toFixed(1)}s • {slider.media_slider_items?.length || 0} ITEMS
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -341,7 +341,7 @@ export default function MediaSlidersManagement() {
                 </div>
 
                 {/* Thumbnails */}
-                {slider.media_slider_items.length > 0 && (
+                {slider.media_slider_items && slider.media_slider_items.length > 0 && (
                   <div className="flex gap-2 mt-4 overflow-x-auto">
                     {slider.media_slider_items.map((item) => (
                       <div key={item.id} className="w-16 h-16 bg-[#0a0a1a] rounded flex-shrink-0 overflow-hidden">
@@ -497,7 +497,7 @@ export default function MediaSlidersManagement() {
                     </div>
                   )}
 
-                  {editingSlider.media_slider_items.length > 0 && (
+                  {editingSlider.media_slider_items && editingSlider.media_slider_items.length > 0 && (
                     <div className="space-y-2">
                       <label className="block text-sm text-slate-400 mb-2">Current Media ({editingSlider.media_slider_items.length} items)</label>
                       <div className="grid grid-cols-3 gap-2">
