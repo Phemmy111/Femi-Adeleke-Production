@@ -34,6 +34,7 @@ export default function FeaturedProductionsManagement() {
   const [subtitle, setSubtitle] = useState('')
   const [description, setDescription] = useState('')
   const [youtubeVideoId, setYoutubeVideoId] = useState('')
+  const [youtubeUrl, setYoutubeUrl] = useState('')
   const [episodeNumber, setEpisodeNumber] = useState('')
   const [ctaText, setCtaText] = useState('Watch Now')
   const [ctaLink, setCtaLink] = useState('')
@@ -131,6 +132,7 @@ export default function FeaturedProductionsManagement() {
     setSubtitle(production.subtitle || '')
     setDescription(production.description || '')
     setYoutubeVideoId(production.youtube_video_id || '')
+    setYoutubeUrl(production.youtube_video_id ? `https://www.youtube.com/watch?v=${production.youtube_video_id}` : '')
     setEpisodeNumber(production.episode_number?.toString() || '')
     setCtaText(production.cta_text)
     setCtaLink(production.cta_link || '')
@@ -212,10 +214,22 @@ export default function FeaturedProductionsManagement() {
     setSubtitle('')
     setDescription('')
     setYoutubeVideoId('')
+    setYoutubeUrl('')
     setEpisodeNumber('')
     setCtaText('Watch Now')
     setCtaLink('')
     setIsActive(true)
+  }
+
+  const extractYoutubeId = (url: string): string => {
+    if (!url) return ''
+    const match = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/)
+    return match ? match[1] : url
+  }
+
+  const handleYoutubeUrlChange = (url: string) => {
+    setYoutubeUrl(url)
+    setYoutubeVideoId(extractYoutubeId(url))
   }
 
   if (loading) {
@@ -341,21 +355,22 @@ export default function FeaturedProductionsManagement() {
                 />
               </div>
 
-              {/* YouTube Video ID */}
+              {/* YouTube Video URL */}
               <div>
-                <label className="block text-sm text-slate-400 mb-2">YouTube Video ID</label>
+                <label className="block text-sm text-slate-400 mb-2">YouTube Video URL</label>
                 <div className="flex gap-2">
                   <Youtube className="w-5 h-5 text-red-500 mt-3" />
                   <input
                     type="text"
-                    value={youtubeVideoId}
-                    onChange={(e) => setYoutubeVideoId(e.target.value)}
+                    value={youtubeUrl}
+                    onChange={(e) => handleYoutubeUrlChange(e.target.value)}
                     className="flex-1 bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-3 text-white"
-                    placeholder="e.g., dQw4w9WgXcQ (from youtube.com/watch?v=dQw4w9WgXcQ)"
+                    placeholder="https://www.youtube.com/watch?v=..."
                   />
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  The video ID from the YouTube URL. Used for the embedded player.
+                  The video ID will be automatically extracted from the URL.
+                  {youtubeVideoId && <span className="text-amber-400 ml-2">Extracted ID: {youtubeVideoId}</span>}
                 </p>
               </div>
 

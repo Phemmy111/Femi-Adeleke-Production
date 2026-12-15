@@ -368,6 +368,7 @@ export default function MediaSlidersManagement() {
                     className="w-full bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-3 text-white"
                   >
                     <option value="homepage">Homepage Hero</option>
+                    <option value="featured-production">Featured Production</option>
                     <option value="about">About</option>
                     <option value="productions">Productions</option>
                     <option value="voice-studio">Voice Studio</option>
