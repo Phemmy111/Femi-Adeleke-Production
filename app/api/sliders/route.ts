@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabaseAdmin } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'target_page is required' }, { status: 400 })
     }
 
-    const { data: sliders, error } = await supabase
+    const { data: sliders, error } = await supabaseAdmin
       .from('media_sliders')
       .select(`
         *,
@@ -29,19 +29,21 @@ export async function GET(request: NextRequest) {
       `)
       .eq('target_page', targetPage)
       .eq('is_active', true)
-      .single()
+      .limit(1)
 
-    if (error || !sliders) {
-      return NextResponse.json({ sliders: [] })
+    if (error || !sliders || sliders.length === 0) {
+      return NextResponse.json({ slider: null })
     }
+
+    const slider = sliders[0]
 
     // Get public URLs for media items
     const itemsWithUrls = await Promise.all(
-      sliders.media_slider_items.map(async (item: any) => {
-        const { data: urlData } = supabase.storage
+      slider.media_slider_items.map(async (item: any) => {
+        const { data: urlData } = supabaseAdmin.storage
           .from('homepage-media')
           .getPublicUrl(item.file_path)
-        
+
         return {
           ...item,
           url: urlData.publicUrl
@@ -49,9 +51,9 @@ export async function GET(request: NextRequest) {
       })
     )
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       slider: {
-        ...sliders,
+        ...slider,
         media_slider_items: itemsWithUrls.sort((a: any, b: any) => a.order_index - b.order_index)
       }
     })
