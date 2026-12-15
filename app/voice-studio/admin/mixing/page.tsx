@@ -6,7 +6,8 @@ import {
   Play, Pause, Square, SkipBack, SkipForward, RotateCcw, 
   Volume2, Layers, Plus, Waves, Settings2, Scissors, 
   Maximize2, Undo, Redo, Mic, Music, MessageSquare, 
-  Save, Upload, Trash2, X, Layout, ChevronRight 
+  Save, Upload, Trash2, X, Layout, ChevronRight,
+  Filter, Search, CheckCircle, Clock, XCircle, Music2
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,15 @@ export default function MixingStudioPage() {
   const [timeSignature, setTimeSignature] = useState('4/4')
   const [key, setKey] = useState('C')
   const [selectedTab, setSelectedTab] = useState<'autopitch' | 'fx' | 'editor'>('fx')
+  const [showAudioLibrary, setShowAudioLibrary] = useState(true)
+  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'saved' | 'submitted' | 'under_review' | 'approved' | 'rejected'>('approved')
+  const [searchQuery, setSearchQuery] = useState('')
   
+  // Audio Library
+  const [recordings, setRecordings] = useState<any[]>([])
+  const [selectedRecording, setSelectedRecording] = useState<any>(null)
+  const [isLoadingRecordings, setIsLoadingRecordings] = useState(false)
+
   // Web Audio API
   const audioContextRef = useRef<AudioContext | null>(null)
   const audioSourceRef = useRef<AudioBufferSourceNode | null>(null)
@@ -30,9 +39,7 @@ export default function MixingStudioPage() {
   const animationFrameRef = useRef<number | null>(null)
 
   // Tracks
-  const [tracks, setTracks] = useState<any[]>([
-    { id: 1, name: 'Imported Track', type: 'audio', muted: false, solo: false, volume: 0.8, pan: 0, color: '#3b82f6' },
-  ])
+  const [tracks, setTracks] = useState<any[]>([])
 
   // FX State
   const [fxEnabled, setFxEnabled] = useState({
@@ -52,8 +59,29 @@ export default function MixingStudioPage() {
   })
 
   useEffect(() => {
+    loadRecordings()
     initAudioContext()
-  }, [])
+  }, [statusFilter])
+
+  const loadRecordings = async () => {
+    setIsLoadingRecordings(true)
+    let query = supabase
+      .from('voice_recording_takes')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
+      .order('created_at', { ascending: false })
+      .limit(50)
+
+    if (statusFilter !== 'all') {
+      query = query.eq('status', statusFilter)
+    }
+
+    const { data, error } = await query
+
+    if (!error) {
+      setRecordings(data || [])
+    }
+    setIsLoadingRecordings(false)
+  }
 
   const initAudioContext = () => {
     if (!audioContextRef.current) {
@@ -166,18 +194,22 @@ export default function MixingStudioPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
-  const addTrack = () => {
+  const addTrack = (recording: any) => {
     const newTrack = {
       id: Date.now(),
-      name: `Track ${tracks.length + 1}`,
+      name: recording.dialogue_line?.character?.name || 'Track',
       type: 'audio',
       muted: false,
       solo: false,
       volume: 0.8,
       pan: 0,
       color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+      recordingId: recording.id,
+      audioUrl: recording.audio_url,
     }
     setTracks([...tracks, newTrack])
+    setSelectedRecording(recording)
+    setShowAudioLibrary(false)
   }
 
   const toggleMute = (id: number) => {
@@ -196,304 +228,364 @@ export default function MixingStudioPage() {
     setTracks(tracks.map(t => t.id === id ? { ...t, pan } : t))
   }
 
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'approved':
+        return <CheckCircle className="w-4 h-4 text-emerald-400" />
+      case 'rejected':
+        return <XCircle className="w-4 h-4 text-red-400" />
+      default:
+        return <Clock className="w-4 h-4 text-yellow-400" />
+    }
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'approved':
+        return 'text-emerald-400 bg-emerald-400/10'
+      case 'rejected':
+        return 'text-red-400 bg-red-400/10'
+      case 'submitted':
+        return 'text-blue-400 bg-blue-400/10'
+      case 'under_review':
+        return 'text-purple-400 bg-purple-400/10'
+      default:
+        return 'text-yellow-400 bg-yellow-400/10'
+    }
+  }
+
+  const filteredRecordings = recordings.filter(r => {
+    if (searchQuery) {
+      const search = searchQuery.toLowerCase()
+      const characterName = r.dialogue_line?.character?.name?.toLowerCase() || ''
+      const episodeName = r.dialogue_line?.episode?.title?.toLowerCase() || ''
+      return characterName.includes(search) || episodeName.includes(search)
+    }
+    return true
+  })
+
   return (
-    <div className="h-screen bg-[#0d0d1a] text-white flex flex-col select-none">
-      {/* Top Bar */}
-      <div className="h-14 bg-[#1a1a2e] border-b border-[#2a2a4a] flex items-center px-4 gap-4">
-        {/* Logo */}
+    <div className="h-screen bg-[#0d0d1a] text-white flex flex-col select-none overflow-hidden">
+      {/* Mobile Header */}
+      <div className="h-14 bg-[#1a1a2e] border-b border-[#2a2a4a] flex items-center justify-between px-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center">
-            <Music className="w-5 h-5 text-white" />
+            <Music2 className="w-5 h-5 text-white" />
           </div>
           <span className="font-bold text-lg">Voice Studio</span>
         </div>
 
-        {/* Undo/Redo */}
-        <div className="flex items-center gap-1">
-          <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-            <Undo className="w-4 h-4" />
-          </button>
-          <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-            <Redo className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Project Settings */}
-        <div className="flex items-center gap-4 bg-[#1a1a2e] rounded-lg px-3 py-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400">BPM</span>
-            <input
-              type="number"
-              value={bpm}
-              onChange={(e) => setBpm(parseInt(e.target.value))}
-              className="w-12 bg-[#0d0d1a] border border-[#2a2a4a] rounded px-2 py-1 text-sm"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400">Time</span>
-            <select
-              value={timeSignature}
-              onChange={(e) => setTimeSignature(e.target.value)}
-              className="bg-[#0d0d1a] border border-[#2a2a4a] rounded px-2 py-1 text-sm"
-            >
-              <option>4/4</option>
-              <option>3/4</option>
-              <option>6/8</option>
-            </select>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400">Key</span>
-            <select
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              className="bg-[#0d0d1a] border border-[#2a2a4a] rounded px-2 py-1 text-sm"
-            >
-              <option>C</option>
-              <option>D</option>
-              <option>E</option>
-              <option>F</option>
-              <option>G</option>
-              <option>A</option>
-              <option>B</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Playback Controls */}
         <div className="flex items-center gap-2">
-          <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-            <SkipBack className="w-4 h-4" />
-          </button>
           <button
-            onClick={handlePlayPause}
-            className="w-10 h-10 bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center justify-center transition-colors"
+            onClick={() => setShowAudioLibrary(!showAudioLibrary)}
+            className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors"
           >
-            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+            <Layers className="w-5 h-5" />
           </button>
-          <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-            <Square className="w-4 h-4" />
-          </button>
-          <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-            <SkipForward className="w-4 h-4" />
-          </button>
-          <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors text-emerald-400">
-            <RotateCcw className="w-4 h-4" />
+          <button className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
+            <Save className="w-5 h-5" />
           </button>
         </div>
-
-        {/* Mastering Toggle */}
-        <button className="px-3 py-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded text-sm transition-colors">
-          Mastering
-        </button>
-
-        {/* Master Volume */}
-        <div className="flex items-center gap-2">
-          <Volume2 className="w-4 h-4 text-slate-400" />
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={masterVolume}
-            onChange={(e) => setMasterVolume(parseFloat(e.target.value))}
-            className="w-24 accent-emerald-500"
-          />
-        </div>
-
-        {/* Save/Publish */}
-        <div className="flex items-center gap-2 ml-auto">
-          <span className="text-xs text-slate-400">Last saved: Just now</span>
-          <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-            <Save className="w-4 h-4" />
-          </button>
-          <button className="px-4 py-1 bg-emerald-600 hover:bg-emerald-500 rounded text-sm font-medium transition-colors">
-            Publish
-          </button>
-        </div>
-
-        {/* Chat */}
-        <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-          <MessageSquare className="w-4 h-4" />
-        </button>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Sidebar - Tracks */}
-        <div className="w-64 bg-[#1a1a2e] border-r border-[#2a2a4a] flex flex-col">
-          <div className="p-4 border-b border-[#2a2a4a]">
-            <button
-              onClick={addTrack}
-              className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Add Track
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-2 space-y-2">
-            {tracks.map((track) => (
-              <div
-                key={track.id}
-                className="bg-[#0d0d1a] border border-[#2a2a4a] rounded-lg p-3"
-                style={{ borderLeft: `4px solid ${track.color}` }}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium">{track.name}</span>
-                  <button className="p-1 hover:bg-[#2a2a4a] rounded">
-                    <Trash2 className="w-3 h-3 text-slate-400" />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2 mb-2">
-                  <button
-                    onClick={() => toggleMute(track.id)}
-                    className={`w-6 h-6 rounded text-xs font-bold transition-colors ${
-                      track.muted ? 'bg-yellow-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
-                    }`}
-                  >
-                    M
-                  </button>
-                  <button
-                    onClick={() => toggleSolo(track.id)}
-                    className={`w-6 h-6 rounded text-xs font-bold transition-colors ${
-                      track.solo ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
-                    }`}
-                  >
-                    S
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Volume2 className="w-3 h-3 text-slate-400" />
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    value={track.volume}
-                    onChange={(e) => updateTrackVolume(track.id, parseFloat(e.target.value))}
-                    className="flex-1 accent-emerald-500"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400">L</span>
-                  <input
-                    type="range"
-                    min="-1"
-                    max="1"
-                    step="0.01"
-                    value={track.pan}
-                    onChange={(e) => updateTrackPan(track.id, parseFloat(e.target.value))}
-                    className="flex-1 accent-emerald-500"
-                  />
-                  <span className="text-xs text-slate-400">R</span>
-                </div>
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Audio Library Panel */}
+        {showAudioLibrary && (
+          <div className="absolute inset-0 z-20 bg-[#0d0d1a] flex flex-col">
+            {/* Library Header */}
+            <div className="p-4 bg-[#1a1a2e] border-b border-[#2a2a4a]">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-semibold text-lg">Audio Library</h2>
+                <button
+                  onClick={() => setShowAudioLibrary(false)}
+                  className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-            ))}
-          </div>
 
-          {/* AutoMix AI */}
-          <div className="p-4 border-t border-[#2a2a4a]">
-            <div className="flex items-center gap-2 mb-2">
-              <Layout className="w-4 h-4 text-emerald-400" />
-              <span className="text-sm font-medium">AutoMix AI</span>
+              {/* Search */}
+              <div className="relative mb-3">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search by character or episode..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded-lg pl-10 pr-4 py-2 text-sm"
+                />
+              </div>
+
+              {/* Status Filter */}
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                <button
+                  onClick={() => setStatusFilter('all')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === 'all' ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setStatusFilter('approved')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === 'approved' ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                  }`}
+                >
+                  Approved
+                </button>
+                <button
+                  onClick={() => setStatusFilter('draft')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === 'draft' ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                  }`}
+                >
+                  Drafts
+                </button>
+                <button
+                  onClick={() => setStatusFilter('submitted')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === 'submitted' ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                  }`}
+                >
+                  Submitted
+                </button>
+                <button
+                  onClick={() => setStatusFilter('under_review')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === 'under_review' ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                  }`}
+                >
+                  Under Review
+                </button>
+                <button
+                  onClick={() => setStatusFilter('rejected')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === 'rejected' ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                  }`}
+                >
+                  Rejected
+                </button>
+              </div>
             </div>
-            <button className="w-full py-2 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded-lg text-sm transition-colors">
-              Auto Mix Tracks
-            </button>
-          </div>
-        </div>
 
-        {/* Main Waveform Area */}
-        <div className="flex-1 flex flex-col bg-[#0d0d1a]">
-          {/* Timeline Header */}
-          <div className="h-8 bg-[#1a1a2e] border-b border-[#2a2a4a] flex items-center px-4">
-            <span className="text-xs text-slate-400">Timeline</span>
+            {/* Recording List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              {isLoadingRecordings ? (
+                <div className="text-center text-slate-400 py-8">Loading recordings...</div>
+              ) : filteredRecordings.length === 0 ? (
+                <div className="text-center text-slate-400 py-8">No recordings found</div>
+              ) : (
+                filteredRecordings.map((recording) => (
+                  <div
+                    key={recording.id}
+                    onClick={() => addTrack(recording)}
+                    className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-4 hover:border-emerald-500 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          {getStatusIcon(recording.status)}
+                          <span className="font-medium">{recording.dialogue_line?.character?.name || 'Unknown'}</span>
+                        </div>
+                        <p className="text-sm text-slate-400">{recording.dialogue_line?.episode?.title || 'Unknown Episode'}</p>
+                      </div>
+                      <span className={`px-2 py-1 rounded text-xs font-medium capitalize ${getStatusColor(recording.status)}`}>
+                        {recording.status.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                      <Clock className="w-3 h-3" />
+                      {new Date(recording.created_at).toLocaleDateString()}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Mixer View */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Playback Controls */}
+          <div className="h-16 bg-[#1a1a2e] border-b border-[#2a2a4a] flex items-center justify-center gap-3 px-4">
+            <button className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
+              <SkipBack className="w-5 h-5" />
+            </button>
+            <button
+              onClick={handlePlayPause}
+              className="w-12 h-12 bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center justify-center transition-colors"
+            >
+              {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
+            </button>
+            <button className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
+              <Square className="w-5 h-5" />
+            </button>
+            <button className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
+              <SkipForward className="w-5 h-5" />
+            </button>
           </div>
 
           {/* Waveform Display */}
-          <div className="flex-1 relative">
+          <div className="flex-1 relative bg-[#0d0d1a]">
             <canvas
               ref={waveformCanvasRef}
               className="w-full h-full"
-              style={{ minHeight: '300px' }}
+              style={{ minHeight: '200px' }}
             />
 
             {/* Drop Zone Overlay */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-[#1a1a2e] border-2 border-dashed border-[#3a3a5a] rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Upload className="w-8 h-8 text-slate-400" />
+            {tracks.length === 0 && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-[#1a1a2e] border-2 border-dashed border-[#3a3a5a] rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Upload className="w-8 h-8 text-slate-400" />
+                  </div>
+                  <p className="text-slate-400 text-sm mb-2">Tap the layers icon to select audio</p>
+                  <p className="text-slate-500 text-xs">or drop a file here</p>
                 </div>
-                <p className="text-slate-400 text-sm">Drop a loop or an audio/MIDI/video file</p>
               </div>
+            )}
+
+            {/* Time Display */}
+            <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#1a1a2e]/90 border-t border-[#2a2a4a] flex items-center justify-between px-4">
+              <span className="text-sm font-mono text-emerald-400">{formatTime(currentTime)}</span>
+              <span className="text-sm font-mono text-slate-400">{formatTime(duration)}</span>
             </div>
           </div>
 
-          {/* Time Display */}
-          <div className="h-8 bg-[#1a1a2e] border-t border-[#2a2a4a] flex items-center justify-between px-4">
-            <span className="text-sm font-mono text-emerald-400">{formatTime(currentTime)}</span>
-            <span className="text-sm font-mono text-slate-400">{formatTime(duration)}</span>
+          {/* Tracks Panel */}
+          <div className="h-48 bg-[#1a1a2e] border-t border-[#2a2a4a] overflow-y-auto">
+            <div className="p-3 border-b border-[#2a2a4a] flex items-center justify-between">
+              <span className="font-semibold text-sm">Tracks</span>
+              <button
+                onClick={() => setShowAudioLibrary(true)}
+                className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm font-medium transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Add
+              </button>
+            </div>
+
+            <div className="p-3 space-y-2">
+              {tracks.length === 0 ? (
+                <div className="text-center text-slate-400 text-sm py-4">No tracks added</div>
+              ) : (
+                tracks.map((track) => (
+                  <div
+                    key={track.id}
+                    className="bg-[#0d0d1a] border border-[#2a2a4a] rounded-lg p-3"
+                    style={{ borderLeft: `4px solid ${track.color}` }}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">{track.name}</span>
+                      <button className="p-1 hover:bg-[#2a2a4a] rounded">
+                        <Trash2 className="w-3 h-3 text-slate-400" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2 mb-2">
+                      <button
+                        onClick={() => toggleMute(track.id)}
+                        className={`w-7 h-7 rounded text-xs font-bold transition-colors ${
+                          track.muted ? 'bg-yellow-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                        }`}
+                      >
+                        M
+                      </button>
+                      <button
+                        onClick={() => toggleSolo(track.id)}
+                        className={`w-7 h-7 rounded text-xs font-bold transition-colors ${
+                          track.solo ? 'bg-emerald-600' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
+                        }`}
+                      >
+                        S
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Volume2 className="w-4 h-4 text-slate-400" />
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={track.volume}
+                        onChange={(e) => updateTrackVolume(track.id, parseFloat(e.target.value))}
+                        className="flex-1 accent-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="text-xs text-slate-400">L</span>
+                      <input
+                        type="range"
+                        min="-1"
+                        max="1"
+                        step="0.01"
+                        value={track.pan}
+                        onChange={(e) => updateTrackPan(track.id, parseFloat(e.target.value))}
+                        className="flex-1 accent-emerald-500"
+                      />
+                      <span className="text-xs text-slate-400">R</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Bottom Bar */}
-      <div className="h-16 bg-[#1a1a2e] border-t border-[#2a2a4a] flex items-center px-4 gap-4">
-        {/* Tabs */}
-        <div className="flex items-center gap-1 bg-[#0d0d1a] rounded-lg p-1">
-          <button
-            onClick={() => setSelectedTab('autopitch')}
-            className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-              selectedTab === 'autopitch' ? 'bg-emerald-600' : 'hover:bg-[#2a2a4a]'
-            }`}
-          >
-            AutoPitch™
-          </button>
-          <button
-            onClick={() => setSelectedTab('fx')}
-            className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-              selectedTab === 'fx' ? 'bg-emerald-600' : 'hover:bg-[#2a2a4a]'
-            }`}
-          >
-            FX Effects
-          </button>
-          <button
-            onClick={() => setSelectedTab('editor')}
-            className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-              selectedTab === 'editor' ? 'bg-emerald-600' : 'hover:bg-[#2a2a4a]'
-            }`}
-          >
-            Editor
-          </button>
-        </div>
-
-        {/* Tools */}
-        <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm transition-colors">
-            <Layers className="w-4 h-4" />
-            Lyrics/Notes
-          </button>
-          <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm transition-colors">
-            <Music className="w-4 h-4" />
-            BandLab Sounds
-          </button>
-          <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm transition-colors">
-            <Waves className="w-4 h-4" />
-            Beats
-          </button>
-          <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm transition-colors">
-            <Settings2 className="w-4 h-4" />
-            Assistant AI
-          </button>
-        </div>
+      <div className="h-16 bg-[#1a1a2e] border-t border-[#2a2a4a] flex items-center px-2 gap-1 overflow-x-auto">
+        <button
+          onClick={() => setSelectedTab('autopitch')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+            selectedTab === 'autopitch' ? 'bg-emerald-600' : 'hover:bg-[#2a2a4a]'
+          }`}
+        >
+          AutoPitch™
+        </button>
+        <button
+          onClick={() => setSelectedTab('fx')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+            selectedTab === 'fx' ? 'bg-emerald-600' : 'hover:bg-[#2a2a4a]'
+          }`}
+        >
+          FX Effects
+        </button>
+        <button
+          onClick={() => setSelectedTab('editor')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+            selectedTab === 'editor' ? 'bg-emerald-600' : 'hover:bg-[#2a2a4a]'
+          }`}
+        >
+          Editor
+        </button>
+        <div className="w-px h-8 bg-[#2a2a4a] mx-2" />
+        <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm whitespace-nowrap transition-colors">
+          <Layers className="w-4 h-4" />
+          Lyrics
+        </button>
+        <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm whitespace-nowrap transition-colors">
+          <Music className="w-4 h-4" />
+          Sounds
+        </button>
+        <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm whitespace-nowrap transition-colors">
+          <Waves className="w-4 h-4" />
+          Beats
+        </button>
+        <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm whitespace-nowrap transition-colors">
+          <Settings2 className="w-4 h-4" />
+          AI
+        </button>
       </div>
 
       {/* FX Panel (Overlay) */}
       {selectedTab === 'fx' && (
-        <div className="fixed bottom-20 left-4 right-4 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 max-w-4xl mx-auto shadow-2xl">
+        <div className="fixed bottom-20 left-2 right-2 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 max-h-96 overflow-y-auto shadow-2xl z-30">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">FX Effects</h3>
             <button onClick={() => setSelectedTab('editor')} className="p-1 hover:bg-[#2a2a4a] rounded">
@@ -501,7 +593,7 @@ export default function MixingStudioPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="space-y-3">
             {/* Reverb */}
             <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.reverb ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
               <div className="flex items-center justify-between mb-2">
