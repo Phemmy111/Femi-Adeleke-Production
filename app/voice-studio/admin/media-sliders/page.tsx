@@ -92,10 +92,13 @@ export default function MediaSlidersManagement() {
       const response = await fetch('/api/admin/media-sliders')
       const data = await response.json()
       
+      console.log('Loaded sliders:', data.sliders)
+      
       if (data.sliders && data.sliders.length > 0) {
         // Find homepage slider
         const homepageSlider = data.sliders.find((s: Slider) => s.target_page === 'homepage')
         if (homepageSlider) {
+          console.log('Found homepage slider:', homepageSlider)
           setSlider(homepageSlider)
           setTargetPage(homepageSlider.target_page)
           setTransitionType(homepageSlider.transition_type)
@@ -118,6 +121,7 @@ export default function MediaSlidersManagement() {
       }).then(res => res.json())
 
       if (createResponse.slider) {
+        console.log('Created new slider:', createResponse.slider)
         setSlider(createResponse.slider)
       }
     } catch (error) {
@@ -182,6 +186,7 @@ export default function MediaSlidersManagement() {
         setSelectedFile(null)
         setPreviewUrl(null)
         setAltText('')
+        // Reload the slider to get all items
         await loadOrCreateSlider()
         alert('Media added successfully!')
       } else {
@@ -323,7 +328,7 @@ export default function MediaSlidersManagement() {
             {previewUrl && (
               <div className="space-y-2">
                 <label className="block text-sm text-slate-400 mb-2">Preview</label>
-                <div className="aspect-video bg-[#0a0a1a] rounded-lg overflow-hidden">
+                <div className="w-32 h-20 bg-[#0a0a1a] rounded-lg overflow-hidden">
                   {selectedFile?.type.startsWith('video') ? (
                     <video src={previewUrl} controls className="w-full h-full object-cover" />
                   ) : (
@@ -353,10 +358,10 @@ export default function MediaSlidersManagement() {
             {slider && slider.media_slider_items && slider.media_slider_items.length > 0 && (
               <div className="space-y-2">
                 <label className="block text-sm text-slate-400 mb-2">Current Media ({slider.media_slider_items.length} items)</label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-4 md:grid-cols-6 gap-3">
                   {slider.media_slider_items.map((item) => (
                     <div key={item.id} className="relative group">
-                      <div className="aspect-video bg-[#0a0a1a] rounded overflow-hidden">
+                      <div className="w-20 h-20 bg-[#0a0a1a] rounded overflow-hidden">
                         {item.media_type === 'video' ? (
                           <video src={item.url} className="w-full h-full object-cover" />
                         ) : item.url ? (
@@ -365,12 +370,12 @@ export default function MediaSlidersManagement() {
                       </div>
                       <button
                         onClick={() => handleDeleteItem(item.id)}
-                        className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
-                      <div className="absolute bottom-2 left-2 bg-black/50 text-xs px-2 py-1 rounded">
-                        Slide {item.order_index + 1}
+                      <div className="absolute bottom-1 left-1 bg-black/50 text-xs px-1 py-0.5 rounded">
+                        {item.order_index + 1}
                       </div>
                     </div>
                   ))}

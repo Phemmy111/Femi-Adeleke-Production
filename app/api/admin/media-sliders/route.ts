@@ -83,6 +83,8 @@ export async function GET(request: NextRequest) {
       })
     )
 
+    console.log('Returning sliders with items:', slidersWithUrls)
+
     return NextResponse.json({ sliders: slidersWithUrls })
   } catch (error) {
     console.error('Sliders GET error:', error)
