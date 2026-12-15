@@ -153,7 +153,7 @@ export default function VolunteerDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white flex items-center justify-center px-2">
+      <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden flex items-center justify-center px-2">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-400">Loading dashboard...</p>
@@ -164,7 +164,7 @@ export default function VolunteerDashboard() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+      <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-2 py-6">
           <div className="w-full lg:max-w-4xl lg:mx-auto">
@@ -202,8 +202,8 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="w-full lg:max-w-4xl lg:mx-auto px-2">
-            <div className="flex items-center justify-around py-2">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+            <div className="flex items-center justify-around py-2 min-w-max">
               <button
                 onClick={() => setActiveTab('home')}
                 className={`flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors ${
@@ -262,7 +262,7 @@ export default function VolunteerDashboard() {
 
   if (profile?.status === 'pending') {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+      <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-2 py-6">
           <div className="w-full lg:max-w-4xl lg:mx-auto">
@@ -318,8 +318,8 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="w-full lg:max-w-4xl lg:mx-auto px-2">
-            <div className="flex items-center justify-around py-2">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+            <div className="flex items-center justify-around py-2 min-w-max">
               <button
                 onClick={() => setActiveTab('home')}
                 className={`flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors ${
@@ -378,7 +378,7 @@ export default function VolunteerDashboard() {
 
   if (profile?.status === 'rejected') {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+      <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-2 py-6">
           <div className="w-full lg:max-w-4xl lg:mx-auto">
@@ -416,8 +416,8 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="w-full lg:max-w-4xl lg:mx-auto px-2">
-            <div className="flex items-center justify-around py-2">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+            <div className="flex items-center justify-around py-2 min-w-max">
               <button
                 onClick={() => setActiveTab('home')}
                 className={`flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors ${
@@ -476,7 +476,7 @@ export default function VolunteerDashboard() {
 
   if (assignments.length === 0) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+      <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden pb-24">
         {/* Compact Welcome Header */}
         <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-2 py-6">
           <div className="w-full lg:max-w-4xl lg:mx-auto">
@@ -532,8 +532,8 @@ export default function VolunteerDashboard() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-          <div className="w-full lg:max-w-4xl lg:mx-auto px-2">
-            <div className="flex items-center justify-around py-2">
+          <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+            <div className="flex items-center justify-around py-2 min-w-max">
               <button
                 onClick={() => setActiveTab('home')}
                 className={`flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors ${
@@ -591,7 +591,7 @@ export default function VolunteerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+    <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden pb-24 overflow-x-hidden">
       {/* Welcome Header with Background Image */}
       <div className="relative px-2 py-6">
         <div className="w-full lg:max-w-4xl lg:mx-auto">
@@ -718,21 +718,21 @@ export default function VolunteerDashboard() {
                   <div className="p-4 space-y-2">
                     <Link
                       href="/voice-studio/record"
-                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-2 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors h-12"
+                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors h-12"
                     >
                       <Mic className="w-5 h-5" />
                       Recording Studio
                     </Link>
                     <button
                       onClick={() => handleSubmitForReview(assignment.character_id, assignment.episode_id)}
-                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-2 py-3 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg transition-colors h-12"
+                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto py-3 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg transition-colors h-12"
                     >
                       <Upload className="w-5 h-5" />
                       Submit for Review
                     </button>
                     <Link
                       href="/voice-studio/submissions"
-                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-2 py-3 bg-[#2a2a4a] hover:bg-[#3a3a5a] text-white font-medium rounded-lg transition-colors h-12"
+                      className="flex items-center justify-center gap-2 w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto py-3 bg-[#2a2a4a] hover:bg-[#3a3a5a] text-white font-medium rounded-lg transition-colors h-12"
                     >
                       <Send className="w-5 h-5" />
                       My Submit
@@ -820,8 +820,8 @@ export default function VolunteerDashboard() {
 
       {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-        <div className="w-full lg:max-w-4xl lg:mx-auto px-2">
-          <div className="flex items-center justify-around py-2">
+        <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto overflow-x-auto">
+          <div className="flex items-center justify-around py-2 min-w-max min-w-max">
             <button
               onClick={() => setActiveTab('home')}
               className={`flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors ${

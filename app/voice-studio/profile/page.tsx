@@ -40,7 +40,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white flex items-center justify-center px-4">
+      <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden flex items-center justify-center px-4">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-400">Loading profile...</p>
@@ -50,7 +50,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+    <div className="min-h-screen bg-[#0a0a1a] text-white overflow-x-hidden pb-24">
       {/* Header */}
       <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
         <div className="w-full lg:max-w-4xl lg:mx-auto">
@@ -154,8 +154,8 @@ export default function ProfilePage() {
 
       {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-        <div className="w-full lg:max-w-4xl lg:mx-auto px-2">
-          <div className="flex items-center justify-around py-2">
+        <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
+          <div className="flex items-center justify-around py-2 min-w-max">
             <Link
               href="/voice-studio/dashboard"
               className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
