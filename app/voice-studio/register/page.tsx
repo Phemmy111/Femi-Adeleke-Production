@@ -26,6 +26,7 @@ export default function RegisterPage() {
   const [lookupLoading, setLookupLoading] = useState(false)
   const [lookupError, setLookupError] = useState('')
   const [lookupResult, setLookupResult] = useState<any>(null)
+  const [registeringAnother, setRegisteringAnother] = useState(false)
 
   useEffect(() => {
     if (userId && user) {
@@ -60,10 +61,11 @@ export default function RegisterPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          clerk_user_id: userId,
+          clerk_user_id: registeringAnother ? null : userId, // Don't link to current user when registering another
           full_name: fullName,
           email: email,
           whatsapp_number: whatsappNumber || null,
+          registered_by: registeringAnother ? userId : null, // Track who registered this person
         }),
       })
 
@@ -76,13 +78,30 @@ export default function RegisterPage() {
 
       setSuccess(true)
       setTimeout(() => {
-        router.push('/voice-studio/dashboard')
+        if (registeringAnother) {
+          // Reset form to register another person
+          setSuccess(false)
+          setFullName('')
+          setEmail('')
+          setWhatsappNumber('')
+          setIsLoading(false)
+        } else {
+          router.push('/voice-studio/dashboard')
+        }
       }, 2000)
     } catch (err) {
       console.error('Profile creation error:', err)
       setError('An unexpected error occurred. Please try again.')
       setIsLoading(false)
     }
+  }
+
+  const handleRegisterAnother = () => {
+    setRegisteringAnother(true)
+    setProfile(null) // Clear profile to show registration form
+    setFullName('')
+    setEmail('')
+    setWhatsappNumber('')
   }
 
   const handleStatusLookup = async (e: React.FormEvent) => {
@@ -210,13 +229,22 @@ export default function RegisterPage() {
               </div>
             )}
 
-            <Link
-              href="/voice-studio/dashboard"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Go to Dashboard
-            </Link>
+            <div className="space-y-3">
+              <Link
+                href="/voice-studio/dashboard"
+                className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                Go to Dashboard
+              </Link>
+              <button
+                onClick={handleRegisterAnother}
+                className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-amber-500 hover:bg-amber-600 text-black rounded-lg font-medium transition-colors"
+              >
+                <UserPlus className="w-4 h-4" />
+                Register Another Person
+              </button>
+            </div>
           </div>
 
           <div className="text-center">
@@ -243,6 +271,13 @@ export default function RegisterPage() {
           <h1 className="text-3xl font-bold mb-2">Voice Studio</h1>
           <p className="text-slate-400">Femi Adeleke Production</p>
           <p className="text-sm text-emerald-400 mt-1">Every Voice Tells a Story</p>
+          {registeringAnother && (
+            <div className="mt-4 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+              <p className="text-sm text-amber-400">
+                Registering on behalf of: {user?.fullName || user?.emailAddresses?.[0]?.emailAddress}
+              </p>
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -263,7 +298,7 @@ export default function RegisterPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-              placeholder="Enter your full name"
+              placeholder={registeringAnother ? "Enter their full name" : "Enter your full name"}
             />
           </div>
 
@@ -311,11 +346,24 @@ export default function RegisterPage() {
               'Creating Profile...'
             ) : (
               <>
-                Complete Registration
+                {registeringAnother ? 'Complete Registration' : 'Complete Registration'}
                 <ArrowRight className="w-5 h-5" />
               </>
             )}
           </button>
+
+          {registeringAnother && (
+            <button
+              type="button"
+              onClick={() => {
+                setRegisteringAnother(false)
+                checkProfile()
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 px-8 py-3 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-xl transition-all duration-200"
+            >
+              Cancel
+            </button>
+          )}
         </form>
 
         <div className="text-center text-xs text-slate-500 mt-4">

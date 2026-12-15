@@ -3,6 +3,16 @@
 -- Run this entire file in Supabase SQL Editor
 -- ========================================
 
+-- Voice Profiles - Add registered_by field and make clerk_user_id nullable
+-- This allows registered users to register other people (family/friends)
+ALTER TABLE voice_profiles ALTER COLUMN clerk_user_id DROP NOT NULL;
+ALTER TABLE voice_profiles ADD COLUMN IF NOT EXISTS registered_by VARCHAR(255);
+ALTER TABLE voice_profiles ADD CONSTRAINT registered_by_check CHECK (
+  (clerk_user_id IS NOT NULL AND registered_by IS NULL) OR
+  (clerk_user_id IS NULL AND registered_by IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS idx_voice_profiles_registered_by ON voice_profiles(registered_by);
+
 -- 1. Media Sliders Schema
 CREATE TABLE IF NOT EXISTS media_sliders (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
