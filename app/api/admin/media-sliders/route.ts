@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
 
     // Temporary: Skip admin check for development
     // TODO: Re-enable proper admin check after database setup
-    console.log('POST slider - userId:', userId)
+    console.log('POST slider - userId:', userId, 'using supabaseAdmin:', true)
 
     const body = await request.json()
     const { name, target_page, transition_type, slide_duration, is_active } = body
