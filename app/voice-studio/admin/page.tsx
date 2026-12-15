@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut, Music, Download, Sparkles, Bot, Film } from 'lucide-react'
+import { PlayCircle, Users, Mic, FileAudio, Settings, LayoutDashboard, Shield, LogOut, Music, Download, Sparkles, Bot } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
 
@@ -276,19 +276,6 @@ export default function AdminDashboard() {
             <h2 className="text-xl font-semibold mb-2">Loop Library</h2>
             <p className="text-sm text-slate-400">
               Manage audio loops for mixing - drums, bass, ambient, and more
-            </p>
-          </Link>
-
-          <Link
-            href="/voice-studio/admin/homepage"
-            className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
-          >
-            <div className="w-12 h-12 bg-amber-500/20 rounded-lg flex items-center justify-center text-amber-400 mb-4">
-              <Film className="w-6 h-6" />
-            </div>
-            <h2 className="text-xl font-semibold mb-2">Homepage Media</h2>
-            <p className="text-sm text-slate-400">
-              Manage homepage images and videos
             </p>
           </Link>
 

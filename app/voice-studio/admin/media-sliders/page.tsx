@@ -104,7 +104,7 @@ export default function MediaSlidersManagement() {
 
   const handleCreateNew = () => {
     setIsCreating(true)
-    setEditingSlider(null)
+    setEditingSlider({} as Slider) // Temporary placeholder for editing
     setName('')
     setTargetPage('homepage')
     setTransitionType('fade')
@@ -155,8 +155,16 @@ export default function MediaSlidersManagement() {
 
       if (response.slider || response.success) {
         await loadSliders()
-        handleCancel()
-        alert('Slider saved successfully!')
+        
+        if (isCreating && response.slider) {
+          // If creating new, switch to edit mode to allow adding media
+          setEditingSlider(response.slider)
+          setIsCreating(false)
+          alert('Slider created! Now you can add media to it.')
+        } else {
+          handleCancel()
+          alert('Slider saved successfully!')
+        }
       } else {
         alert(response.error || 'Save failed')
       }
