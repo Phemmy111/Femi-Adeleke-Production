@@ -182,3 +182,32 @@ WHERE EXISTS (
   FROM voice_video_clips
   WHERE voice_video_clips.scene_id = voice_scenes.id
 );
+
+-- ==========================================
+-- MIGRATION: Live Rehearsal System
+-- Date: 2025-01-XX
+-- Purpose: Create live rehearsal events with Jitsi integration
+-- ==========================================
+
+-- Live Rehearsals Table
+CREATE TABLE IF NOT EXISTS voice_live_rehearsals (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  title VARCHAR(255) NOT NULL,
+  description TEXT,
+  scheduled_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  jitsi_room_url VARCHAR(1024) NOT NULL,
+  created_by VARCHAR(255) NOT NULL,
+  status VARCHAR(50) DEFAULT 'scheduled',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create indexes
+CREATE INDEX IF NOT EXISTS idx_voice_live_rehearsals_scheduled_at ON voice_live_rehearsals(scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_voice_live_rehearsals_status ON voice_live_rehearsals(status);
+CREATE INDEX IF NOT EXISTS idx_voice_live_rehearsals_created_by ON voice_live_rehearsals(created_by);
+
+-- Grant permissions
+GRANT ALL ON public.voice_live_rehearsals TO service_role;
+GRANT SELECT ON public.voice_live_rehearsals TO anon;
+GRANT SELECT, INSERT, UPDATE ON public.voice_live_rehearsals TO authenticated;
