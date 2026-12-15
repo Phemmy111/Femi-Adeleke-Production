@@ -235,16 +235,27 @@ export default function Homepage() {
                 )}
                 {featuredProduction.youtube_video_id ? (
                   <div className="mb-8">
-                    <div className="aspect-video rounded-lg overflow-hidden bg-[#1a1a2e] relative">
-                      <iframe
-                        width="100%"
-                        height="100%"
-                        src={`https://www.youtube.com/embed/${featuredProduction.youtube_video_id}?rel=0`}
-                        title="YouTube video player"
-                        frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        className="w-full h-full absolute inset-0"
+                    <div className="aspect-video rounded-lg overflow-hidden bg-[#1a1a2e] relative group cursor-pointer">
+                      <img
+                        src={`https://img.youtube.com/vi/${featuredProduction.youtube_video_id}/maxresdefault.jpg`}
+                        alt="Video thumbnail"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          // Fallback to lower quality if maxresdefault fails
+                          e.currentTarget.src = `https://img.youtube.com/vi/${featuredProduction.youtube_video_id}/hqdefault.jpg`
+                        }}
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/30 transition-colors">
+                        <div className="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Youtube className="w-8 h-8 text-white ml-1" />
+                        </div>
+                      </div>
+                      <a
+                        href={`https://www.youtube.com/watch?v=${featuredProduction.youtube_video_id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute inset-0"
+                        aria-label="Watch on YouTube"
                       />
                     </div>
                   </div>
