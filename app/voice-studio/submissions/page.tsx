@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic'
 export default function VolunteerSubmissionsPage() {
   const { user } = useUser()
   const [submissions, setSubmissions] = useState<any[]>([])
+  const [savedRecordings, setSavedRecordings] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [profile, setProfile] = useState<any>(null)
   const [activeTab, setActiveTab] = useState('submissions')
@@ -31,8 +32,29 @@ export default function VolunteerSubmissionsPage() {
     if (data) {
       setProfile(data)
       loadSubmissions(data.id)
+      loadSavedRecordings(data.id)
     } else {
       setIsLoading(false)
+    }
+  }
+
+  const loadSavedRecordings = async (profileId: string) => {
+    const { data, error } = await supabase
+      .from('voice_recording_takes')
+      .select(`
+        *,
+        dialogue:voice_dialogue_lines(*),
+        character:voice_characters(*),
+        episode:voice_episodes(*)
+      `)
+      .eq('volunteer_id', profileId)
+      .eq('status', 'saved')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error loading saved recordings:', error)
+    } else {
+      setSavedRecordings(data || [])
     }
   }
 
@@ -87,6 +109,25 @@ export default function VolunteerSubmissionsPage() {
       alert('Failed to create submission')
     } else {
       alert('Submission created successfully!')
+      loadSubmissions(profile.id)
+      loadSavedRecordings(profile.id)
+    }
+  }
+
+  const handleSubmitRecording = async (recordingId: string) => {
+    if (!profile) return
+
+    const { error } = await supabase
+      .from('voice_recording_takes')
+      .update({ status: 'submitted' })
+      .eq('id', recordingId)
+
+    if (error) {
+      console.error('Error submitting recording:', error)
+      alert('Failed to submit recording')
+    } else {
+      alert('Recording submitted successfully!')
+      loadSavedRecordings(profile.id)
       loadSubmissions(profile.id)
     }
   }
@@ -220,7 +261,7 @@ export default function VolunteerSubmissionsPage() {
       {/* Submissions List */}
       <div className="px-4 py-6">
         <div className="w-full lg:max-w-4xl lg:mx-auto">
-          {submissions.length === 0 ? (
+          {submissions.length === 0 && savedRecordings.length === 0 ? (
             <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
               <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
                 <Send className="w-10 h-10" />
@@ -237,52 +278,107 @@ export default function VolunteerSubmissionsPage() {
               </Link>
             </div>
           ) : (
-            <div className="space-y-4">
-              {submissions.map((submission) => (
-                <div
-                  key={submission.id}
-                  className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-semibold text-lg">{submission.character?.name}</h3>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
-                          <span className="flex items-center gap-1">
-                            {getStatusIcon(submission.status)}
-                            {submission.status}
-                          </span>
-                        </span>
+            <div className="space-y-6">
+              {/* Submitted Submissions */}
+              {submissions.length > 0 && (
+                <div>
+                  <h2 className="text-lg font-semibold mb-4 text-amber-400">Submitted for Review</h2>
+                  <div className="space-y-4">
+                    {submissions.map((submission) => (
+                      <div
+                        key={submission.id}
+                        className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-2">
+                              <h3 className="font-semibold text-lg">{submission.character?.name}</h3>
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
+                                <span className="flex items-center gap-1">
+                                  {getStatusIcon(submission.status)}
+                                  {submission.status}
+                                </span>
+                              </span>
+                            </div>
+                            <div className="text-sm text-slate-400 space-y-1">
+                              <p>Episode: {submission.episode?.title}</p>
+                              <p>Submitted: {new Date(submission.submitted_at).toLocaleDateString()}</p>
+                              <p>Progress: {submission.completed_lines} / {submission.total_lines} lines</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {submission.admin_review_comments && (
+                          <div className="bg-[#0a0a1a] rounded-lg p-3 mb-3">
+                            <p className="text-sm font-medium mb-1 flex items-center gap-2 text-amber-400">
+                              <MessageSquare className="w-4 h-4" />
+                              Admin Review Comments:
+                            </p>
+                            <p className="text-sm text-slate-400">{submission.admin_review_comments}</p>
+                          </div>
+                        )}
+
+                        {submission.status === 'rejected' && (
+                          <button
+                            onClick={() => handleCreateSubmission(submission.character_id, submission.episode_id)}
+                            className="w-full py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                          >
+                            <Send className="w-4 h-4" />
+                            Resubmit
+                          </button>
+                        )}
                       </div>
-                      <div className="text-sm text-slate-400 space-y-1">
-                        <p>Episode: {submission.episode?.title}</p>
-                        <p>Submitted: {new Date(submission.submitted_at).toLocaleDateString()}</p>
-                        <p>Progress: {submission.completed_lines} / {submission.total_lines} lines</p>
-                      </div>
-                    </div>
+                    ))}
                   </div>
-
-                  {submission.admin_review_comments && (
-                    <div className="bg-[#0a0a1a] rounded-lg p-3 mb-3">
-                      <p className="text-sm font-medium mb-1 flex items-center gap-2 text-amber-400">
-                        <MessageSquare className="w-4 h-4" />
-                        Admin Review Comments:
-                      </p>
-                      <p className="text-sm text-slate-400">{submission.admin_review_comments}</p>
-                    </div>
-                  )}
-
-                  {submission.status === 'rejected' && (
-                    <button
-                      onClick={() => handleCreateSubmission(submission.character_id, submission.episode_id)}
-                      className="w-full py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
-                    >
-                      <Send className="w-4 h-4" />
-                      Resubmit
-                    </button>
-                  )}
                 </div>
-              ))}
+              )}
+
+              {/* Saved Recordings (Ready to Submit) */}
+              {savedRecordings.length > 0 && (
+                <div>
+                  <h2 className="text-lg font-semibold mb-4 text-emerald-400">Saved Recordings ({savedRecordings.length})</h2>
+                  <div className="space-y-3">
+                    {savedRecordings.map((recording) => (
+                      <div
+                        key={recording.id}
+                        className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4"
+                      >
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3 className="font-semibold">{recording.character?.name}</h3>
+                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400">
+                                Saved
+                              </span>
+                            </div>
+                            <p className="text-sm text-slate-400 mb-1">
+                              {recording.dialogue?.yoruba_dialogue || recording.dialogue?.yoruba_text || 'Dialogue'}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {recording.episode?.title} • Scene {recording.dialogue?.scene?.scene_number || '?'}
+                            </p>
+                          </div>
+                        </div>
+                        <audio controls src={recording.audio_url} className="w-full h-10 mb-2" />
+                        <div className="flex gap-2">
+                          <Link
+                            href="/voice-studio/record"
+                            className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium rounded-lg transition-colors text-center"
+                          >
+                            Retake
+                          </Link>
+                          <button
+                            onClick={() => handleSubmitRecording(recording.id)}
+                            className="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-black text-sm font-medium rounded-lg transition-colors"
+                          >
+                            Submit
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
