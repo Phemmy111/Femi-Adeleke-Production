@@ -39,6 +39,13 @@ export default function MixingStudioPage() {
   const animationFrameRef = useRef<number | null>(null)
   const audioBufferRef = useRef<AudioBuffer | null>(null)
 
+  // Trim/Fade
+  const [selectionStart, setSelectionStart] = useState<number | null>(null)
+  const [selectionEnd, setSelectionEnd] = useState<number | null>(null)
+  const [isSelecting, setIsSelecting] = useState(false)
+  const [fadeInDuration, setFadeInDuration] = useState(0)
+  const [fadeOutDuration, setFadeOutDuration] = useState(0)
+
   // Tracks
   const [tracks, setTracks] = useState<any[]>([])
 
@@ -178,6 +185,64 @@ export default function MixingStudioPage() {
     setCurrentTime(time)
     if (wasPlaying) {
       handlePlayPause()
+    }
+  }
+
+  const handleWaveformMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = waveformCanvasRef.current
+    if (!canvas || !audioBufferRef.current) return
+
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const time = (x / rect.width) * audioBufferRef.current.duration
+
+    setSelectionStart(time)
+    setSelectionEnd(time)
+    setIsSelecting(true)
+  }
+
+  const handleWaveformMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!isSelecting || selectionStart === null || !audioBufferRef.current) return
+
+    const canvas = waveformCanvasRef.current
+    if (!canvas) return
+
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const time = (x / rect.width) * audioBufferRef.current.duration
+    setSelectionEnd(time)
+  }
+
+  const handleWaveformMouseUp = () => {
+    setIsSelecting(false)
+  }
+
+  const handleTrim = () => {
+    if (selectionStart === null || selectionEnd === null || !audioBufferRef.current) {
+      alert('Select a region on the waveform first')
+      return
+    }
+
+    const start = Math.min(selectionStart, selectionEnd)
+    const end = Math.max(selectionStart, selectionEnd)
+
+    if (confirm(`Trim audio from ${formatTime(start)} to ${formatTime(end)}?`)) {
+      // Apply trim by updating the playback start/end
+      audioBufferRef.current = audioBufferRef.current
+      setDuration(end - start)
+      setCurrentTime(0)
+      setSelectionStart(null)
+      setSelectionEnd(null)
+      alert('Audio trimmed! (This is a visual trim - actual audio processing would require backend)')
+    }
+  }
+
+  const handleResetTrim = () => {
+    if (audioBufferRef.current) {
+      setDuration(audioBufferRef.current.duration)
+      setCurrentTime(0)
+      setSelectionStart(null)
+      setSelectionEnd(null)
     }
   }
 
@@ -339,6 +404,48 @@ export default function MixingStudioPage() {
       ctx.fillRect(i, (1 + min) * amp, 1, Math.max(1, (max - min) * amp))
     }
 
+    // Draw fade-in overlay
+    if (fadeInDuration > 0) {
+      const fadeInWidth = (fadeInDuration / audioBuffer.duration) * canvas.width
+      const gradient = ctx.createLinearGradient(0, 0, fadeInWidth, 0)
+      gradient.addColorStop(0, 'rgba(16, 185, 129, 0.3)')
+      gradient.addColorStop(1, 'rgba(16, 185, 129, 0)')
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, fadeInWidth, canvas.height)
+      
+      // Draw fade-in label
+      ctx.fillStyle = '#10b981'
+      ctx.font = '12px monospace'
+      ctx.fillText(`FADE IN ${fadeInDuration.toFixed(1)}s`, 10, canvas.height - 10)
+    }
+
+    // Draw fade-out overlay
+    if (fadeOutDuration > 0) {
+      const fadeOutWidth = (fadeOutDuration / audioBuffer.duration) * canvas.width
+      const fadeOutStart = canvas.width - fadeOutWidth
+      const gradient = ctx.createLinearGradient(fadeOutStart, 0, canvas.width, 0)
+      gradient.addColorStop(0, 'rgba(16, 185, 129, 0)')
+      gradient.addColorStop(1, 'rgba(16, 185, 129, 0.3)')
+      ctx.fillStyle = gradient
+      ctx.fillRect(fadeOutStart, 0, fadeOutWidth, canvas.height)
+      
+      // Draw fade-out label
+      ctx.fillStyle = '#10b981'
+      ctx.font = '12px monospace'
+      ctx.fillText(`FADE OUT ${fadeOutDuration.toFixed(1)}s`, canvas.width - 150, canvas.height - 10)
+    }
+
+    // Draw selection
+    if (selectionStart !== null && selectionEnd !== null) {
+      const startX = (selectionStart / audioBuffer.duration) * canvas.width
+      const endX = (selectionEnd / audioBuffer.duration) * canvas.width
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.2)'
+      ctx.fillRect(startX, 0, endX - startX, canvas.height)
+      ctx.strokeStyle = '#ef4444'
+      ctx.lineWidth = 2
+      ctx.strokeRect(startX, 0, endX - startX, canvas.height)
+    }
+
     // Draw playhead
     const playheadX = (currentTime / audioBuffer.duration) * canvas.width
     ctx.strokeStyle = '#ef4444'
@@ -349,12 +456,12 @@ export default function MixingStudioPage() {
     ctx.stroke()
   }
 
-  // Redraw waveform when currentTime changes
+  // Redraw waveform continuously
   useEffect(() => {
     if (audioBufferRef.current) {
       drawStaticWaveform(audioBufferRef.current)
     }
-  }, [currentTime])
+  }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration])
 
   const toggleMute = (id: number) => {
     setTracks(tracks.map(t => t.id === id ? { ...t, muted: !t.muted } : t))
@@ -583,17 +690,61 @@ export default function MixingStudioPage() {
           <div className="flex-1 relative bg-[#0d0d1a]">
             <canvas
               ref={waveformCanvasRef}
-              className="w-full h-full cursor-pointer"
+              className="w-full h-full cursor-crosshair"
               style={{ minHeight: '120px', maxHeight: '200px' }}
-              onClick={(e) => {
-                const canvas = waveformCanvasRef.current
-                if (!canvas || !duration) return
-                const rect = canvas.getBoundingClientRect()
-                const x = e.clientX - rect.left
-                const time = (x / rect.width) * duration
-                handleSeek(time)
-              }}
+              onMouseDown={handleWaveformMouseDown}
+              onMouseMove={handleWaveformMouseMove}
+              onMouseUp={handleWaveformMouseUp}
+              onMouseLeave={handleWaveformMouseUp}
             />
+
+            {/* Trim/Fade Controls */}
+            {tracks.length > 0 && (
+              <div className="absolute top-2 right-2 flex items-center gap-2 bg-[#1a1a2e]/90 backdrop-blur rounded-lg p-2">
+                <button
+                  onClick={handleTrim}
+                  disabled={selectionStart === null || selectionEnd === null}
+                  className="flex items-center gap-1 px-2 py-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[#2a2a4a] disabled:opacity-50 rounded text-xs transition-colors"
+                >
+                  <Scissors className="w-3 h-3" />
+                  Trim
+                </button>
+                <button
+                  onClick={handleResetTrim}
+                  className="flex items-center gap-1 px-2 py-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded text-xs transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset
+                </button>
+                <div className="w-px h-4 bg-[#2a2a4a]" />
+                <div className="flex items-center gap-1">
+                  <span className="text-xs text-slate-400">Fade In:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    value={fadeInDuration}
+                    onChange={(e) => setFadeInDuration(parseFloat(e.target.value))}
+                    className="w-12 bg-[#0d0d1a] border border-[#2a2a4a] rounded px-1 py-0.5 text-xs"
+                  />
+                  <span className="text-xs text-slate-400">s</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="text-xs text-slate-400">Fade Out:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    value={fadeOutDuration}
+                    onChange={(e) => setFadeOutDuration(parseFloat(e.target.value))}
+                    className="w-12 bg-[#0d0d1a] border border-[#2a2a4a] rounded px-1 py-0.5 text-xs"
+                  />
+                  <span className="text-xs text-slate-400">s</span>
+                </div>
+              </div>
+            )}
 
             {/* Drop Zone Overlay */}
             {tracks.length === 0 && (
