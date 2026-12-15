@@ -166,33 +166,42 @@ export default function FeaturedProductionsManagement() {
 
     setSaving(true)
     try {
+      const payload = {
+        title,
+        subtitle: subtitle || null,
+        description: description || null,
+        youtube_video_id: youtubeVideoId || null,
+        episode_number: episodeNumber ? parseInt(episodeNumber) : null,
+        cta_text: ctaText,
+        cta_link: ctaLink || null,
+        is_active,
+      }
+
+      console.log('Saving production with payload:', payload)
+
       const response = await fetch(`/api/admin/featured-productions/${editingProduction.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          subtitle: subtitle || null,
-          description: description || null,
-          youtube_video_id: youtubeVideoId || null,
-          episode_number: episodeNumber ? parseInt(episodeNumber) : null,
-          cta_text: ctaText,
-          cta_link: ctaLink || null,
-          is_active,
-        }),
-      }).then(res => res.json())
+        body: JSON.stringify(payload),
+      })
 
-      if (response.production || response.success) {
+      const data = await response.json()
+
+      console.log('Save response:', data)
+
+      if (response.ok && (data.production || data.success)) {
         await loadProductions()
-        if (response.production) {
-          setEditingProduction(response.production)
+        if (data.production) {
+          setEditingProduction(data.production)
         }
         alert('Production saved successfully!')
       } else {
-        alert(response.error || 'Save failed')
+        console.error('Save failed with error:', data.error)
+        alert('Save failed: ' + (data.error || 'Unknown error'))
       }
     } catch (error) {
       console.error('Save error:', error)
-      alert('Save failed')
+      alert('Save failed: ' + (error as Error).message)
     } finally {
       setSaving(false)
     }

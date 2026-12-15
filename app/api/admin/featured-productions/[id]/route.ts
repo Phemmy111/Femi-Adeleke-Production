@@ -39,13 +39,14 @@ export async function PATCH(
       .single()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Supabase update error:', error)
+      return NextResponse.json({ error: 'Failed to update: ' + error.message }, { status: 500 })
     }
 
     return NextResponse.json({ production })
   } catch (error) {
     console.error('Featured production PATCH error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Internal server error: ' + (error as Error).message }, { status: 500 })
   }
 }
 

@@ -66,7 +66,11 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) {
-      console.error('Supabase error:', error)
+      console.error('Supabase insert error:', error)
+      // Check if table doesn't exist
+      if (error.code === '42P01') {
+        return NextResponse.json({ error: 'Table does not exist. Please run the SQL migration for featured_productions.' }, { status: 500 })
+      }
       return NextResponse.json({ error: 'Failed to create featured production: ' + error.message }, { status: 500 })
     }
 
