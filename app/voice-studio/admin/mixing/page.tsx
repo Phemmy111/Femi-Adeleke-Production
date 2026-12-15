@@ -373,26 +373,37 @@ export default function MixingStudioPage() {
       const subtype = fxParams.voiceChanger.subtype
       
       if (type === 'male') {
-        // Male voice with age ranges - use detune only (no playbackRate change)
-        let detune = -400
+        // Male voice with age ranges - use formant filtering only (no pitch/speed change)
         let formantFreq = 300
         let formantGain = -3
+        let lowShelfFreq = 200
+        let lowShelfGain = -2
         
         if (subtype === 'young') {
-          detune = -200
           formantFreq = 400
           formantGain = -1
+          lowShelfFreq = 250
+          lowShelfGain = -1
         } else if (subtype === 'middle') {
-          detune = -400
           formantFreq = 300
           formantGain = -3
+          lowShelfFreq = 200
+          lowShelfGain = -2
         } else if (subtype === 'elderly') {
-          detune = -600
           formantFreq = 250
           formantGain = -5
+          lowShelfFreq = 150
+          lowShelfGain = -4
         }
         
-        // Apply pitch shift using detune only
+        // Low shelf to reduce high frequencies
+        const lowShelf = ctx.createBiquadFilter()
+        lowShelf.type = 'lowshelf'
+        lowShelf.frequency.value = lowShelfFreq
+        lowShelf.gain.value = lowShelfGain
+        lowShelf.Q.value = 0.5
+        
+        // Peaking filter for formant adjustment
         const formant = ctx.createBiquadFilter()
         formant.type = 'peaking'
         formant.frequency.value = formantFreq
@@ -400,34 +411,41 @@ export default function MixingStudioPage() {
         formant.Q.value = 1
         voiceChangerFormantRef.current = formant
         
-        lastNode.connect(formant)
+        lastNode.connect(lowShelf)
+        lowShelf.connect(formant)
         lastNode = formant
-        
-        // Modify source parameters - keep playbackRate at 1.0 to maintain speed
-        if (audioSourceRef.current) {
-          audioSourceRef.current.detune.value = detune
-          audioSourceRef.current.playbackRate.value = 1.0
-        }
       } else if (type === 'female') {
-        // Female voice with age ranges
-        let detune = 300
+        // Female voice with age ranges - use formant filtering only
         let formantFreq = 1500
         let formantGain = 3
+        let highShelfFreq = 3000
+        let highShelfGain = 2
         
         if (subtype === 'young') {
-          detune = 400
           formantFreq = 2000
           formantGain = 4
+          highShelfFreq = 4000
+          highShelfGain = 3
         } else if (subtype === 'middle') {
-          detune = 300
           formantFreq = 1500
           formantGain = 3
+          highShelfFreq = 3000
+          highShelfGain = 2
         } else if (subtype === 'elderly') {
-          detune = 200
           formantFreq = 1200
           formantGain = 2
+          highShelfFreq = 2500
+          highShelfGain = 1
         }
         
+        // High shelf to boost high frequencies
+        const highShelf = ctx.createBiquadFilter()
+        highShelf.type = 'highshelf'
+        highShelf.frequency.value = highShelfFreq
+        highShelf.gain.value = highShelfGain
+        highShelf.Q.value = 0.5
+        
+        // Peaking filter for formant adjustment
         const formant = ctx.createBiquadFilter()
         formant.type = 'peaking'
         formant.frequency.value = formantFreq
@@ -435,47 +453,51 @@ export default function MixingStudioPage() {
         formant.Q.value = 1
         voiceChangerFormantRef.current = formant
         
-        lastNode.connect(formant)
+        lastNode.connect(highShelf)
+        highShelf.connect(formant)
         lastNode = formant
-        
-        if (audioSourceRef.current) {
-          audioSourceRef.current.detune.value = detune
-          audioSourceRef.current.playbackRate.value = 1.0
-        }
       } else if (type === 'child') {
-        // Child voice with age ranges
-        let detune = 700
+        // Child voice with age ranges - use formant filtering only
         let formantFreq = 3000
         let formantGain = 5
+        let highShelfFreq = 5000
+        let highShelfGain = 4
         
         if (subtype === 'toddler') {
-          detune = 900
           formantFreq = 4000
           formantGain = 7
+          highShelfFreq = 6000
+          highShelfGain = 6
         } else if (subtype === 'child') {
-          detune = 700
           formantFreq = 3000
           formantGain = 5
+          highShelfFreq = 5000
+          highShelfGain = 4
         } else if (subtype === 'teen') {
-          detune = 400
           formantFreq = 2000
           formantGain = 3
+          highShelfFreq = 4000
+          highShelfGain = 2
         }
         
+        // High shelf to boost high frequencies significantly
+        const highShelf = ctx.createBiquadFilter()
+        highShelf.type = 'highshelf'
+        highShelf.frequency.value = highShelfFreq
+        highShelf.gain.value = highShelfGain
+        highShelf.Q.value = 0.5
+        
+        // Peaking filter for formant adjustment
         const formant = ctx.createBiquadFilter()
-        formant.type = 'highshelf'
+        formant.type = 'peaking'
         formant.frequency.value = formantFreq
         formant.gain.value = formantGain
-        formant.Q.value = 0.5
+        formant.Q.value = 1
         voiceChangerFormantRef.current = formant
         
-        lastNode.connect(formant)
+        lastNode.connect(highShelf)
+        highShelf.connect(formant)
         lastNode = formant
-        
-        if (audioSourceRef.current) {
-          audioSourceRef.current.detune.value = detune
-          audioSourceRef.current.playbackRate.value = 1.0
-        }
       } else if (type === 'robotic') {
         // Ring modulation
         const modulator = ctx.createOscillator()
