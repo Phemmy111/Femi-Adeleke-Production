@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Music, Play, Pause, Save, Sliders, Volume2, Layers, Plus, Waveform, Settings2, Scissors, RotateCw, Maximize2 } from 'lucide-react'
+import { Music, Play, Pause, Save, Sliders, Volume2, Layers, Plus, Waves, Settings2, Scissors, RotateCw, Maximize2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -573,7 +573,7 @@ export default function MixingStudioPage() {
 
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
-                  <Waveform className="w-5 h-5 text-emerald-400" />
+                  <Waves className="w-5 h-5 text-emerald-400" />
                   <span className="text-sm text-slate-400">Waveform</span>
                   <span className="text-xs text-slate-500 ml-auto">
                     {isSelecting ? 'Click to set selection end' : 'Click to seek, drag to select'}
@@ -845,7 +845,7 @@ export default function MixingStudioPage() {
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <div className="p-2 rounded-lg bg-white/10 text-slate-400">
-                      <Waveform className="w-5 h-5" />
+                      <Waves className="w-5 h-5" />
                     </div>
                     <h3 className="font-semibold">Denoise</h3>
                   </div>
