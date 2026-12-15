@@ -235,16 +235,16 @@ export default function Homepage() {
                 )}
                 {featuredProduction.youtube_video_id ? (
                   <div className="mb-8">
-                    <div className="aspect-video rounded-lg overflow-hidden">
+                    <div className="aspect-video rounded-lg overflow-hidden bg-[#1a1a2e] relative">
                       <iframe
                         width="100%"
                         height="100%"
-                        src={`https://www.youtube.com/embed/${featuredProduction.youtube_video_id}`}
+                        src={`https://www.youtube.com/embed/${featuredProduction.youtube_video_id}?rel=0`}
                         title="YouTube video player"
                         frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
-                        className="w-full h-full"
+                        className="w-full h-full absolute inset-0"
                       />
                     </div>
                   </div>

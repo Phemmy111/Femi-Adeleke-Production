@@ -37,8 +37,11 @@ export default function MediaSlider({ targetPage, className = '' }: MediaSliderP
     try {
       const response = await fetch(`/api/sliders?target_page=${targetPage}`)
       const data = await response.json()
+      console.log(`MediaSlider [${targetPage}] response:`, data)
       if (data.slider && data.slider.media_slider_items && data.slider.media_slider_items.length > 0) {
         setSlider(data.slider)
+      } else {
+        console.log(`No slider found for target_page: ${targetPage}`)
       }
     } catch (error) {
       console.error('Failed to load slider:', error)
