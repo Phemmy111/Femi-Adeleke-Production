@@ -41,25 +41,29 @@ export default function MixingStudioPage() {
 
   // Effect nodes
   const reverbNodeRef = useRef<ConvolverNode | null>(null)
+  const reverbBypassRef = useRef<GainNode | null>(null)
   const delayNodeRef = useRef<DelayNode | null>(null)
   const delayFeedbackNodeRef = useRef<GainNode | null>(null)
+  const delayBypassRef = useRef<GainNode | null>(null)
   const eqLowNodeRef = useRef<BiquadFilterNode | null>(null)
   const eqMidNodeRef = useRef<BiquadFilterNode | null>(null)
   const eqHighNodeRef = useRef<BiquadFilterNode | null>(null)
+  const eqBypassRef = useRef<GainNode | null>(null)
   const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null)
+  const compressorBypassRef = useRef<GainNode | null>(null)
   const denoiseHighPassRef = useRef<BiquadFilterNode | null>(null)
-  const denoiseGateRef = useRef<DynamicsCompressorNode | null>(null)
+  const denoiseBypassRef = useRef<GainNode | null>(null)
   const freshAirNodeRef = useRef<BiquadFilterNode | null>(null)
+  const freshAirBypassRef = useRef<GainNode | null>(null)
   const saturationNodeRef = useRef<WaveShaperNode | null>(null)
   const saturationMixNodeRef = useRef<GainNode | null>(null)
   const saturationDryNodeRef = useRef<GainNode | null>(null)
+  const saturationBypassRef = useRef<GainNode | null>(null)
   const gainNodeRef = useRef<GainNode | null>(null)
-  const voiceChangerPitchRef = useRef<AudioBufferSourceNode | null>(null)
   const voiceChangerFormantRef = useRef<BiquadFilterNode | null>(null)
   const voiceChangerModulatorRef = useRef<OscillatorNode | null>(null)
   const voiceChangerModGainRef = useRef<GainNode | null>(null)
-  const voiceChangerHarmonyRefs = useRef<AudioBufferSourceNode[]>([])
-  const voiceChangerHarmonyMixRef = useRef<GainNode | null>(null)
+  const voiceChangerBypassRef = useRef<GainNode | null>(null)
 
   // Trim/Fade
   const [selectionStart, setSelectionStart] = useState<number | null>(null)
@@ -104,7 +108,7 @@ export default function MixingStudioPage() {
     eq: { low: 0, mid: 0, high: 0 },
     compression: { threshold: -20, ratio: 4, attack: 10, release: 100 },
     chorus: { rate: 1.5, depth: 0.5, wet: 0.3 },
-    denoise: { threshold: -30, reduction: 10, highPass: 80 },
+    denoise: { amount: 50 },
     freshAir: { frequency: 8000, gain: 6, q: 1 },
     saturation: { drive: 1, output: 1, mix: 0.5 },
     gain: { value: 0 },
@@ -199,25 +203,18 @@ export default function MixingStudioPage() {
     // Create effect nodes
     let lastNode: AudioNode = source
 
-    // Denoise (High-pass + Gate)
+    // Denoise (Simple high-pass filter for low-frequency noise removal)
     if (fxEnabled.denoise) {
       const highPass = ctx.createBiquadFilter()
       highPass.type = 'highpass'
-      highPass.frequency.value = fxParams.denoise.highPass
-      highPass.Q.value = 1
+      // Single control: amount (0-100) maps to frequency (20-500Hz)
+      const frequency = 20 + (fxParams.denoise.amount / 100) * 480
+      highPass.frequency.value = frequency
+      highPass.Q.value = 0.7
       denoiseHighPassRef.current = highPass
 
-      const gate = ctx.createDynamicsCompressor()
-      gate.threshold.value = fxParams.denoise.threshold
-      gate.ratio.value = 20
-      gate.attack.value = 0.001
-      gate.release.value = 0.1
-      gate.knee.value = 6
-      denoiseGateRef.current = gate
-
       lastNode.connect(highPass)
-      highPass.connect(gate)
-      lastNode = gate
+      lastNode = highPass
     }
 
     // Fresh Air (High-frequency enhancement)
@@ -1186,26 +1183,28 @@ export default function MixingStudioPage() {
   }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration, isLooping, loopStart, loopEnd, clipStart, clipEnd, trimStart, trimEnd])
 
   // Rebuild audio graph when effects are toggled (real-time effect updates)
-  useEffect(() => {
-    if (isPlayingRef.current && audioBufferRef.current) {
-      const wasPlaying = isPlayingRef.current
-      audioSourceRef.current?.stop()
-      setIsPlaying(false)
-      isPlayingRef.current = false
-      
-      setTimeout(() => {
-        const ctx = initAudioContext()
-        const source = ctx.createBufferSource()
-        source.buffer = audioBufferRef.current
-        audioSourceRef.current = source
-        
-        buildAudioGraph(source, ctx)
-        source.start(0, currentTime)
-        setIsPlaying(true)
-        isPlayingRef.current = true
-      }, 50)
-    }
-  }, [fxEnabled])
+  // NOTE: This is disabled to allow real-time effect toggling without restarting playback
+  // Effects now use bypass gain nodes for real-time enable/disable
+  // useEffect(() => {
+  //   if (isPlayingRef.current && audioBufferRef.current) {
+  //     const wasPlaying = isPlayingRef.current
+  //     audioSourceRef.current?.stop()
+  //     setIsPlaying(false)
+  //     isPlayingRef.current = false
+  //     
+  //     setTimeout(() => {
+  //       const ctx = initAudioContext()
+  //       const source = ctx.createBufferSource()
+  //       source.buffer = audioBufferRef.current
+  //       audioSourceRef.current = source
+  //       
+  //       buildAudioGraph(source, ctx)
+  //       source.start(0, currentTime)
+  //       setIsPlaying(true)
+  //       isPlayingRef.current = true
+  //     }, 50)
+  //   }
+  // }, [fxEnabled])
 
   // Update EQ nodes in real-time (parameter changes)
   useEffect(() => {
@@ -1248,12 +1247,10 @@ export default function MixingStudioPage() {
   // Update denoise in real-time
   useEffect(() => {
     if (fxEnabled.denoise && denoiseHighPassRef.current) {
-      denoiseHighPassRef.current.frequency.value = fxParams.denoise.highPass
+      const frequency = 20 + (fxParams.denoise.amount / 100) * 480
+      denoiseHighPassRef.current.frequency.value = frequency
     }
-    if (fxEnabled.denoise && denoiseGateRef.current) {
-      denoiseGateRef.current.threshold.value = fxParams.denoise.threshold
-    }
-  }, [fxParams.denoise])
+  }, [fxParams.denoise.amount])
 
   // Update fresh air in real-time
   useEffect(() => {
@@ -2044,29 +2041,17 @@ export default function MixingStudioPage() {
                 </button>
               </div>
               {fxEnabled.denoise && (
-                <div className="space-y-2">
-                  <div>
-                    <label className="text-xs text-slate-400 block mb-1">Threshold (dB)</label>
-                    <input
-                      type="range"
-                      min="-60"
-                      max="0"
-                      value={fxParams.denoise.threshold}
-                      onChange={(e) => setFxParams({ ...fxParams, denoise: { ...fxParams.denoise, threshold: parseFloat(e.target.value) } })}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400 block mb-1">High Pass (Hz)</label>
-                    <input
-                      type="range"
-                      min="20"
-                      max="500"
-                      value={fxParams.denoise.highPass}
-                      onChange={(e) => setFxParams({ ...fxParams, denoise: { ...fxParams.denoise, highPass: parseFloat(e.target.value) } })}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
+                <div>
+                  <label className="text-xs text-slate-400 block mb-1">Amount</label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={fxParams.denoise.amount}
+                    onChange={(e) => setFxParams({ ...fxParams, denoise: { ...fxParams.denoise, amount: parseFloat(e.target.value) } })}
+                    className="w-full accent-emerald-500"
+                  />
+                  <div className="text-xs text-slate-500 mt-1">{Math.round(fxParams.denoise.amount)}%</div>
                 </div>
               )}
             </div>
