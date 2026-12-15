@@ -196,6 +196,24 @@ export default function MixingStudioPage() {
     // Create effect nodes
     let lastNode: AudioNode = source
 
+    // Apply track volume if a track is selected
+    if (tracks.length > 0) {
+      const trackVolume = tracks[0].volume
+      const trackGain = ctx.createGain()
+      trackGain.gain.value = trackVolume
+      lastNode.connect(trackGain)
+      lastNode = trackGain
+    }
+
+    // Apply track pan if a track is selected
+    if (tracks.length > 0) {
+      const trackPan = tracks[0].pan
+      const panner = ctx.createStereoPanner()
+      panner.pan.value = trackPan
+      lastNode.connect(panner)
+      lastNode = panner
+    }
+
     // Denoise (Noise gate + High-pass filter)
     if (fxEnabled.denoise) {
       // High-pass filter for low-frequency rumble
@@ -1354,6 +1372,75 @@ export default function MixingStudioPage() {
     setTracks(tracks.map(t => t.id === id ? { ...t, pan } : t))
   }
 
+  // Apply track volume in real-time
+  useEffect(() => {
+    if (tracks.length > 0 && masterGainRef.current) {
+      // Track volume is applied in buildAudioGraph, so we need to rebuild when it changes
+      if (isPlayingRef.current) {
+        const currentPlayTime = currentTime
+        audioSourceRef.current?.stop()
+        setIsPlaying(false)
+        isPlayingRef.current = false
+        
+        setTimeout(() => {
+          const ctx = initAudioContext()
+          const source = ctx.createBufferSource()
+          source.buffer = audioBufferRef.current
+          audioSourceRef.current = source
+          
+          if (isLooping) {
+            source.loop = true
+            source.loopStart = loopStart
+            source.loopEnd = loopEnd
+          }
+          
+          buildAudioGraph(source, ctx)
+          source.start(0, currentPlayTime)
+          setIsPlaying(true)
+          isPlayingRef.current = true
+        }, 50)
+      }
+    }
+  }, [tracks[0]?.volume])
+
+  // Apply track pan in real-time
+  useEffect(() => {
+    if (tracks.length > 0 && masterGainRef.current) {
+      if (isPlayingRef.current) {
+        const currentPlayTime = currentTime
+        audioSourceRef.current?.stop()
+        setIsPlaying(false)
+        isPlayingRef.current = false
+        
+        setTimeout(() => {
+          const ctx = initAudioContext()
+          const source = ctx.createBufferSource()
+          source.buffer = audioBufferRef.current
+          audioSourceRef.current = source
+          
+          if (isLooping) {
+            source.loop = true
+            source.loopStart = loopStart
+            source.loopEnd = loopEnd
+          }
+          
+          buildAudioGraph(source, ctx)
+          source.start(0, currentPlayTime)
+          setIsPlaying(true)
+          isPlayingRef.current = true
+        }, 50)
+      }
+    }
+  }, [tracks[0]?.pan])
+
+  const deleteTrack = (id: number) => {
+    setTracks(tracks.filter(t => t.id !== id))
+  }
+
+  const handleSave = () => {
+    alert('Mix saved! (This is a placeholder - actual save would mix and export audio)')
+  }
+
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'approved':
@@ -1408,7 +1495,10 @@ export default function MixingStudioPage() {
           >
             <Layers className="w-5 h-5" />
           </button>
-          <button className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
+          <button 
+            onClick={handleSave}
+            className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors"
+          >
             <Save className="w-5 h-5" />
           </button>
         </div>
@@ -1764,7 +1854,10 @@ export default function MixingStudioPage() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium">{track.name}</span>
-                      <button className="p-1 hover:bg-[#2a2a4a] rounded">
+                      <button 
+                        onClick={() => deleteTrack(track.id)}
+                        className="p-1 hover:bg-[#2a2a4a] rounded"
+                      >
                         <Trash2 className="w-3 h-3 text-slate-400" />
                       </button>
                     </div>
