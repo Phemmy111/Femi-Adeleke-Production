@@ -274,6 +274,7 @@ export default function RecordingPage() {
 
         {/* Bottom Navigation */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+        <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
           <div className="w-full lg:max-w-4xl lg:mx-auto px-2 overflow-x-auto">
             <div className="flex items-center justify-around py-2 min-w-max">
               <Link
@@ -332,7 +333,7 @@ export default function RecordingPage() {
         </div>
 
         {!selectedAssignment ? (
-          <div className="space-y-4">
+          <div className="space-y-4 pb-32">
             <h2 className="text-xl font-semibold mb-4">Select Your Character</h2>
             {assignments.map((assignment) => (
               <button
@@ -354,7 +355,7 @@ export default function RecordingPage() {
             ))}
           </div>
         ) : !selectedScene ? (
-          <div className="space-y-6">
+          <div className="space-y-6 pb-32">
             <button
               onClick={() => {
                 setSelectedAssignment(null)
@@ -414,16 +415,16 @@ export default function RecordingPage() {
               ← Back to scenes
             </button>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Video Section */}
-              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-semibold">
+            <div className="flex flex-col gap-4 pb-32">
+              {/* Video Section - Fixed height */}
+              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 shrink-0">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold">
                     {selectedScene.episode_title} • Scene {selectedScene.scene_number}
                   </h2>
                   <button
                     onClick={() => setVideoMuted(!videoMuted)}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+                    className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 ${
                       videoMuted ? 'bg-red-600 hover:bg-red-500' : 'bg-slate-700 hover:bg-slate-600'
                     }`}
                   >
@@ -432,8 +433,8 @@ export default function RecordingPage() {
                   </button>
                 </div>
                 {selectedScene.video_clip && (
-                  <div className="relative mb-4">
-                    <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
+                  <div className="relative">
+                    <div className="aspect-video bg-black rounded-lg overflow-hidden relative max-h-64">
                       {(() => {
                         const videoUrl = selectedScene.video_clip.video_url
                         const videoId = getYouTubeId(videoUrl)
@@ -465,112 +466,107 @@ export default function RecordingPage() {
                         )
                       })()}
                     </div>
-                    {/* Shield to block More videos section (below video) */}
-                    <div className="absolute bottom-0 left-0 w-full h-16 bg-transparent z-50 rounded" />
                   </div>
                 )}
-                <p className="text-xs text-slate-500">
-                  💡 {videoMuted ? 'Video is muted to prevent audio interference during recording.' : 'Use headphones to hear the video while recording without audio interference.'}
-                </p>
               </div>
 
-              {/* Dialogue Lines Section */}
-              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6">
-                <h2 className="text-xl font-semibold mb-4">Your Dialogue Lines</h2>
-                <div className="space-y-3">
+              {/* Dialogue Lines Section - Scrollable */}
+              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 flex-1 overflow-y-auto max-h-48">
+                <h2 className="text-lg font-semibold mb-3">Your Dialogue Lines</h2>
+                <div className="space-y-2">
                   {selectedScene.lines.map((line: any) => (
                     <div
                       key={line.id}
                       onClick={() => setSelectedLine(line)}
-                      className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                      className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                         selectedLine?.id === line.id
                           ? 'bg-emerald-500/20 border-emerald-500'
-                          : 'bg-white/5 border-white/10 hover:border-amber-400/50'
+                          : 'bg-[#0a0a1a] border-[#2a2a4a] hover:border-amber-400/50'
                       }`}
                     >
                       <div className="flex items-start justify-between">
-                        <div>
-                          <p className="font-semibold text-lg mb-1">{line.yoruba_dialogue || line.yoruba_text || 'Dialogue'}</p>
-                          <p className="text-sm text-slate-400 mb-2">{line.english_interpretation || line.english_text || ''}</p>
-                          <p className="text-xs text-slate-500">
+                        <div className="flex-1">
+                          <p className="font-semibold text-sm mb-1">{line.yoruba_dialogue || line.yoruba_text || 'Dialogue'}</p>
+                          <p className="text-xs text-slate-400 mb-1">{line.english_interpretation || line.english_text || ''}</p>
+                          <p className="text-[10px] text-slate-500">
                             {line.episode?.title || 'Episode'} • Scene {line.scene?.scene_number || '?'} • {line.start_timestamp}s - {line.end_timestamp}s
                           </p>
                         </div>
-                        <Play className="w-6 h-6 text-emerald-400 mt-2" />
+                        <Play className="w-5 h-5 text-emerald-400 mt-1 shrink-0" />
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
 
-            {/* Recording Section */}
-            {selectedLine && (
-              <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6">
-                <h2 className="text-xl font-semibold mb-4">Record: {selectedLine.yoruba_dialogue || selectedLine.yoruba_text || 'Dialogue'}</h2>
-                <p className="text-sm text-slate-400 mb-4">{selectedLine.english_interpretation || selectedLine.english_text || ''}</p>
+              {/* Recording Section - Fixed at bottom when selected */}
+              {selectedLine && (
+                <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4 shrink-0">
+                  <h2 className="text-sm font-semibold mb-2">Record: {selectedLine.yoruba_dialogue || selectedLine.yoruba_text || 'Dialogue'}</h2>
+                  <p className="text-xs text-slate-400 mb-3">{selectedLine.english_interpretation || selectedLine.english_text || ''}</p>
 
-                {!recordedBlob ? (
-                  <div className="space-y-4">
-                    {!isRecording && countdown === 0 ? (
-                      <button
-                        onClick={startCountdown}
-                        className="w-full py-4 bg-red-600 hover:bg-red-500 rounded-xl text-lg font-semibold transition-colors flex items-center justify-center gap-2"
-                      >
-                        <Mic className="w-6 h-6" />
-                        Start Recording
-                      </button>
-                    ) : countdown > 0 ? (
-                      <div className="text-center py-8">
-                        <p className="text-6xl font-bold text-red-500 mb-2">{countdown}</p>
-                        <p className="text-slate-400">Get ready...</p>
-                      </div>
-                    ) : (
-                      <div className="text-center py-8">
-                        <div className="flex items-center justify-center gap-2 mb-4">
-                          <div className="w-4 h-4 bg-red-500 rounded-full animate-pulse" />
-                          <p className="text-xl font-semibold">Recording...</p>
-                        </div>
-                        <p className="text-3xl font-mono text-red-500 mb-4">
-                          {Math.floor(recordingTime / 60)}:{(recordingTime % 60).toString().padStart(2, '0')}
-                        </p>
+                  {!recordedBlob ? (
+                    <div className="space-y-3">
+                      {!isRecording && countdown === 0 ? (
                         <button
-                          onClick={stopRecording}
-                          className="px-8 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
+                          onClick={startCountdown}
+                          className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
                         >
-                          Stop Recording
+                          <Mic className="w-5 h-5" />
+                          Start Recording
+                        </button>
+                      ) : countdown > 0 ? (
+                        <div className="text-center py-4">
+                          <p className="text-4xl font-bold text-red-500 mb-1">{countdown}</p>
+                          <p className="text-slate-400 text-xs">Get ready...</p>
+                        </div>
+                      ) : (
+                        <div className="text-center py-4">
+                          <div className="flex items-center justify-center gap-2 mb-2">
+                            <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                            <p className="text-sm font-semibold">Recording...</p>
+                          </div>
+                          <p className="text-2xl font-mono text-red-500 mb-2">
+                            {Math.floor(recordingTime / 60)}:{(recordingTime % 60).toString().padStart(2, '0')}
+                          </p>
+                          <button
+                            onClick={stopRecording}
+                            className="px-6 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
+                          >
+                            Stop Recording
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <audio controls src={recordedUrl} className="w-full h-10" />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            setRecordedBlob(null)
+                            setRecordedUrl(null)
+                            setRecordingTime(0)
+                            setCountdown(0)
+                          }}
+                          className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium rounded-lg transition-colors"
+                        >
+                          <RotateCcw className="w-4 h-4 inline mr-1" />
+                          Retake
+                        </button>
+                        <button
+                          onClick={saveRecording}
+                          className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg transition-colors"
+                        >
+                          <Save className="w-4 h-4 inline mr-1" />
+                          Save
                         </button>
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <audio controls src={recordedUrl} className="w-full" />
-                    <div className="flex gap-3">
-                      <button
-                        onClick={() => {
-                          setRecordedBlob(null)
-                          setRecordedUrl(null)
-                          setRecordingTime(0)
-                          setCountdown(0)
-                        }}
-                        className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
-                      >
-                        <RotateCcw className="w-5 h-5 inline mr-2" />
-                        Retake
-                      </button>
-                      <button
-                        onClick={saveRecording}
-                        className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
-                      >
-                        <Save className="w-5 h-5 inline mr-2" />
-                        Save Recording
-                      </button>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
