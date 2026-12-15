@@ -108,7 +108,7 @@ export default function FeaturedProductionsManagement() {
           episode_number: episodeNumber ? parseInt(episodeNumber) : null,
           cta_text: ctaText || 'Watch Now',
           cta_link: ctaLink || null,
-          is_active: true,
+          is_active: isActive,
         }),
       }).then(res => res.json())
 
@@ -174,7 +174,7 @@ export default function FeaturedProductionsManagement() {
         episode_number: episodeNumber ? parseInt(episodeNumber) : null,
         cta_text: ctaText,
         cta_link: ctaLink || null,
-        is_active,
+        is_active: isActive,
       }
 
       console.log('Saving production with payload:', payload)
