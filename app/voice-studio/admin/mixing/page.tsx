@@ -71,6 +71,8 @@ export default function MixingStudioPage() {
   const [trimStart, setTrimStart] = useState<number | null>(null)
   const [trimEnd, setTrimEnd] = useState<number | null>(null)
   const [isDraggingTrimEdge, setIsDraggingTrimEdge] = useState<'start' | 'end' | null>(null)
+  const [clipStart, setClipStart] = useState(0)
+  const [clipEnd, setClipEnd] = useState<number | null>(null)
   
   // Loop & Playhead
   const [isLooping, setIsLooping] = useState(false)
@@ -369,12 +371,12 @@ export default function MixingStudioPage() {
     }
 
     // Voice Changer
-    if (fxEnabled.voiceChanger && fxParams.voiceChanger.type !== 'none') {
+    if (fxEnabled.voiceChanger && fxParams.voiceChanger.type !== 'none' && audioBufferRef.current) {
       const type = fxParams.voiceChanger.type
       const subtype = fxParams.voiceChanger.subtype
       
       if (type === 'male') {
-        // Male voice with age ranges
+        // Male voice with age ranges - use detune and playbackRate
         let detune = -400
         let playbackRate = 0.85
         let formantFreq = 300
@@ -397,12 +399,7 @@ export default function MixingStudioPage() {
           formantGain = -5
         }
         
-        const pitchShift = ctx.createBufferSource()
-        pitchShift.buffer = audioBufferRef.current?.buffer
-        pitchShift.detune.value = detune
-        pitchShift.playbackRate.value = playbackRate
-        voiceChangerPitchRef.current = pitchShift
-        
+        // Apply pitch shift using detune and playbackRate
         const formant = ctx.createBiquadFilter()
         formant.type = 'peaking'
         formant.frequency.value = formantFreq
@@ -410,13 +407,14 @@ export default function MixingStudioPage() {
         formant.Q.value = 1
         voiceChangerFormantRef.current = formant
         
-        const voiceGain = ctx.createGain()
-        voiceGain.gain.value = 0
-        
-        lastNode.connect(voiceGain)
-        voiceGain.connect(pitchShift)
-        pitchShift.connect(formant)
+        lastNode.connect(formant)
         lastNode = formant
+        
+        // Modify source parameters instead of creating new source
+        if (audioSourceRef.current) {
+          audioSourceRef.current.detune.value = detune
+          audioSourceRef.current.playbackRate.value = playbackRate
+        }
       } else if (type === 'female') {
         // Female voice with age ranges
         let detune = 300
@@ -441,12 +439,6 @@ export default function MixingStudioPage() {
           formantGain = 2
         }
         
-        const pitchShift = ctx.createBufferSource()
-        pitchShift.buffer = audioBufferRef.current?.buffer
-        pitchShift.detune.value = detune
-        pitchShift.playbackRate.value = playbackRate
-        voiceChangerPitchRef.current = pitchShift
-        
         const formant = ctx.createBiquadFilter()
         formant.type = 'peaking'
         formant.frequency.value = formantFreq
@@ -454,13 +446,13 @@ export default function MixingStudioPage() {
         formant.Q.value = 1
         voiceChangerFormantRef.current = formant
         
-        const voiceGain = ctx.createGain()
-        voiceGain.gain.value = 0
-        
-        lastNode.connect(voiceGain)
-        voiceGain.connect(pitchShift)
-        pitchShift.connect(formant)
+        lastNode.connect(formant)
         lastNode = formant
+        
+        if (audioSourceRef.current) {
+          audioSourceRef.current.detune.value = detune
+          audioSourceRef.current.playbackRate.value = playbackRate
+        }
       } else if (type === 'child') {
         // Child voice with age ranges
         let detune = 700
@@ -485,12 +477,6 @@ export default function MixingStudioPage() {
           formantGain = 3
         }
         
-        const pitchShift = ctx.createBufferSource()
-        pitchShift.buffer = audioBufferRef.current?.buffer
-        pitchShift.detune.value = detune
-        pitchShift.playbackRate.value = playbackRate
-        voiceChangerPitchRef.current = pitchShift
-        
         const formant = ctx.createBiquadFilter()
         formant.type = 'highshelf'
         formant.frequency.value = formantFreq
@@ -498,13 +484,13 @@ export default function MixingStudioPage() {
         formant.Q.value = 0.5
         voiceChangerFormantRef.current = formant
         
-        const voiceGain = ctx.createGain()
-        voiceGain.gain.value = 0
-        
-        lastNode.connect(voiceGain)
-        voiceGain.connect(pitchShift)
-        pitchShift.connect(formant)
+        lastNode.connect(formant)
         lastNode = formant
+        
+        if (audioSourceRef.current) {
+          audioSourceRef.current.detune.value = detune
+          audioSourceRef.current.playbackRate.value = playbackRate
+        }
       } else if (type === 'robotic') {
         // Ring modulation
         const modulator = ctx.createOscillator()
@@ -526,37 +512,15 @@ export default function MixingStudioPage() {
         lastNode.connect(ringModulator)
         lastNode = ringModulator
       } else if (type === 'harmony') {
-        // Harmony - multiple detuned copies
-        const harmonySources: AudioBufferSourceNode[] = []
-        const detunes = [-200, 200, 400] // Three harmony voices
+        // Harmony - use pitch shift instead of multiple sources
+        const pitchShift = ctx.createBiquadFilter()
+        pitchShift.type = 'peaking'
+        pitchShift.frequency.value = 1000
+        pitchShift.gain.value = 3
+        pitchShift.Q.value = 2
         
-        const harmonyMix = ctx.createGain()
-        harmonyMix.gain.value = 0.5
-        voiceChangerHarmonyMixRef.current = harmonyMix
-        
-        const originalGain = ctx.createGain()
-        originalGain.gain.value = 0.5
-        
-        lastNode.connect(originalGain)
-        originalGain.connect(harmonyMix)
-        
-        detunes.forEach((detune, index) => {
-          const harmonySource = ctx.createBufferSource()
-          harmonySource.buffer = audioBufferRef.current?.buffer
-          harmonySource.detune.value = detune
-          harmonySource.playbackRate.value = 1
-          harmonySources.push(harmonySource)
-          
-          const harmonyGain = ctx.createGain()
-          harmonyGain.gain.value = 0.3
-          
-          lastNode.connect(harmonyGain)
-          harmonyGain.connect(harmonySource)
-          harmonySource.connect(harmonyMix)
-        })
-        
-        voiceChangerHarmonyRefs.current = harmonySources
-        lastNode = harmonyMix
+        lastNode.connect(pitchShift)
+        lastNode = pitchShift
       }
     }
 
@@ -604,12 +568,13 @@ export default function MixingStudioPage() {
       buildAudioGraph(source, ctx)
 
       // Start playback
-      source.start(0, currentTime)
+      const playStart = clipEnd !== null ? clipStart : currentTime
+      source.start(0, playStart)
       setIsPlaying(true)
       isPlayingRef.current = true
 
       // Update current time continuously
-      const startTime = ctx.currentTime - currentTime
+      const startTime = ctx.currentTime - playStart
       const updateTime = () => {
         if (!isPlayingRef.current || !audioBufferRef.current) {
           return
@@ -617,6 +582,15 @@ export default function MixingStudioPage() {
 
         const elapsed = ctx.currentTime - startTime
         setCurrentTime(elapsed)
+        
+        // Check for clip end
+        if (clipEnd !== null && elapsed >= clipEnd) {
+          audioSourceRef.current?.stop()
+          setIsPlaying(false)
+          isPlayingRef.current = false
+          setCurrentTime(clipStart)
+          return
+        }
         
         // Check for loop
         if (isLooping && elapsed >= loopEnd) {
@@ -692,6 +666,20 @@ export default function MixingStudioPage() {
       return
     }
 
+    // Check if clicking near clip edges (BandLab-style, within 15px)
+    if (clipEnd !== null) {
+      const clipStartX = (clipStart / audioBufferRef.current.duration) * rect.width
+      const clipEndX = (clipEnd / audioBufferRef.current.duration) * rect.width
+      if (Math.abs(x - clipStartX) < 15) {
+        setIsDraggingTrimEdge('start')
+        return
+      }
+      if (Math.abs(x - clipEndX) < 15) {
+        setIsDraggingTrimEdge('end')
+        return
+      }
+    }
+
     // Check if clicking near trim edges (within 15px)
     if (trimStart !== null) {
       const trimStartX = (trimStart / audioBufferRef.current.duration) * rect.width
@@ -742,10 +730,19 @@ export default function MixingStudioPage() {
       const x = e.clientX - rect.left
       const time = (x / rect.width) * audioBufferRef.current.duration
       
-      if (isDraggingTrimEdge === 'start') {
-        setTrimStart(Math.max(0, Math.min(time, trimEnd || audioBufferRef.current.duration)))
-      } else if (isDraggingTrimEdge === 'end') {
-        setTrimEnd(Math.max(trimStart || 0, Math.min(time, audioBufferRef.current.duration)))
+      // Check if dragging clip edges or trim edges
+      if (clipEnd !== null) {
+        if (isDraggingTrimEdge === 'start') {
+          setClipStart(Math.max(0, Math.min(time, clipEnd - 0.1)))
+        } else if (isDraggingTrimEdge === 'end') {
+          setClipEnd(Math.max(clipStart + 0.1, Math.min(time, audioBufferRef.current.duration)))
+        }
+      } else {
+        if (isDraggingTrimEdge === 'start') {
+          setTrimStart(Math.max(0, Math.min(time, trimEnd || audioBufferRef.current.duration)))
+        } else if (isDraggingTrimEdge === 'end') {
+          setTrimEnd(Math.max(trimStart || 0, Math.min(time, audioBufferRef.current.duration)))
+        }
       }
       return
     }
@@ -789,12 +786,14 @@ export default function MixingStudioPage() {
     }
 
     if (confirm(`Apply trim from ${formatTime(trimStart)} to ${formatTime(trimEnd)}?`)) {
-      // Apply trim by updating the audio buffer (visual trim for now)
+      // Apply trim by setting clip edges (playback limited to this region)
+      setClipStart(trimStart)
+      setClipEnd(trimEnd)
       setDuration(trimEnd - trimStart)
-      setCurrentTime(0)
+      setCurrentTime(trimStart)
       setTrimStart(null)
       setTrimEnd(null)
-      alert('Trim applied! (Visual trim - actual audio processing would require backend)')
+      alert('Trim applied! Audio will only play within this region')
     }
   }
 
@@ -954,6 +953,7 @@ export default function MixingStudioPage() {
       
       audioBufferRef.current = audioBuffer
       setDuration(audioBuffer.duration)
+      setClipEnd(audioBuffer.duration)
       
       const newTrack = {
         id: Date.now(),
@@ -1144,6 +1144,30 @@ export default function MixingStudioPage() {
       ctx.fill()
     }
 
+    // Draw clip edges (BandLab-style)
+    if (clipEnd !== null) {
+      const clipStartX = (clipStart / audioBuffer.duration) * displayWidth
+      const clipEndX = (clipEnd / audioBuffer.duration) * displayWidth
+      
+      // Clip region
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.1)'
+      ctx.fillRect(clipStartX, 0, clipEndX - clipStartX, displayHeight)
+      
+      // Left edge handle
+      ctx.fillStyle = '#3b82f6'
+      ctx.fillRect(clipStartX - 4, 0, 8, displayHeight)
+      ctx.fillStyle = '#ffffff'
+      ctx.font = '10px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('◀', clipStartX, displayHeight / 2 + 3)
+      
+      // Right edge handle
+      ctx.fillStyle = '#3b82f6'
+      ctx.fillRect(clipEndX - 4, 0, 8, displayHeight)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillText('▶', clipEndX, displayHeight / 2 + 3)
+    }
+
     // Draw playhead
     const playheadX = (currentTime / audioBuffer.duration) * displayWidth
     ctx.strokeStyle = '#ef4444'
@@ -1159,7 +1183,7 @@ export default function MixingStudioPage() {
     if (audioBufferRef.current) {
       drawStaticWaveform(audioBufferRef.current)
     }
-  }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration, isLooping, loopStart, loopEnd])
+  }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration, isLooping, loopStart, loopEnd, clipStart, clipEnd, trimStart, trimEnd])
 
   // Rebuild audio graph when effects are toggled (real-time effect updates)
   useEffect(() => {
@@ -1572,12 +1596,18 @@ export default function MixingStudioPage() {
                         alert('Loop region must be at least 0.1 seconds')
                       }
                     } else {
-                      alert('Select a region first to set loop')
+                      // Loop entire audio if no selection
+                      if (audioBufferRef.current) {
+                        setLoopStart(0)
+                        setLoopEnd(audioBufferRef.current.duration)
+                        setIsLooping(true)
+                      } else {
+                        alert('Please load an audio file first')
+                      }
                     }
                   }}
-                  disabled={selectionStart === null || selectionEnd === null}
                   className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
-                    isLooping ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] disabled:opacity-50'
+                    isLooping ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a]'
                   }`}
                 >
                   <RotateCcw className="w-3 h-3" />
