@@ -135,3 +135,6 @@ CREATE INDEX IF NOT EXISTS idx_featured_productions_active ON featured_productio
 
 -- Grant permissions
 GRANT ALL ON public.featured_productions TO service_role;
+
+-- 6. Add caption field to media_slider_items
+ALTER TABLE media_slider_items ADD COLUMN IF NOT EXISTS caption TEXT;
