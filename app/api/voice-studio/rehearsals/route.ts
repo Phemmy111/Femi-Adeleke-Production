@@ -19,16 +19,24 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
+
+    // Get admin email from header or use a default
+    const adminEmail = req.headers.get('x-admin-email') || 'admin@femiadeleke.com'
+
     const { data, error } = await supabaseAdmin
       .from('voice_live_rehearsals')
       .insert({
         ...body,
+        created_by: adminEmail,
         status: 'scheduled',
       })
       .select()
       .single()
 
-    if (error) throw error
+    if (error) {
+      console.error('Supabase error:', error)
+      throw error
+    }
     return NextResponse.json(data)
   } catch (error) {
     console.error('Error creating rehearsal:', error)

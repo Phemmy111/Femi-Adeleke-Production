@@ -211,3 +211,6 @@ CREATE INDEX IF NOT EXISTS idx_voice_live_rehearsals_created_by ON voice_live_re
 GRANT ALL ON public.voice_live_rehearsals TO service_role;
 GRANT SELECT ON public.voice_live_rehearsals TO anon;
 GRANT SELECT, INSERT, UPDATE ON public.voice_live_rehearsals TO authenticated;
+
+-- Fix: Make created_by nullable in voice_live_rehearsals
+ALTER TABLE voice_live_rehearsals ALTER COLUMN created_by DROP NOT NULL;
