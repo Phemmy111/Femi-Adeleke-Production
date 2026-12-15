@@ -388,30 +388,10 @@ export default function RecordingPage() {
                     <p className="text-sm text-slate-400 mb-3">
                       {scene.lines.length} dialogue line{scene.lines.length !== 1 ? 's' : ''}
                     </p>
-                    {scene.video_clip && (
-                      <div className="relative aspect-video bg-black rounded-lg overflow-hidden mb-4">
-                        {(() => {
-                          const videoId = getYouTubeId(scene.video_clip.video_url)
-                          if (videoId) {
-                            return (
-                              <iframe
-                                src={getYouTubeEmbedUrl(videoId, 0, videoMuted)}
-                                className="w-full h-full"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                              />
-                            )
-                          }
-                          return (
-                            <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm">
-                              Invalid video URL
-                            </div>
-                          )
-                        })()}
-                        {/* Shield to block More videos section (below video) */}
-                        <div className="absolute bottom-0 left-0 w-full h-16 bg-transparent z-50 rounded" />
-                      </div>
-                    )}
+                    <div className="flex items-center gap-2 text-amber-400 text-sm">
+                      <Play className="w-4 h-4" />
+                      <span>Click to see video & dialogue</span>
+                    </div>
                   </button>
                 ))}
               </div>
