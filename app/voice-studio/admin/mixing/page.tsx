@@ -54,6 +54,12 @@ export default function MixingStudioPage() {
   const saturationMixNodeRef = useRef<GainNode | null>(null)
   const saturationDryNodeRef = useRef<GainNode | null>(null)
   const gainNodeRef = useRef<GainNode | null>(null)
+  const voiceChangerPitchRef = useRef<AudioBufferSourceNode | null>(null)
+  const voiceChangerFormantRef = useRef<BiquadFilterNode | null>(null)
+  const voiceChangerModulatorRef = useRef<OscillatorNode | null>(null)
+  const voiceChangerModGainRef = useRef<GainNode | null>(null)
+  const voiceChangerHarmonyRefs = useRef<AudioBufferSourceNode[]>([])
+  const voiceChangerHarmonyMixRef = useRef<GainNode | null>(null)
 
   // Trim/Fade
   const [selectionStart, setSelectionStart] = useState<number | null>(null)
@@ -83,6 +89,7 @@ export default function MixingStudioPage() {
     freshAir: false,
     saturation: false,
     gain: false,
+    voiceChanger: false,
   })
 
   const [fxParams, setFxParams] = useState({
@@ -95,6 +102,7 @@ export default function MixingStudioPage() {
     freshAir: { frequency: 8000, gain: 6, q: 1 },
     saturation: { drive: 1, output: 1, mix: 0.5 },
     gain: { value: 0 },
+    voiceChanger: { type: 'none', subtype: 'none', pitch: 0, formant: 0, modulationRate: 0, modulationDepth: 0 },
   })
 
   useEffect(() => {
@@ -336,6 +344,198 @@ export default function MixingStudioPage() {
 
       lastNode.connect(gain)
       lastNode = gain
+    }
+
+    // Voice Changer
+    if (fxEnabled.voiceChanger && fxParams.voiceChanger.type !== 'none') {
+      const type = fxParams.voiceChanger.type
+      const subtype = fxParams.voiceChanger.subtype
+      
+      if (type === 'male') {
+        // Male voice with age ranges
+        let detune = -400
+        let playbackRate = 0.85
+        let formantFreq = 300
+        let formantGain = -3
+        
+        if (subtype === 'young') {
+          detune = -200
+          playbackRate = 0.92
+          formantFreq = 400
+          formantGain = -1
+        } else if (subtype === 'middle') {
+          detune = -400
+          playbackRate = 0.85
+          formantFreq = 300
+          formantGain = -3
+        } else if (subtype === 'elderly') {
+          detune = -600
+          playbackRate = 0.78
+          formantFreq = 250
+          formantGain = -5
+        }
+        
+        const pitchShift = ctx.createBufferSource()
+        pitchShift.buffer = audioBufferRef.current?.buffer
+        pitchShift.detune.value = detune
+        pitchShift.playbackRate.value = playbackRate
+        voiceChangerPitchRef.current = pitchShift
+        
+        const formant = ctx.createBiquadFilter()
+        formant.type = 'peaking'
+        formant.frequency.value = formantFreq
+        formant.gain.value = formantGain
+        formant.Q.value = 1
+        voiceChangerFormantRef.current = formant
+        
+        const voiceGain = ctx.createGain()
+        voiceGain.gain.value = 0
+        
+        lastNode.connect(voiceGain)
+        voiceGain.connect(pitchShift)
+        pitchShift.connect(formant)
+        lastNode = formant
+      } else if (type === 'female') {
+        // Female voice with age ranges
+        let detune = 300
+        let playbackRate = 1.15
+        let formantFreq = 1500
+        let formantGain = 3
+        
+        if (subtype === 'young') {
+          detune = 400
+          playbackRate = 1.2
+          formantFreq = 2000
+          formantGain = 4
+        } else if (subtype === 'middle') {
+          detune = 300
+          playbackRate = 1.15
+          formantFreq = 1500
+          formantGain = 3
+        } else if (subtype === 'elderly') {
+          detune = 200
+          playbackRate = 1.1
+          formantFreq = 1200
+          formantGain = 2
+        }
+        
+        const pitchShift = ctx.createBufferSource()
+        pitchShift.buffer = audioBufferRef.current?.buffer
+        pitchShift.detune.value = detune
+        pitchShift.playbackRate.value = playbackRate
+        voiceChangerPitchRef.current = pitchShift
+        
+        const formant = ctx.createBiquadFilter()
+        formant.type = 'peaking'
+        formant.frequency.value = formantFreq
+        formant.gain.value = formantGain
+        formant.Q.value = 1
+        voiceChangerFormantRef.current = formant
+        
+        const voiceGain = ctx.createGain()
+        voiceGain.gain.value = 0
+        
+        lastNode.connect(voiceGain)
+        voiceGain.connect(pitchShift)
+        pitchShift.connect(formant)
+        lastNode = formant
+      } else if (type === 'child') {
+        // Child voice with age ranges
+        let detune = 700
+        let playbackRate = 1.3
+        let formantFreq = 3000
+        let formantGain = 5
+        
+        if (subtype === 'toddler') {
+          detune = 900
+          playbackRate = 1.4
+          formantFreq = 4000
+          formantGain = 7
+        } else if (subtype === 'child') {
+          detune = 700
+          playbackRate = 1.3
+          formantFreq = 3000
+          formantGain = 5
+        } else if (subtype === 'teen') {
+          detune = 400
+          playbackRate = 1.18
+          formantFreq = 2000
+          formantGain = 3
+        }
+        
+        const pitchShift = ctx.createBufferSource()
+        pitchShift.buffer = audioBufferRef.current?.buffer
+        pitchShift.detune.value = detune
+        pitchShift.playbackRate.value = playbackRate
+        voiceChangerPitchRef.current = pitchShift
+        
+        const formant = ctx.createBiquadFilter()
+        formant.type = 'highshelf'
+        formant.frequency.value = formantFreq
+        formant.gain.value = formantGain
+        formant.Q.value = 0.5
+        voiceChangerFormantRef.current = formant
+        
+        const voiceGain = ctx.createGain()
+        voiceGain.gain.value = 0
+        
+        lastNode.connect(voiceGain)
+        voiceGain.connect(pitchShift)
+        pitchShift.connect(formant)
+        lastNode = formant
+      } else if (type === 'robotic') {
+        // Ring modulation
+        const modulator = ctx.createOscillator()
+        modulator.type = 'sawtooth'
+        modulator.frequency.value = fxParams.voiceChanger.modulationRate || 50
+        voiceChangerModulatorRef.current = modulator
+        
+        const modGain = ctx.createGain()
+        modGain.gain.value = fxParams.voiceChanger.modulationDepth || 500
+        voiceChangerModGainRef.current = modGain
+        
+        const ringModulator = ctx.createGain()
+        ringModulator.gain.value = 0.5
+        
+        modulator.connect(modGain)
+        modGain.connect(ringModulator.gain)
+        modulator.start()
+        
+        lastNode.connect(ringModulator)
+        lastNode = ringModulator
+      } else if (type === 'harmony') {
+        // Harmony - multiple detuned copies
+        const harmonySources: AudioBufferSourceNode[] = []
+        const detunes = [-200, 200, 400] // Three harmony voices
+        
+        const harmonyMix = ctx.createGain()
+        harmonyMix.gain.value = 0.5
+        voiceChangerHarmonyMixRef.current = harmonyMix
+        
+        const originalGain = ctx.createGain()
+        originalGain.gain.value = 0.5
+        
+        lastNode.connect(originalGain)
+        originalGain.connect(harmonyMix)
+        
+        detunes.forEach((detune, index) => {
+          const harmonySource = ctx.createBufferSource()
+          harmonySource.buffer = audioBufferRef.current?.buffer
+          harmonySource.detune.value = detune
+          harmonySource.playbackRate.value = 1
+          harmonySources.push(harmonySource)
+          
+          const harmonyGain = ctx.createGain()
+          harmonyGain.gain.value = 0.3
+          
+          lastNode.connect(harmonyGain)
+          harmonyGain.connect(harmonySource)
+          harmonySource.connect(harmonyMix)
+        })
+        
+        voiceChangerHarmonyRefs.current = harmonySources
+        lastNode = harmonyMix
+      }
     }
 
     // Connect to master gain and analyser
@@ -917,6 +1117,16 @@ export default function MixingStudioPage() {
       gainNodeRef.current.gain.value = Math.pow(10, fxParams.gain.value / 20)
     }
   }, [fxParams.gain])
+
+  // Update voice changer in real-time (robotic parameters)
+  useEffect(() => {
+    if (fxEnabled.voiceChanger && voiceChangerModulatorRef.current) {
+      voiceChangerModulatorRef.current.frequency.value = fxParams.voiceChanger.modulationRate
+    }
+    if (fxEnabled.voiceChanger && voiceChangerModGainRef.current) {
+      voiceChangerModGainRef.current.gain.value = fxParams.voiceChanger.modulationDepth
+    }
+  }, [fxParams.voiceChanger.modulationRate, fxParams.voiceChanger.modulationDepth])
 
   const toggleMute = (id: number) => {
     setTracks(tracks.map(t => t.id === id ? { ...t, muted: !t.muted } : t))
@@ -1763,6 +1973,113 @@ export default function MixingStudioPage() {
                       className="w-full accent-emerald-500"
                     />
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* Voice Changer */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.voiceChanger ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Voice Changer</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, voiceChanger: !fxEnabled.voiceChanger })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.voiceChanger ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.voiceChanger ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.voiceChanger && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Voice Type</label>
+                    <select
+                      value={fxParams.voiceChanger.type}
+                      onChange={(e) => setFxParams({ ...fxParams, voiceChanger: { ...fxParams.voiceChanger, type: e.target.value, subtype: 'none' } })}
+                      className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded px-2 py-1 text-sm"
+                    >
+                      <option value="none">None</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="child">Child</option>
+                      <option value="robotic">Robotic</option>
+                      <option value="harmony">Harmony (2-3 voices)</option>
+                    </select>
+                  </div>
+                  
+                  {fxParams.voiceChanger.type === 'male' && (
+                    <div>
+                      <label className="text-xs text-slate-400 block mb-1">Age Range</label>
+                      <select
+                        value={fxParams.voiceChanger.subtype}
+                        onChange={(e) => setFxParams({ ...fxParams, voiceChanger: { ...fxParams.voiceChanger, subtype: e.target.value } })}
+                        className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded px-2 py-1 text-sm"
+                      >
+                        <option value="none">Select age</option>
+                        <option value="young">Young Adult (20-35)</option>
+                        <option value="middle">Middle-aged (35-55)</option>
+                        <option value="elderly">Elderly (55+)</option>
+                      </select>
+                    </div>
+                  )}
+                  
+                  {fxParams.voiceChanger.type === 'female' && (
+                    <div>
+                      <label className="text-xs text-slate-400 block mb-1">Age Range</label>
+                      <select
+                        value={fxParams.voiceChanger.subtype}
+                        onChange={(e) => setFxParams({ ...fxParams, voiceChanger: { ...fxParams.voiceChanger, subtype: e.target.value } })}
+                        className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded px-2 py-1 text-sm"
+                      >
+                        <option value="none">Select age</option>
+                        <option value="young">Young Adult (20-35)</option>
+                        <option value="middle">Middle-aged (35-55)</option>
+                        <option value="elderly">Elderly (55+)</option>
+                      </select>
+                    </div>
+                  )}
+                  
+                  {fxParams.voiceChanger.type === 'child' && (
+                    <div>
+                      <label className="text-xs text-slate-400 block mb-1">Age Range</label>
+                      <select
+                        value={fxParams.voiceChanger.subtype}
+                        onChange={(e) => setFxParams({ ...fxParams, voiceChanger: { ...fxParams.voiceChanger, subtype: e.target.value } })}
+                        className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded px-2 py-1 text-sm"
+                      >
+                        <option value="none">Select age</option>
+                        <option value="toddler">Toddler (2-5)</option>
+                        <option value="child">Child (6-12)</option>
+                        <option value="teen">Teen (13-17)</option>
+                      </select>
+                    </div>
+                  )}
+                  
+                  {fxParams.voiceChanger.type === 'robotic' && (
+                    <>
+                      <div>
+                        <label className="text-xs text-slate-400 block mb-1">Modulation Rate (Hz)</label>
+                        <input
+                          type="range"
+                          min="10"
+                          max="200"
+                          value={fxParams.voiceChanger.modulationRate}
+                          onChange={(e) => setFxParams({ ...fxParams, voiceChanger: { ...fxParams.voiceChanger, modulationRate: parseFloat(e.target.value) } })}
+                          className="w-full accent-emerald-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-slate-400 block mb-1">Modulation Depth</label>
+                        <input
+                          type="range"
+                          min="100"
+                          max="1000"
+                          value={fxParams.voiceChanger.modulationDepth}
+                          onChange={(e) => setFxParams({ ...fxParams, voiceChanger: { ...fxParams.voiceChanger, modulationDepth: parseFloat(e.target.value) } })}
+                          className="w-full accent-emerald-500"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
