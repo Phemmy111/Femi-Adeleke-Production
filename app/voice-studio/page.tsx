@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Mic, ArrowRight, User, Users, PlayCircle, Settings, Headphones, Mic2, Shield, FileAudio } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
+import MediaSlider from '@/components/MediaSlider'
 
 export const dynamic = 'force-dynamic'
 
