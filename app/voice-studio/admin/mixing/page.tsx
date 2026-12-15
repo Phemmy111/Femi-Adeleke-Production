@@ -55,6 +55,12 @@ export default function MixingStudioPage() {
   const [fadeInDuration, setFadeInDuration] = useState(0)
   const [fadeOutDuration, setFadeOutDuration] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
+  
+  // Loop & Playhead
+  const [isLooping, setIsLooping] = useState(false)
+  const [loopStart, setLoopStart] = useState(0)
+  const [loopEnd, setLoopEnd] = useState(0)
+  const [isDraggingPlayhead, setIsDraggingPlayhead] = useState(false)
 
   // Tracks
   const [tracks, setTracks] = useState<any[]>([])
@@ -132,6 +138,122 @@ export default function MixingStudioPage() {
     return impulse
   }
 
+  const buildAudioGraph = (source: AudioBufferSourceNode, ctx: AudioContext) => {
+    // Create master gain
+    const masterGain = ctx.createGain()
+    masterGain.gain.value = masterVolume
+    masterGainRef.current = masterGain
+
+    // Create analyser for visualization
+    const analyser = ctx.createAnalyser()
+    analyser.fftSize = 2048
+    analyserRef.current = analyser
+
+    // Create effect nodes
+    let lastNode: AudioNode = source
+
+    // EQ
+    if (fxEnabled.eq) {
+      const eqLow = ctx.createBiquadFilter()
+      eqLow.type = 'lowshelf'
+      eqLow.frequency.value = 320
+      eqLow.gain.value = fxParams.eq.low
+      eqLowNodeRef.current = eqLow
+
+      const eqMid = ctx.createBiquadFilter()
+      eqMid.type = 'peaking'
+      eqMid.frequency.value = 1000
+      eqMid.Q.value = 0.5
+      eqMid.gain.value = fxParams.eq.mid
+      eqMidNodeRef.current = eqMid
+
+      const eqHigh = ctx.createBiquadFilter()
+      eqHigh.type = 'highshelf'
+      eqHigh.frequency.value = 3200
+      eqHigh.gain.value = fxParams.eq.high
+      eqHighNodeRef.current = eqHigh
+
+      lastNode.connect(eqLow)
+      eqLow.connect(eqMid)
+      eqMid.connect(eqHigh)
+      lastNode = eqHigh
+    }
+
+    // Compression
+    if (fxEnabled.compression) {
+      const compressor = ctx.createDynamicsCompressor()
+      compressor.threshold.value = fxParams.compression.threshold
+      compressor.ratio.value = fxParams.compression.ratio
+      compressor.attack.value = fxParams.compression.attack / 1000
+      compressor.release.value = fxParams.compression.release / 1000
+      compressor.knee.value = 6
+      compressorNodeRef.current = compressor
+
+      lastNode.connect(compressor)
+      lastNode = compressor
+    }
+
+    // Delay
+    if (fxEnabled.delay) {
+      const delay = ctx.createDelay(2)
+      delay.delayTime.value = fxParams.delay.time
+      delayNodeRef.current = delay
+
+      const delayFeedback = ctx.createGain()
+      delayFeedback.gain.value = fxParams.delay.feedback
+      delayFeedbackNodeRef.current = delayFeedback
+
+      const delayWet = ctx.createGain()
+      delayWet.gain.value = fxParams.delay.wet
+
+      const delayDry = ctx.createGain()
+      delayDry.gain.value = 1 - fxParams.delay.wet
+
+      // Connect delay loop
+      lastNode.connect(delay)
+      delay.connect(delayFeedback)
+      delayFeedback.connect(delay)
+
+      // Mix wet/dry
+      lastNode.connect(delayDry)
+      delay.connect(delayWet)
+
+      // Create mixer for delay
+      const delayMixer = ctx.createGain()
+      delayDry.connect(delayMixer)
+      delayWet.connect(delayMixer)
+      lastNode = delayMixer
+    }
+
+    // Reverb
+    if (fxEnabled.reverb) {
+      const reverb = ctx.createConvolver()
+      const impulse = createReverbImpulse(fxParams.reverb.decay, fxParams.reverb.decay)
+      reverb.buffer = impulse
+      reverbNodeRef.current = reverb
+
+      const reverbWet = ctx.createGain()
+      reverbWet.gain.value = fxParams.reverb.wet
+
+      const reverbDry = ctx.createGain()
+      reverbDry.gain.value = 1 - fxParams.reverb.wet
+
+      lastNode.connect(reverbDry)
+      lastNode.connect(reverb)
+      reverb.connect(reverbWet)
+
+      const reverbMixer = ctx.createGain()
+      reverbDry.connect(reverbMixer)
+      reverbWet.connect(reverbMixer)
+      lastNode = reverbMixer
+    }
+
+    // Connect to master gain and analyser
+    lastNode.connect(masterGain)
+    masterGain.connect(analyser)
+    analyser.connect(ctx.destination)
+  }
+
   const handlePlayPause = async () => {
     const ctx = initAudioContext()
     
@@ -156,134 +278,38 @@ export default function MixingStudioPage() {
       source.buffer = audioBufferRef.current
       audioSourceRef.current = source
 
-      // Create master gain
-      const masterGain = ctx.createGain()
-      masterGain.gain.value = masterVolume
-      masterGainRef.current = masterGain
-
-      // Create analyser for visualization
-      const analyser = ctx.createAnalyser()
-      analyser.fftSize = 2048
-      analyserRef.current = analyser
-
-      // Create effect nodes
-      let lastNode: AudioNode = source
-
-      // EQ
-      if (fxEnabled.eq) {
-        const eqLow = ctx.createBiquadFilter()
-        eqLow.type = 'lowshelf'
-        eqLow.frequency.value = 320
-        eqLow.gain.value = fxParams.eq.low
-        eqLowNodeRef.current = eqLow
-
-        const eqMid = ctx.createBiquadFilter()
-        eqMid.type = 'peaking'
-        eqMid.frequency.value = 1000
-        eqMid.Q.value = 0.5
-        eqMid.gain.value = fxParams.eq.mid
-        eqMidNodeRef.current = eqMid
-
-        const eqHigh = ctx.createBiquadFilter()
-        eqHigh.type = 'highshelf'
-        eqHigh.frequency.value = 3200
-        eqHigh.gain.value = fxParams.eq.high
-        eqHighNodeRef.current = eqHigh
-
-        lastNode.connect(eqLow)
-        eqLow.connect(eqMid)
-        eqMid.connect(eqHigh)
-        lastNode = eqHigh
-      }
-
-      // Compression
-      if (fxEnabled.compression) {
-        const compressor = ctx.createDynamicsCompressor()
-        compressor.threshold.value = fxParams.compression.threshold
-        compressor.ratio.value = fxParams.compression.ratio
-        compressor.attack.value = fxParams.compression.attack / 1000
-        compressor.release.value = fxParams.compression.release / 1000
-        compressor.knee.value = 6
-        compressorNodeRef.current = compressor
-
-        lastNode.connect(compressor)
-        lastNode = compressor
-      }
-
-      // Delay
-      if (fxEnabled.delay) {
-        const delay = ctx.createDelay(2)
-        delay.delayTime.value = fxParams.delay.time
-        delayNodeRef.current = delay
-
-        const delayFeedback = ctx.createGain()
-        delayFeedback.gain.value = fxParams.delay.feedback
-        delayFeedbackNodeRef.current = delayFeedback
-
-        const delayWet = ctx.createGain()
-        delayWet.gain.value = fxParams.delay.wet
-
-        const delayDry = ctx.createGain()
-        delayDry.gain.value = 1 - fxParams.delay.wet
-
-        // Connect delay loop
-        lastNode.connect(delay)
-        delay.connect(delayFeedback)
-        delayFeedback.connect(delay)
-
-        // Mix wet/dry
-        lastNode.connect(delayDry)
-        delay.connect(delayWet)
-
-        // Create mixer for delay
-        const delayMixer = ctx.createGain()
-        delayDry.connect(delayMixer)
-        delayWet.connect(delayMixer)
-        lastNode = delayMixer
-      }
-
-      // Reverb
-      if (fxEnabled.reverb) {
-        const reverb = ctx.createConvolver()
-        const impulse = createReverbImpulse(fxParams.reverb.decay, fxParams.reverb.decay)
-        reverb.buffer = impulse
-        reverbNodeRef.current = reverb
-
-        const reverbWet = ctx.createGain()
-        reverbWet.gain.value = fxParams.reverb.wet
-
-        const reverbDry = ctx.createGain()
-        reverbDry.gain.value = 1 - fxParams.reverb.wet
-
-        lastNode.connect(reverbDry)
-        lastNode.connect(reverb)
-        reverb.connect(reverbWet)
-
-        const reverbMixer = ctx.createGain()
-        reverbDry.connect(reverbMixer)
-        reverbWet.connect(reverbMixer)
-        lastNode = reverbMixer
-      }
-
-      // Connect to master gain and analyser
-      lastNode.connect(masterGain)
-      masterGain.connect(analyser)
-      analyser.connect(ctx.destination)
+      // Build audio graph with effects
+      buildAudioGraph(source, ctx)
 
       // Start playback
       source.start(0, currentTime)
       setIsPlaying(true)
 
-      // Update current time
+      // Update current time continuously
       const startTime = ctx.currentTime - currentTime
       const updateTime = () => {
         if (isPlaying && audioBufferRef.current) {
           const elapsed = ctx.currentTime - startTime
-          setCurrentTime(Math.min(elapsed, audioBufferRef.current.duration))
+          setCurrentTime(elapsed)
           
+          // Check for loop
+          if (isLooping && elapsed >= loopEnd) {
+            audioSourceRef.current?.stop()
+            setCurrentTime(loopStart)
+            handlePlayPause() // Restart at loop start
+            return
+          }
+          
+          // Check for end
           if (elapsed >= audioBufferRef.current.duration) {
-            setIsPlaying(false)
-            setCurrentTime(0)
+            if (isLooping) {
+              audioSourceRef.current?.stop()
+              setCurrentTime(loopStart)
+              handlePlayPause()
+            } else {
+              setIsPlaying(false)
+              setCurrentTime(0)
+            }
           } else {
             animationFrameRef.current = requestAnimationFrame(updateTime)
           }
@@ -321,12 +347,38 @@ export default function MixingStudioPage() {
     const x = e.clientX - rect.left
     const time = (x / rect.width) * audioBufferRef.current.duration
 
+    // Check if clicking near playhead (within 10px)
+    const playheadX = (currentTime / audioBufferRef.current.duration) * rect.width
+    if (Math.abs(x - playheadX) < 10) {
+      setIsDraggingPlayhead(true)
+      return
+    }
+
     setSelectionStart(time)
     setSelectionEnd(time)
     setIsSelecting(true)
   }
 
   const handleWaveformMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isDraggingPlayhead && audioBufferRef.current) {
+      const canvas = waveformCanvasRef.current
+      if (!canvas) return
+
+      const rect = canvas.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const time = (x / rect.width) * audioBufferRef.current.duration
+      const wasPlaying = isPlaying
+      
+      if (wasPlaying) {
+        audioSourceRef.current?.stop()
+      }
+      setCurrentTime(Math.max(0, Math.min(time, audioBufferRef.current.duration)))
+      if (wasPlaying) {
+        handlePlayPause()
+      }
+      return
+    }
+
     if (!isSelecting || selectionStart === null || !audioBufferRef.current) return
 
     const canvas = waveformCanvasRef.current
@@ -340,6 +392,7 @@ export default function MixingStudioPage() {
 
   const handleWaveformMouseUp = () => {
     setIsSelecting(false)
+    setIsDraggingPlayhead(false)
   }
 
   const handleTrim = () => {
@@ -626,6 +679,35 @@ export default function MixingStudioPage() {
       ctx.strokeRect(startX, 0, endX - startX, canvas.height)
     }
 
+    // Draw loop region
+    if (isLooping) {
+      const loopStartX = (loopStart / audioBuffer.duration) * canvas.width
+      const loopEndX = (loopEnd / audioBuffer.duration) * canvas.width
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.15)'
+      ctx.fillRect(loopStartX, 0, loopEndX - loopStartX, canvas.height)
+      ctx.strokeStyle = '#10b981'
+      ctx.lineWidth = 2
+      ctx.setLineDash([5, 5])
+      ctx.strokeRect(loopStartX, 0, loopEndX - loopStartX, canvas.height)
+      ctx.setLineDash([])
+      
+      // Draw loop markers
+      ctx.fillStyle = '#10b981'
+      ctx.beginPath()
+      ctx.moveTo(loopStartX, 0)
+      ctx.lineTo(loopStartX - 10, 15)
+      ctx.lineTo(loopStartX + 10, 15)
+      ctx.closePath()
+      ctx.fill()
+      
+      ctx.beginPath()
+      ctx.moveTo(loopEndX, 0)
+      ctx.lineTo(loopEndX - 10, 15)
+      ctx.lineTo(loopEndX + 10, 15)
+      ctx.closePath()
+      ctx.fill()
+    }
+
     // Draw playhead
     const playheadX = (currentTime / audioBuffer.duration) * canvas.width
     ctx.strokeStyle = '#ef4444'
@@ -643,7 +725,27 @@ export default function MixingStudioPage() {
     }
   }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration])
 
-  // Update EQ nodes in real-time
+  // Rebuild audio graph when effects are toggled (real-time effect updates)
+  useEffect(() => {
+    if (isPlaying && audioBufferRef.current) {
+      const wasPlaying = isPlaying
+      audioSourceRef.current?.stop()
+      setIsPlaying(false)
+      
+      setTimeout(() => {
+        const ctx = initAudioContext()
+        const source = ctx.createBufferSource()
+        source.buffer = audioBufferRef.current
+        audioSourceRef.current = source
+        
+        buildAudioGraph(source, ctx)
+        source.start(0, currentTime)
+        setIsPlaying(true)
+      }, 50)
+    }
+  }, [fxEnabled])
+
+  // Update EQ nodes in real-time (parameter changes)
   useEffect(() => {
     if (fxEnabled.eq && eqLowNodeRef.current) {
       eqLowNodeRef.current.gain.value = fxParams.eq.low
@@ -654,9 +756,9 @@ export default function MixingStudioPage() {
     if (fxEnabled.eq && eqHighNodeRef.current) {
       eqHighNodeRef.current.gain.value = fxParams.eq.high
     }
-  }, [fxParams.eq, fxEnabled.eq])
+  }, [fxParams.eq])
 
-  // Update delay nodes in real-time
+  // Update delay nodes in real-time (parameter changes)
   useEffect(() => {
     if (fxEnabled.delay && delayNodeRef.current) {
       delayNodeRef.current.delayTime.value = fxParams.delay.time
@@ -664,15 +766,15 @@ export default function MixingStudioPage() {
     if (fxEnabled.delay && delayFeedbackNodeRef.current) {
       delayFeedbackNodeRef.current.gain.value = fxParams.delay.feedback
     }
-  }, [fxParams.delay, fxEnabled.delay])
+  }, [fxParams.delay])
 
-  // Update compressor in real-time
+  // Update compressor in real-time (parameter changes)
   useEffect(() => {
     if (fxEnabled.compression && compressorNodeRef.current) {
       compressorNodeRef.current.threshold.value = fxParams.compression.threshold
       compressorNodeRef.current.ratio.value = fxParams.compression.ratio
     }
-  }, [fxParams.compression, fxEnabled.compression])
+  }, [fxParams.compression])
 
   // Update master volume in real-time
   useEffect(() => {
@@ -913,8 +1015,8 @@ export default function MixingStudioPage() {
           >
             <canvas
               ref={waveformCanvasRef}
-              className="w-full h-full cursor-crosshair"
-              style={{ minHeight: '120px', maxHeight: '200px' }}
+              className="w-full h-full"
+              style={{ minHeight: '120px', maxHeight: '200px', cursor: isDraggingPlayhead ? 'grabbing' : 'default' }}
               onMouseDown={handleWaveformMouseDown}
               onMouseMove={handleWaveformMouseMove}
               onMouseUp={handleWaveformMouseUp}
@@ -923,7 +1025,7 @@ export default function MixingStudioPage() {
 
             {/* Trim/Fade Controls */}
             {tracks.length > 0 && (
-              <div className="absolute top-2 right-2 flex items-center gap-2 bg-[#1a1a2e]/90 backdrop-blur rounded-lg p-2">
+              <div className="absolute top-2 right-2 flex items-center gap-2 bg-[#1a1a2e]/90 backdrop-blur rounded-lg p-2 flex-wrap">
                 <button
                   onClick={handleTrim}
                   disabled={selectionStart === null || selectionEnd === null}
@@ -939,6 +1041,35 @@ export default function MixingStudioPage() {
                   <RotateCcw className="w-3 h-3" />
                   Reset
                 </button>
+                <button
+                  onClick={() => {
+                    if (selectionStart !== null && selectionEnd !== null) {
+                      setLoopStart(Math.min(selectionStart, selectionEnd))
+                      setLoopEnd(Math.max(selectionStart, selectionEnd))
+                      setIsLooping(true)
+                      setSelectionStart(null)
+                      setSelectionEnd(null)
+                    } else {
+                      alert('Select a region first to set loop')
+                    }
+                  }}
+                  disabled={selectionStart === null || selectionEnd === null}
+                  className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+                    isLooping ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] disabled:opacity-50'
+                  }`}
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  {isLooping ? 'Loop On' : 'Loop'}
+                </button>
+                {isLooping && (
+                  <button
+                    onClick={() => setIsLooping(false)}
+                    className="flex items-center gap-1 px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-xs transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                    Clear
+                  </button>
+                )}
                 <div className="w-px h-4 bg-[#2a2a4a]" />
                 <div className="flex items-center gap-1">
                   <span className="text-xs text-slate-400">Fade In:</span>
