@@ -3,10 +3,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { 
-  Play, Pause, Stop, SkipBack, SkipForward, RotateCcw, 
+  Play, Pause, Square, SkipBack, SkipForward, RotateCcw, 
   Volume2, Layers, Plus, Waves, Settings2, Scissors, 
   Maximize2, Undo, Redo, Mic, Music, MessageSquare, 
-  Save, Upload, Trash2, X, Layout3, ChevronRight 
+  Save, Upload, Trash2, X, Layout, ChevronRight 
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -271,7 +271,7 @@ export default function MixingStudioPage() {
             {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
           </button>
           <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
-            <Stop className="w-4 h-4" />
+            <Square className="w-4 h-4" />
           </button>
           <button className="p-2 hover:bg-[#2a2a4a] rounded transition-colors">
             <SkipForward className="w-4 h-4" />
@@ -397,7 +397,7 @@ export default function MixingStudioPage() {
           {/* AutoMix AI */}
           <div className="p-4 border-t border-[#2a2a4a]">
             <div className="flex items-center gap-2 mb-2">
-              <Layout3 className="w-4 h-4 text-emerald-400" />
+              <Layout className="w-4 h-4 text-emerald-400" />
               <span className="text-sm font-medium">AutoMix AI</span>
             </div>
             <button className="w-full py-2 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded-lg text-sm transition-colors">
