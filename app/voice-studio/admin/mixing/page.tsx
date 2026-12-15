@@ -41,29 +41,21 @@ export default function MixingStudioPage() {
 
   // Effect nodes
   const reverbNodeRef = useRef<ConvolverNode | null>(null)
-  const reverbBypassRef = useRef<GainNode | null>(null)
   const delayNodeRef = useRef<DelayNode | null>(null)
   const delayFeedbackNodeRef = useRef<GainNode | null>(null)
-  const delayBypassRef = useRef<GainNode | null>(null)
   const eqLowNodeRef = useRef<BiquadFilterNode | null>(null)
   const eqMidNodeRef = useRef<BiquadFilterNode | null>(null)
   const eqHighNodeRef = useRef<BiquadFilterNode | null>(null)
-  const eqBypassRef = useRef<GainNode | null>(null)
   const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null)
-  const compressorBypassRef = useRef<GainNode | null>(null)
   const denoiseHighPassRef = useRef<BiquadFilterNode | null>(null)
-  const denoiseBypassRef = useRef<GainNode | null>(null)
   const freshAirNodeRef = useRef<BiquadFilterNode | null>(null)
-  const freshAirBypassRef = useRef<GainNode | null>(null)
   const saturationNodeRef = useRef<WaveShaperNode | null>(null)
   const saturationMixNodeRef = useRef<GainNode | null>(null)
   const saturationDryNodeRef = useRef<GainNode | null>(null)
-  const saturationBypassRef = useRef<GainNode | null>(null)
   const gainNodeRef = useRef<GainNode | null>(null)
   const voiceChangerFormantRef = useRef<BiquadFilterNode | null>(null)
   const voiceChangerModulatorRef = useRef<OscillatorNode | null>(null)
   const voiceChangerModGainRef = useRef<GainNode | null>(null)
-  const voiceChangerBypassRef = useRef<GainNode | null>(null)
 
   // Trim/Fade
   const [selectionStart, setSelectionStart] = useState<number | null>(null)
@@ -204,10 +196,6 @@ export default function MixingStudioPage() {
     let lastNode: AudioNode = source
 
     // Denoise (Simple high-pass filter for low-frequency noise removal)
-    const denoiseBypass = ctx.createGain()
-    denoiseBypass.gain.value = fxEnabled.denoise ? 1 : 0
-    denoiseBypassRef.current = denoiseBypass
-    
     if (fxEnabled.denoise) {
       const highPass = ctx.createBiquadFilter()
       highPass.type = 'highpass'
@@ -218,17 +206,10 @@ export default function MixingStudioPage() {
       denoiseHighPassRef.current = highPass
 
       lastNode.connect(highPass)
-      highPass.connect(denoiseBypass)
-    } else {
-      lastNode.connect(denoiseBypass)
+      lastNode = highPass
     }
-    lastNode = denoiseBypass
 
     // Fresh Air (High-frequency enhancement)
-    const freshAirBypass = ctx.createGain()
-    freshAirBypass.gain.value = fxEnabled.freshAir ? 1 : 0
-    freshAirBypassRef.current = freshAirBypass
-    
     if (fxEnabled.freshAir) {
       const freshAir = ctx.createBiquadFilter()
       freshAir.type = 'highshelf'
@@ -238,17 +219,10 @@ export default function MixingStudioPage() {
       freshAirNodeRef.current = freshAir
 
       lastNode.connect(freshAir)
-      freshAir.connect(freshAirBypass)
-    } else {
-      lastNode.connect(freshAirBypass)
+      lastNode = freshAir
     }
-    lastNode = freshAirBypass
 
     // Saturation
-    const saturationBypass = ctx.createGain()
-    saturationBypass.gain.value = fxEnabled.saturation ? 1 : 0
-    saturationBypassRef.current = saturationBypass
-    
     if (fxEnabled.saturation) {
       const saturation = ctx.createWaveShaper()
       const drive = fxParams.saturation.drive
@@ -276,17 +250,10 @@ export default function MixingStudioPage() {
       saturation.connect(saturationMix)
       saturationDry.connect(saturationOutput)
       saturationMix.connect(saturationOutput)
-      saturationOutput.connect(saturationBypass)
-    } else {
-      lastNode.connect(saturationBypass)
+      lastNode = saturationOutput
     }
-    lastNode = saturationBypass
 
     // EQ
-    const eqBypass = ctx.createGain()
-    eqBypass.gain.value = fxEnabled.eq ? 1 : 0
-    eqBypassRef.current = eqBypass
-    
     if (fxEnabled.eq) {
       const eqLow = ctx.createBiquadFilter()
       eqLow.type = 'lowshelf'
@@ -310,17 +277,10 @@ export default function MixingStudioPage() {
       lastNode.connect(eqLow)
       eqLow.connect(eqMid)
       eqMid.connect(eqHigh)
-      eqHigh.connect(eqBypass)
-    } else {
-      lastNode.connect(eqBypass)
+      lastNode = eqHigh
     }
-    lastNode = eqBypass
 
     // Compression
-    const compressorBypass = ctx.createGain()
-    compressorBypass.gain.value = fxEnabled.compression ? 1 : 0
-    compressorBypassRef.current = compressorBypass
-    
     if (fxEnabled.compression) {
       const compressor = ctx.createDynamicsCompressor()
       compressor.threshold.value = fxParams.compression.threshold
@@ -331,17 +291,10 @@ export default function MixingStudioPage() {
       compressorNodeRef.current = compressor
 
       lastNode.connect(compressor)
-      compressor.connect(compressorBypass)
-    } else {
-      lastNode.connect(compressorBypass)
+      lastNode = compressor
     }
-    lastNode = compressorBypass
 
     // Delay
-    const delayBypass = ctx.createGain()
-    delayBypass.gain.value = fxEnabled.delay ? 1 : 0
-    delayBypassRef.current = delayBypass
-    
     if (fxEnabled.delay) {
       const delay = ctx.createDelay(2)
       delay.delayTime.value = fxParams.delay.time
@@ -370,17 +323,10 @@ export default function MixingStudioPage() {
       const delayMixer = ctx.createGain()
       delayDry.connect(delayMixer)
       delayWet.connect(delayMixer)
-      delayMixer.connect(delayBypass)
-    } else {
-      lastNode.connect(delayBypass)
+      lastNode = delayMixer
     }
-    lastNode = delayBypass
 
     // Reverb
-    const reverbBypass = ctx.createGain()
-    reverbBypass.gain.value = fxEnabled.reverb ? 1 : 0
-    reverbBypassRef.current = reverbBypass
-    
     if (fxEnabled.reverb) {
       const reverb = ctx.createConvolver()
       const impulse = createReverbImpulse(fxParams.reverb.decay, fxParams.reverb.decay)
@@ -400,11 +346,8 @@ export default function MixingStudioPage() {
       const reverbMixer = ctx.createGain()
       reverbDry.connect(reverbMixer)
       reverbWet.connect(reverbMixer)
-      reverbMixer.connect(reverbBypass)
-    } else {
-      lastNode.connect(reverbBypass)
+      lastNode = reverbMixer
     }
-    lastNode = reverbBypass
 
     // Gain
     if (fxEnabled.gain) {
@@ -611,13 +554,19 @@ export default function MixingStudioPage() {
       source.buffer = audioBufferRef.current
       audioSourceRef.current = source
 
+      // Set loop parameters if looping
+      if (isLooping) {
+        source.loop = true
+        source.loopStart = loopStart
+        source.loopEnd = loopEnd
+      } else {
+        source.loop = false
+      }
+
       // Handle audio end
       source.onended = () => {
-        // Restart if looping
-        if (isLooping) {
-          setCurrentTime(loopStart)
-          setTimeout(() => restartPlayback(loopStart), 50)
-        } else {
+        // Only stop if not looping
+        if (!isLooping) {
           setIsPlaying(false)
           isPlayingRef.current = false
         }
@@ -654,25 +603,11 @@ export default function MixingStudioPage() {
           return
         }
         
-        // Check for loop
-        if (isLooping && elapsed >= loopEnd) {
-          audioSourceRef.current?.stop()
-          setCurrentTime(loopStart)
-          setTimeout(() => restartPlayback(loopStart), 50)
-          return
-        }
-        
-        // Check for end
-        if (elapsed >= audioBufferRef.current.duration) {
-          if (isLooping) {
-            audioSourceRef.current?.stop()
-            setCurrentTime(loopStart)
-            setTimeout(() => restartPlayback(loopStart), 50)
-          } else {
-            setIsPlaying(false)
-            isPlayingRef.current = false
-            setCurrentTime(0)
-          }
+        // Check for end (only if not looping - native loop handles it)
+        if (!isLooping && elapsed >= audioBufferRef.current.duration) {
+          setIsPlaying(false)
+          isPlayingRef.current = false
+          setCurrentTime(0)
           return
         }
         
@@ -690,74 +625,6 @@ export default function MixingStudioPage() {
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current)
     }
-  }
-
-  const restartPlayback = (startTime: number) => {
-    const ctx = initAudioContext()
-    const source = ctx.createBufferSource()
-    source.buffer = audioBufferRef.current
-    audioSourceRef.current = source
-    
-    // Handle audio end
-    source.onended = () => {
-      // Only stop if not looping
-      if (!isLooping) {
-        setIsPlaying(false)
-        isPlayingRef.current = false
-      }
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current)
-      }
-    }
-    
-    buildAudioGraph(source, ctx)
-    source.start(0, startTime)
-    setIsPlaying(true)
-    isPlayingRef.current = true
-    
-    // Restart timing loop
-    const loopStartTime = ctx.currentTime - startTime
-    const updateTime = () => {
-      if (!isPlayingRef.current || !audioBufferRef.current) {
-        return
-      }
-      const elapsed = ctx.currentTime - loopStartTime
-      setCurrentTime(elapsed)
-      
-      // Check for clip end
-      if (clipEnd !== null && elapsed >= clipEnd) {
-        audioSourceRef.current?.stop()
-        setIsPlaying(false)
-        isPlayingRef.current = false
-        setCurrentTime(clipStart)
-        return
-      }
-      
-      // Check for loop
-      if (isLooping && elapsed >= loopEnd) {
-        audioSourceRef.current?.stop()
-        setCurrentTime(loopStart)
-        setTimeout(() => restartPlayback(loopStart), 50)
-        return
-      }
-      
-      // Check for end
-      if (elapsed >= audioBufferRef.current.duration) {
-        if (isLooping) {
-          audioSourceRef.current?.stop()
-          setCurrentTime(loopStart)
-          setTimeout(() => restartPlayback(loopStart), 50)
-        } else {
-          setIsPlaying(false)
-          isPlayingRef.current = false
-          setCurrentTime(0)
-        }
-        return
-      }
-      
-      animationFrameRef.current = requestAnimationFrame(updateTime)
-    }
-    animationFrameRef.current = requestAnimationFrame(updateTime)
   }
 
   const handleSeek = (time: number) => {
@@ -1305,29 +1172,35 @@ export default function MixingStudioPage() {
     }
   }, [currentTime, selectionStart, selectionEnd, fadeInDuration, fadeOutDuration, isLooping, loopStart, loopEnd, clipStart, clipEnd, trimStart, trimEnd])
 
-  // Rebuild audio graph when effects are toggled (real-time effect updates)
-  // NOTE: This is disabled to allow real-time effect toggling without restarting playback
-  // Effects now use bypass gain nodes for real-time enable/disable
-  // useEffect(() => {
-  //   if (isPlayingRef.current && audioBufferRef.current) {
-  //     const wasPlaying = isPlayingRef.current
-  //     audioSourceRef.current?.stop()
-  //     setIsPlaying(false)
-  //     isPlayingRef.current = false
-  //     
-  //     setTimeout(() => {
-  //       const ctx = initAudioContext()
-  //       const source = ctx.createBufferSource()
-  //       source.buffer = audioBufferRef.current
-  //       audioSourceRef.current = source
-  //       
-  //       buildAudioGraph(source, ctx)
-  //       source.start(0, currentTime)
-  //       setIsPlaying(true)
-  //       isPlayingRef.current = true
-  //     }, 50)
-  //   }
-  // }, [fxEnabled])
+  // Rebuild audio graph when effects are toggled
+  useEffect(() => {
+    if (isPlayingRef.current && audioBufferRef.current) {
+      const wasPlaying = isPlayingRef.current
+      const currentPlayTime = currentTime
+      audioSourceRef.current?.stop()
+      setIsPlaying(false)
+      isPlayingRef.current = false
+      
+      setTimeout(() => {
+        const ctx = initAudioContext()
+        const source = ctx.createBufferSource()
+        source.buffer = audioBufferRef.current
+        audioSourceRef.current = source
+        
+        // Set loop parameters if looping
+        if (isLooping) {
+          source.loop = true
+          source.loopStart = loopStart
+          source.loopEnd = loopEnd
+        }
+        
+        buildAudioGraph(source, ctx)
+        source.start(0, currentPlayTime)
+        setIsPlaying(true)
+        isPlayingRef.current = true
+      }, 50)
+    }
+  }, [fxEnabled])
 
   // Update EQ nodes in real-time (parameter changes)
   useEffect(() => {
@@ -1374,49 +1247,6 @@ export default function MixingStudioPage() {
       denoiseHighPassRef.current.frequency.value = frequency
     }
   }, [fxParams.denoise.amount])
-
-  // Update effect bypass nodes in real-time
-  useEffect(() => {
-    if (denoiseBypassRef.current) {
-      denoiseBypassRef.current.gain.value = fxEnabled.denoise ? 1 : 0
-    }
-  }, [fxEnabled.denoise])
-
-  useEffect(() => {
-    if (freshAirBypassRef.current) {
-      freshAirBypassRef.current.gain.value = fxEnabled.freshAir ? 1 : 0
-    }
-  }, [fxEnabled.freshAir])
-
-  useEffect(() => {
-    if (saturationBypassRef.current) {
-      saturationBypassRef.current.gain.value = fxEnabled.saturation ? 1 : 0
-    }
-  }, [fxEnabled.saturation])
-
-  useEffect(() => {
-    if (eqBypassRef.current) {
-      eqBypassRef.current.gain.value = fxEnabled.eq ? 1 : 0
-    }
-  }, [fxEnabled.eq])
-
-  useEffect(() => {
-    if (compressorBypassRef.current) {
-      compressorBypassRef.current.gain.value = fxEnabled.compression ? 1 : 0
-    }
-  }, [fxEnabled.compression])
-
-  useEffect(() => {
-    if (delayBypassRef.current) {
-      delayBypassRef.current.gain.value = fxEnabled.delay ? 1 : 0
-    }
-  }, [fxEnabled.delay])
-
-  useEffect(() => {
-    if (reverbBypassRef.current) {
-      reverbBypassRef.current.gain.value = fxEnabled.reverb ? 1 : 0
-    }
-  }, [fxEnabled.reverb])
 
   // Update fresh air in real-time
   useEffect(() => {
@@ -1745,27 +1575,47 @@ export default function MixingStudioPage() {
                 </button>
                 <button
                   onClick={() => {
-                    if (selectionStart !== null && selectionEnd !== null) {
-                      const start = Math.min(selectionStart, selectionEnd)
-                      const end = Math.max(selectionStart, selectionEnd)
-                      // Allow any valid region, even small ones
-                      if (end >= start && end - start >= 0.1) {
-                        setLoopStart(start)
-                        setLoopEnd(end)
-                        setIsLooping(true)
-                        setSelectionStart(null)
-                        setSelectionEnd(null)
-                      } else {
-                        alert('Loop region must be at least 0.1 seconds')
+                    if (isLooping) {
+                      // Turn off loop
+                      setIsLooping(false)
+                      if (audioSourceRef.current) {
+                        audioSourceRef.current.loop = false
                       }
                     } else {
-                      // Loop entire audio if no selection
-                      if (audioBufferRef.current) {
-                        setLoopStart(0)
-                        setLoopEnd(audioBufferRef.current.duration)
-                        setIsLooping(true)
+                      if (selectionStart !== null && selectionEnd !== null) {
+                        const start = Math.min(selectionStart, selectionEnd)
+                        const end = Math.max(selectionStart, selectionEnd)
+                        // Allow any valid region, even small ones
+                        if (end >= start && end - start >= 0.1) {
+                          setLoopStart(start)
+                          setLoopEnd(end)
+                          setIsLooping(true)
+                          setSelectionStart(null)
+                          setSelectionEnd(null)
+                          // Update source loop parameters if playing
+                          if (audioSourceRef.current) {
+                            audioSourceRef.current.loop = true
+                            audioSourceRef.current.loopStart = start
+                            audioSourceRef.current.loopEnd = end
+                          }
+                        } else {
+                          alert('Loop region must be at least 0.1 seconds')
+                        }
                       } else {
-                        alert('Please load an audio file first')
+                        // Loop entire audio if no selection
+                        if (audioBufferRef.current) {
+                          setLoopStart(0)
+                          setLoopEnd(audioBufferRef.current.duration)
+                          setIsLooping(true)
+                          // Update source loop parameters if playing
+                          if (audioSourceRef.current) {
+                            audioSourceRef.current.loop = true
+                            audioSourceRef.current.loopStart = 0
+                            audioSourceRef.current.loopEnd = audioBufferRef.current.duration
+                          }
+                        } else {
+                          alert('Please load an audio file first')
+                        }
                       }
                     }
                   }}
