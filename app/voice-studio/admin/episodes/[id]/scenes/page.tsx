@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { Plus, Edit, Trash2, Film, ArrowLeft } from 'lucide-react'
+import { Plus, Edit, Trash2, Film, ArrowLeft, Video } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -19,6 +19,7 @@ export default function ScenesPage() {
     scene_number: 1,
     title: '',
     description: '',
+    video_url: '',
   })
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export default function ScenesPage() {
       }
       setShowModal(false)
       setEditingId(null)
-      setFormData({ scene_number: formData.scene_number + 1, title: '', description: '' })
+      setFormData({ scene_number: formData.scene_number + 1, title: '', description: '', video_url: '' })
       loadScenes()
     } catch (error) {
       console.error('Failed to save scene:', error)
@@ -87,6 +88,7 @@ export default function ScenesPage() {
       scene_number: scene.scene_number,
       title: scene.title,
       description: scene.description || '',
+      video_url: scene.video_url || '',
     })
     setShowModal(true)
   }
@@ -148,9 +150,17 @@ export default function ScenesPage() {
                 <div className="w-16 h-16 bg-purple-500/20 rounded-lg flex items-center justify-center text-purple-400">
                   <Film className="w-8 h-8" />
                 </div>
-                <span className="px-3 py-1 bg-slate-500/20 text-slate-400 text-xs rounded-full">
-                  Scene {scene.scene_number}
-                </span>
+                <div className="flex flex-col gap-2">
+                  <span className="px-3 py-1 bg-slate-500/20 text-slate-400 text-xs rounded-full">
+                    Scene {scene.scene_number}
+                  </span>
+                  {scene.video_url && (
+                    <span className="px-3 py-1 bg-amber-500/20 text-amber-400 text-xs rounded-full flex items-center gap-1">
+                      <Video className="w-3 h-3" />
+                      Video
+                    </span>
+                  )}
+                </div>
               </div>
               <h3 className="text-xl font-semibold mb-2">{scene.title}</h3>
               <p className="text-sm text-slate-400 mb-4">{scene.description}</p>
@@ -212,6 +222,19 @@ export default function ScenesPage() {
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     rows={3}
                   />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Video URL (YouTube)</label>
+                  <input
+                    type="text"
+                    value={formData.video_url}
+                    onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <p className="text-xs text-slate-400 mt-1">
+                    This video will be used for all dialogue lines in this scene
+                  </p>
                 </div>
                 <div className="flex gap-3 justify-end">
                   <button
