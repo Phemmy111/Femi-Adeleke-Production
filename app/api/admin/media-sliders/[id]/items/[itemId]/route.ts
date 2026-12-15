@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 // PATCH update item (order, etc.)
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string; itemId: string } }
+  { params }: { params: Promise<{ id: string; itemId: string }> }
 ) {
   try {
     const { userId } = await auth()
@@ -15,9 +15,12 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Await params (Next.js 15+)
+    const { id, itemId } = await params
+
     // Temporary: Skip admin check for development
     // TODO: Re-enable proper admin check after database setup
-    console.log('PATCH slider item - userId:', userId, 'sliderId:', params.id, 'itemId:', params.itemId)
+    console.log('PATCH slider item - userId:', userId, 'sliderId:', id, 'itemId:', itemId)
 
     const body = await request.json()
     const { order_index } = body
@@ -28,7 +31,7 @@ export async function PATCH(
     const { data: item, error } = await supabaseAdmin
       .from('media_slider_items')
       .update(updateData)
-      .eq('id', params.itemId)
+      .eq('id', itemId)
       .select()
       .single()
 
@@ -46,7 +49,7 @@ export async function PATCH(
 // DELETE item
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string; itemId: string } }
+  { params }: { params: Promise<{ id: string; itemId: string }> }
 ) {
   try {
     const { userId } = await auth()
@@ -54,15 +57,18 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Await params (Next.js 15+)
+    const { id, itemId } = await params
+
     // Temporary: Skip admin check for development
     // TODO: Re-enable proper admin check after database setup
-    console.log('DELETE slider item - userId:', userId, 'sliderId:', params.id, 'itemId:', params.itemId)
+    console.log('DELETE slider item - userId:', userId, 'sliderId:', id, 'itemId:', itemId)
 
     // Get item info to delete file from storage
     const { data: item } = await supabaseAdmin
       .from('media_slider_items')
       .select('file_path')
-      .eq('id', params.itemId)
+      .eq('id', itemId)
       .single()
 
     if (item) {
@@ -79,7 +85,7 @@ export async function DELETE(
     const { error } = await supabaseAdmin
       .from('media_slider_items')
       .delete()
-      .eq('id', params.itemId)
+      .eq('id', itemId)
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })

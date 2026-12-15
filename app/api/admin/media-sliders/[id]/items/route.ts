@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 // POST add item to slider
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { userId } = await auth()
@@ -15,9 +15,12 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Await params (Next.js 15+)
+    const { id } = await params
+
     // Temporary: Skip admin check for development
     // TODO: Re-enable proper admin check after database setup
-    console.log('POST slider item - userId:', userId, 'sliderId:', params.id)
+    console.log('POST slider item - userId:', userId, 'sliderId:', id)
 
     const formData = await request.formData()
     const file = formData.get('file') as File
@@ -63,7 +66,7 @@ export async function POST(
     const { data: maxOrder } = await supabaseAdmin
       .from('media_slider_items')
       .select('order_index')
-      .eq('slider_id', params.id)
+      .eq('slider_id', id)
       .order('order_index', { ascending: false })
       .limit(1)
       .single()
@@ -76,7 +79,7 @@ export async function POST(
     const { data: item, error: dbError } = await supabaseAdmin
       .from('media_slider_items')
       .insert({
-        slider_id: params.id,
+        slider_id: id,
         media_type: mediaType,
         file_path: filePath,
         file_name: file.name,

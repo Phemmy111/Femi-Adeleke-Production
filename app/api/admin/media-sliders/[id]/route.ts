@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 // PATCH update slider
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { userId } = await auth()
@@ -15,9 +15,12 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Await params (Next.js 15+)
+    const { id } = await params
+
     // Temporary: Skip admin check for development
     // TODO: Re-enable proper admin check after database setup
-    console.log('PATCH slider - userId:', userId, 'sliderId:', params.id)
+    console.log('PATCH slider - userId:', userId, 'sliderId:', id)
 
     const body = await request.json()
     const { name, target_page, transition_type, slide_duration, is_active } = body
@@ -32,7 +35,7 @@ export async function PATCH(
     const { data: slider, error } = await supabaseAdmin
       .from('media_sliders')
       .update(updateData)
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single()
 
@@ -50,7 +53,7 @@ export async function PATCH(
 // DELETE slider
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { userId } = await auth()
@@ -58,14 +61,17 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Await params (Next.js 15+)
+    const { id } = await params
+
     // Temporary: Skip admin check for development
     // TODO: Re-enable proper admin check after database setup
-    console.log('DELETE slider - userId:', userId, 'sliderId:', params.id)
+    console.log('DELETE slider - userId:', userId, 'sliderId:', id)
 
     const { error } = await supabaseAdmin
       .from('media_sliders')
       .delete()
-      .eq('id', params.id)
+      .eq('id', id)
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
