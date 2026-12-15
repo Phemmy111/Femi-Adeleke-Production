@@ -182,16 +182,18 @@ export default function MixingStudioPage() {
     return impulse
   }
 
-  const buildAudioGraph = (source: AudioBufferSourceNode, ctx: AudioContext) => {
+  const buildAudioGraph = (source: AudioBufferSourceNode, ctx: AudioContext | OfflineAudioContext) => {
     // Create master gain
     const masterGain = ctx.createGain()
     masterGain.gain.value = masterVolume
     masterGainRef.current = masterGain
 
-    // Create analyser for visualization
-    const analyser = ctx.createAnalyser()
-    analyser.fftSize = 2048
-    analyserRef.current = analyser
+    // Create analyser for visualization (only for realtime context)
+    if (ctx instanceof AudioContext) {
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 2048
+      analyserRef.current = analyser
+    }
 
     // Create effect nodes
     let lastNode: AudioNode = source
@@ -582,10 +584,14 @@ export default function MixingStudioPage() {
       }
     }
 
-    // Connect to master gain and analyser
+    // Connect to master gain and analyser (analyser only for realtime context)
     lastNode.connect(masterGain)
-    masterGain.connect(analyser)
-    analyser.connect(ctx.destination)
+    if (analyserRef.current) {
+      masterGain.connect(analyserRef.current)
+      analyserRef.current.connect(ctx.destination)
+    } else {
+      masterGain.connect(ctx.destination)
+    }
   }
 
   const handlePlayPause = async () => {
@@ -1437,8 +1443,131 @@ export default function MixingStudioPage() {
     setTracks(tracks.filter(t => t.id !== id))
   }
 
-  const handleSave = () => {
-    alert('Mix saved! (This is a placeholder - actual save would mix and export audio)')
+  const handleSave = async () => {
+    if (!audioBufferRef.current) {
+      alert('No audio loaded to export')
+      return
+    }
+
+    try {
+      // Determine export region (use clip if set, otherwise full audio)
+      const exportStart = clipEnd !== null ? clipStart : 0
+      const exportEnd = clipEnd !== null ? clipEnd : audioBufferRef.current.duration
+      const exportDuration = exportEnd - exportStart
+      
+      // Create source buffer for export region
+      const sampleRate = audioBufferRef.current.sampleRate
+      const startSample = Math.floor(exportStart * sampleRate)
+      const endSample = Math.floor(exportEnd * sampleRate)
+      const length = endSample - startSample
+      
+      // Create offline audio context for rendering
+      const offlineCtx = new OfflineAudioContext(
+        audioBufferRef.current.numberOfChannels,
+        length,
+        sampleRate
+      )
+      
+      const exportBuffer = offlineCtx.createBuffer(
+        audioBufferRef.current.numberOfChannels,
+        length,
+        sampleRate
+      )
+      
+      // Copy data for each channel
+      for (let channel = 0; channel < audioBufferRef.current.numberOfChannels; channel++) {
+        const channelData = audioBufferRef.current.getChannelData(channel)
+        const exportData = exportBuffer.getChannelData(channel)
+        for (let i = 0; i < length; i++) {
+          exportData[i] = channelData[startSample + i]
+        }
+      }
+
+      // Create source buffer
+      const source = offlineCtx.createBufferSource()
+      source.buffer = exportBuffer
+
+      // Build audio graph with effects
+      buildAudioGraph(source, offlineCtx)
+
+      // Start rendering
+      source.start(0)
+      const renderedBuffer = await offlineCtx.startRendering()
+
+      // Convert to WAV
+      const wavBlob = audioBufferToWav(renderedBuffer)
+      
+      // Create download link
+      const url = URL.createObjectURL(wavBlob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `mix_${selectedRecording?.dialogue_line?.character?.name || 'audio'}_${Date.now()}.wav`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+
+      alert('Mix exported successfully!')
+    } catch (error) {
+      console.error('Export error:', error)
+      alert('Failed to export mix. Please try again.')
+    }
+  }
+
+  // Convert AudioBuffer to WAV format
+  const audioBufferToWav = (buffer: AudioBuffer): Blob => {
+    const numChannels = buffer.numberOfChannels
+    const sampleRate = buffer.sampleRate
+    const format = 1 // PCM
+    const bitDepth = 16
+    
+    const bytesPerSample = bitDepth / 8
+    const blockAlign = numChannels * bytesPerSample
+    
+    const dataLength = buffer.length * blockAlign
+    const bufferLength = 44 + dataLength
+    
+    const arrayBuffer = new ArrayBuffer(bufferLength)
+    const view = new DataView(arrayBuffer)
+    
+    // WAV header
+    writeString(view, 0, 'RIFF')
+    view.setUint32(4, 36 + dataLength, true)
+    writeString(view, 8, 'WAVE')
+    writeString(view, 12, 'fmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, format, true)
+    view.setUint16(22, numChannels, true)
+    view.setUint32(24, sampleRate, true)
+    view.setUint32(28, sampleRate * blockAlign, true)
+    view.setUint16(32, blockAlign, true)
+    view.setUint16(34, bitDepth, true)
+    writeString(view, 36, 'data')
+    view.setUint32(40, dataLength, true)
+    
+    // Write audio data
+    const channels = []
+    for (let i = 0; i < numChannels; i++) {
+      channels.push(buffer.getChannelData(i))
+    }
+    
+    let offset = 44
+    for (let i = 0; i < buffer.length; i++) {
+      for (let channel = 0; channel < numChannels; channel++) {
+        const sample = Math.max(-1, Math.min(1, channels[channel][i]))
+        const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF
+        view.setInt16(offset, intSample, true)
+        offset += 2
+      }
+    }
+    
+    return new Blob([arrayBuffer], { type: 'audio/wav' })
+  }
+  
+  const writeString = (view: DataView, offset: number, string: string) => {
+    for (let i = 0; i < string.length; i++) {
+      view.setUint8(offset + i, string.charCodeAt(i))
+    }
   }
 
   const getStatusIcon = (status: string) => {
