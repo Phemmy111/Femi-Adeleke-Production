@@ -19,6 +19,18 @@ export default function RehearsalsPage() {
     jitsi_room_url: '',
   })
 
+  const generateJitsiUrl = (title: string) => {
+    // Generate a room name from the title (lowercase, replace spaces with hyphens)
+    const roomName = title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .substring(0, 50) // Limit to 50 characters
+    const randomSuffix = Math.random().toString(36).substring(2, 8)
+    return `https://meet.jit.si/${roomName}-${randomSuffix}`
+  }
+
   useEffect(() => {
     loadRehearsals()
   }, [])
@@ -74,6 +86,14 @@ export default function RehearsalsPage() {
     } catch (error) {
       console.error('Failed to save rehearsal:', error)
       alert('Failed to save rehearsal. Please try again.')
+    }
+  }
+
+  const handleTitleChange = (value: string) => {
+    setFormData({ ...formData, title: value })
+    // Auto-generate Jitsi URL only when creating new rehearsal (not editing)
+    if (!editingId && value) {
+      setFormData({ ...formData, title: value, jitsi_room_url: generateJitsiUrl(value) })
     }
   }
 
@@ -262,7 +282,7 @@ export default function RehearsalsPage() {
                     type="text"
                     required
                     value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    onChange={(e) => handleTitleChange(e.target.value)}
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
@@ -287,16 +307,28 @@ export default function RehearsalsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Jitsi Room URL *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.jitsi_room_url}
-                    onChange={(e) => setFormData({ ...formData, jitsi_room_url: e.target.value })}
-                    placeholder="https://meet.jit.si/your-room-name"
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={formData.jitsi_room_url}
+                      onChange={(e) => setFormData({ ...formData, jitsi_room_url: e.target.value })}
+                      placeholder="https://meet.jit.si/your-room-name"
+                      className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    {!editingId && (
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, jitsi_room_url: generateJitsiUrl(formData.title) })}
+                        className="px-4 py-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm transition-colors"
+                        title="Regenerate URL"
+                      >
+                        🔄
+                      </button>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-400 mt-1">
-                    This will open in a new tab for longer calls
+                    Auto-generated from title. Click 🔄 to regenerate. This will open in a new tab for longer calls.
                   </p>
                 </div>
                 <div className="flex gap-3 justify-end">
