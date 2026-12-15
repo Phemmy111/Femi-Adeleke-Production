@@ -5,13 +5,22 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
+    // Test if table exists using pg_catalog (bypasses RLS)
+    const { data: tableExists, error: tableError } = await supabaseAdmin
+      .rpc('check_table_exists', { table_name: 'media_sliders' })
+
+    // Check RLS status using admin client with specific options
+    const { data: rlsStatus, error: rlsError } = await supabaseAdmin
+      .from('media_sliders')
+      .select('count', { head: true, count: 'exact' })
+
     // Test anon client
     const { data: anonData, error: anonError } = await supabase
       .from('media_sliders')
       .select('count')
       .limit(1)
 
-    // Test admin client
+    // Test admin client with RLS bypass
     const { data: adminData, error: adminError } = await supabaseAdmin
       .from('media_sliders')
       .select('count')
@@ -19,6 +28,15 @@ export async function GET() {
 
     return NextResponse.json({
       status: 'ok',
+      tableCheck: {
+        exists: !tableError,
+        error: tableError?.message || null
+      },
+      rlsStatus: {
+        success: !rlsError,
+        error: rlsError?.message || null,
+        count: rlsStatus || null
+      },
       anonClient: {
         success: !anonError,
         error: anonError?.message || null,
