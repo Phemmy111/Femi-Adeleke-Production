@@ -45,6 +45,7 @@ export default function MixingStudioPage() {
   const [isSelecting, setIsSelecting] = useState(false)
   const [fadeInDuration, setFadeInDuration] = useState(0)
   const [fadeOutDuration, setFadeOutDuration] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
 
   // Tracks
   const [tracks, setTracks] = useState<any[]>([])
@@ -243,6 +244,61 @@ export default function MixingStudioPage() {
       setCurrentTime(0)
       setSelectionStart(null)
       setSelectionEnd(null)
+    }
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+
+    const files = e.dataTransfer.files
+    if (files.length === 0) return
+
+    const file = files[0]
+    if (!file.type.startsWith('audio/') && !file.name.endsWith('.mp3') && !file.name.endsWith('.wav') && !file.name.endsWith('.m4a')) {
+      alert('Please drop an audio file (MP3, WAV, M4A)')
+      return
+    }
+
+    const ctx = initAudioContext()
+    
+    try {
+      const arrayBuffer = await file.arrayBuffer()
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer)
+      
+      audioBufferRef.current = audioBuffer
+      setDuration(audioBuffer.duration)
+      
+      const newTrack = {
+        id: Date.now(),
+        name: file.name.replace(/\.[^/.]+$/, ''),
+        type: 'audio',
+        muted: false,
+        solo: false,
+        volume: 0.8,
+        pan: 0,
+        color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+        recordingId: null,
+        audioUrl: null,
+        audioBuffer: audioBuffer,
+      }
+      setTracks([...tracks, newTrack])
+      setSelectedRecording(null)
+      
+      drawStaticWaveform(audioBuffer)
+    } catch (error) {
+      console.error('Error loading audio:', error)
+      alert('Failed to load audio file')
     }
   }
 
@@ -687,7 +743,12 @@ export default function MixingStudioPage() {
           </div>
 
           {/* Waveform Display */}
-          <div className="flex-1 relative bg-[#0d0d1a]">
+          <div 
+            className={`flex-1 relative bg-[#0d0d1a] transition-colors ${isDragging ? 'bg-emerald-900/20' : ''}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
             <canvas
               ref={waveformCanvasRef}
               className="w-full h-full cursor-crosshair"
@@ -748,13 +809,15 @@ export default function MixingStudioPage() {
 
             {/* Drop Zone Overlay */}
             {tracks.length === 0 && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity ${isDragging ? 'opacity-100' : 'opacity-50'}`}>
                 <div className="text-center">
-                  <div className="w-16 h-16 bg-[#1a1a2e] border-2 border-dashed border-[#3a3a5a] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Upload className="w-8 h-8 text-slate-400" />
+                  <div className={`w-16 h-16 bg-[#1a1a2e] border-2 border-dashed rounded-full flex items-center justify-center mx-auto mb-4 transition-colors ${isDragging ? 'border-emerald-500' : 'border-[#3a3a5a]'}`}>
+                    <Upload className={`w-8 h-8 transition-colors ${isDragging ? 'text-emerald-400' : 'text-slate-400'}`} />
                   </div>
-                  <p className="text-slate-400 text-sm mb-2">Tap the layers icon to select audio</p>
-                  <p className="text-slate-500 text-xs">or drop a file here</p>
+                  <p className={`text-sm mb-2 transition-colors ${isDragging ? 'text-emerald-400' : 'text-slate-400'}`}>
+                    {isDragging ? 'Drop audio file here' : 'Tap the layers icon to select audio'}
+                  </p>
+                  <p className="text-slate-500 text-xs">or drag and drop an audio file</p>
                 </div>
               </div>
             )}
