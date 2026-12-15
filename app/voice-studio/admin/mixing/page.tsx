@@ -1487,8 +1487,355 @@ export default function MixingStudioPage() {
       const source = offlineCtx.createBufferSource()
       source.buffer = exportBuffer
 
-      // Build audio graph with effects
-      buildAudioGraph(source, offlineCtx)
+      // Build fresh audio graph for export (don't use refs from main context)
+      let lastNode: AudioNode = source
+
+      // Apply track volume if a track is selected
+      if (tracks.length > 0) {
+        const trackVolume = tracks[0].volume
+        const trackGain = offlineCtx.createGain()
+        trackGain.gain.value = trackVolume
+        lastNode.connect(trackGain)
+        lastNode = trackGain
+      }
+
+      // Apply track pan if a track is selected
+      if (tracks.length > 0) {
+        const trackPan = tracks[0].pan
+        const panner = offlineCtx.createStereoPanner()
+        panner.pan.value = trackPan
+        lastNode.connect(panner)
+        lastNode = panner
+      }
+
+      // Denoise
+      if (fxEnabled.denoise) {
+        const highPass = offlineCtx.createBiquadFilter()
+        highPass.type = 'highpass'
+        const frequency = 20 + (fxParams.denoise.amount / 100) * 480
+        highPass.frequency.value = frequency
+        highPass.Q.value = 0.7
+
+        const gate = offlineCtx.createDynamicsCompressor()
+        gate.threshold.value = -50 + (fxParams.denoise.amount / 100) * 40
+        gate.ratio.value = 12
+        gate.attack.value = 0.005
+        gate.release.value = 0.1
+        gate.knee.value = 6
+
+        lastNode.connect(highPass)
+        highPass.connect(gate)
+        lastNode = gate
+      }
+
+      // Fresh Air
+      if (fxEnabled.freshAir) {
+        const freshAir = offlineCtx.createBiquadFilter()
+        freshAir.type = 'highshelf'
+        freshAir.frequency.value = fxParams.freshAir.frequency
+        freshAir.gain.value = fxParams.freshAir.gain
+        freshAir.Q.value = fxParams.freshAir.q
+
+        lastNode.connect(freshAir)
+        lastNode = freshAir
+      }
+
+      // Saturation
+      if (fxEnabled.saturation) {
+        const saturation = offlineCtx.createWaveShaper()
+        const drive = fxParams.saturation.drive
+        const curve = new Float32Array(44100)
+        for (let i = 0; i < 44100; i++) {
+          const x = (i * 2) / 44100 - 1
+          curve[i] = Math.tanh(x * drive)
+        }
+        saturation.curve = curve
+
+        const saturationMix = offlineCtx.createGain()
+        saturationMix.gain.value = fxParams.saturation.mix
+
+        const saturationDry = offlineCtx.createGain()
+        saturationDry.gain.value = 1 - fxParams.saturation.mix
+
+        const saturationOutput = offlineCtx.createGain()
+        saturationOutput.gain.value = fxParams.saturation.output
+
+        lastNode.connect(saturationDry)
+        lastNode.connect(saturation)
+        saturation.connect(saturationMix)
+        saturationDry.connect(saturationOutput)
+        saturationMix.connect(saturationOutput)
+        lastNode = saturationOutput
+      }
+
+      // EQ
+      if (fxEnabled.eq) {
+        const eqLow = offlineCtx.createBiquadFilter()
+        eqLow.type = 'lowshelf'
+        eqLow.frequency.value = 320
+        eqLow.gain.value = fxParams.eq.low
+
+        const eqMid = offlineCtx.createBiquadFilter()
+        eqMid.type = 'peaking'
+        eqMid.frequency.value = 1000
+        eqMid.Q.value = 0.5
+        eqMid.gain.value = fxParams.eq.mid
+
+        const eqHigh = offlineCtx.createBiquadFilter()
+        eqHigh.type = 'highshelf'
+        eqHigh.frequency.value = 3200
+        eqHigh.gain.value = fxParams.eq.high
+
+        lastNode.connect(eqLow)
+        eqLow.connect(eqMid)
+        eqMid.connect(eqHigh)
+        lastNode = eqHigh
+      }
+
+      // Compression
+      if (fxEnabled.compression) {
+        const compressor = offlineCtx.createDynamicsCompressor()
+        compressor.threshold.value = fxParams.compression.threshold
+        compressor.ratio.value = fxParams.compression.ratio
+        compressor.attack.value = fxParams.compression.attack / 1000
+        compressor.release.value = fxParams.compression.release / 1000
+        compressor.knee.value = 6
+
+        lastNode.connect(compressor)
+        lastNode = compressor
+      }
+
+      // Delay
+      if (fxEnabled.delay) {
+        const delay = offlineCtx.createDelay(2)
+        delay.delayTime.value = fxParams.delay.time
+
+        const delayFeedback = offlineCtx.createGain()
+        delayFeedback.gain.value = fxParams.delay.feedback
+
+        const delayWet = offlineCtx.createGain()
+        delayWet.gain.value = fxParams.delay.wet
+
+        const delayDry = offlineCtx.createGain()
+        delayDry.gain.value = 1 - fxParams.delay.wet
+
+        lastNode.connect(delay)
+        delay.connect(delayFeedback)
+        delayFeedback.connect(delay)
+
+        lastNode.connect(delayDry)
+        delay.connect(delayWet)
+
+        const delayMixer = offlineCtx.createGain()
+        delayDry.connect(delayMixer)
+        delayWet.connect(delayMixer)
+        lastNode = delayMixer
+      }
+
+      // Reverb
+      if (fxEnabled.reverb) {
+        const reverb = offlineCtx.createConvolver()
+        const impulse = createReverbImpulse(fxParams.reverb.decay, fxParams.reverb.decay)
+        reverb.buffer = impulse
+
+        const reverbWet = offlineCtx.createGain()
+        reverbWet.gain.value = fxParams.reverb.wet
+
+        const reverbDry = offlineCtx.createGain()
+        reverbDry.gain.value = 1 - fxParams.reverb.wet
+
+        lastNode.connect(reverbDry)
+        lastNode.connect(reverb)
+        reverb.connect(reverbWet)
+
+        const reverbMixer = offlineCtx.createGain()
+        reverbDry.connect(reverbMixer)
+        reverbWet.connect(reverbMixer)
+        lastNode = reverbMixer
+      }
+
+      // Gain
+      if (fxEnabled.gain) {
+        const gain = offlineCtx.createGain()
+        gain.gain.value = Math.pow(10, fxParams.gain.value / 20)
+        lastNode.connect(gain)
+        lastNode = gain
+      }
+
+      // Voice Changer
+      if (fxEnabled.voiceChanger && fxParams.voiceChanger.type !== 'none') {
+        const type = fxParams.voiceChanger.type
+        const subtype = fxParams.voiceChanger.subtype
+        
+        if (type === 'male') {
+          let detune = -400
+          let formantFreq = 300
+          let formantGain = -3
+          let lowShelfFreq = 200
+          let lowShelfGain = -2
+          
+          if (subtype === 'young') {
+            detune = -200
+            formantFreq = 400
+            formantGain = -1
+            lowShelfFreq = 250
+            lowShelfGain = -1
+          } else if (subtype === 'middle') {
+            detune = -400
+            formantFreq = 300
+            formantGain = -3
+            lowShelfFreq = 200
+            lowShelfGain = -2
+          } else if (subtype === 'elderly') {
+            detune = -600
+            formantFreq = 250
+            formantGain = -5
+            lowShelfFreq = 150
+            lowShelfGain = -4
+          }
+          
+          source.detune.value = detune
+          source.playbackRate.value = 1.0
+          
+          const lowShelf = offlineCtx.createBiquadFilter()
+          lowShelf.type = 'lowshelf'
+          lowShelf.frequency.value = lowShelfFreq
+          lowShelf.gain.value = lowShelfGain
+          lowShelf.Q.value = 0.5
+          
+          const formant = offlineCtx.createBiquadFilter()
+          formant.type = 'peaking'
+          formant.frequency.value = formantFreq
+          formant.gain.value = formantGain
+          formant.Q.value = 1
+          
+          lastNode.connect(lowShelf)
+          lowShelf.connect(formant)
+          lastNode = formant
+        } else if (type === 'female') {
+          let detune = 300
+          let formantFreq = 1500
+          let formantGain = 3
+          let highShelfFreq = 3000
+          let highShelfGain = 2
+          
+          if (subtype === 'young') {
+            detune = 400
+            formantFreq = 2000
+            formantGain = 4
+            highShelfFreq = 4000
+            highShelfGain = 3
+          } else if (subtype === 'middle') {
+            detune = 300
+            formantFreq = 1500
+            formantGain = 3
+            highShelfFreq = 3000
+            highShelfGain = 2
+          } else if (subtype === 'elderly') {
+            detune = 200
+            formantFreq = 1200
+            formantGain = 2
+            highShelfFreq = 2500
+            highShelfGain = 1
+          }
+          
+          source.detune.value = detune
+          source.playbackRate.value = 1.0
+          
+          const highShelf = offlineCtx.createBiquadFilter()
+          highShelf.type = 'highshelf'
+          highShelf.frequency.value = highShelfFreq
+          highShelf.gain.value = highShelfGain
+          highShelf.Q.value = 0.5
+          
+          const formant = offlineCtx.createBiquadFilter()
+          formant.type = 'peaking'
+          formant.frequency.value = formantFreq
+          formant.gain.value = formantGain
+          formant.Q.value = 1
+          
+          lastNode.connect(highShelf)
+          highShelf.connect(formant)
+          lastNode = formant
+        } else if (type === 'child') {
+          let detune = 700
+          let formantFreq = 3000
+          let formantGain = 5
+          let highShelfFreq = 5000
+          let highShelfGain = 4
+          
+          if (subtype === 'toddler') {
+            detune = 900
+            formantFreq = 4000
+            formantGain = 7
+            highShelfFreq = 6000
+            highShelfGain = 6
+          } else if (subtype === 'child') {
+            detune = 700
+            formantFreq = 3000
+            formantGain = 5
+            highShelfFreq = 5000
+            highShelfGain = 4
+          } else if (subtype === 'teen') {
+            detune = 400
+            formantFreq = 2000
+            formantGain = 3
+            highShelfFreq = 4000
+            highShelfGain = 2
+          }
+          
+          source.detune.value = detune
+          source.playbackRate.value = 1.0
+          
+          const highShelf = offlineCtx.createBiquadFilter()
+          highShelf.type = 'highshelf'
+          highShelf.frequency.value = highShelfFreq
+          highShelf.gain.value = highShelfGain
+          highShelf.Q.value = 0.5
+          
+          const formant = offlineCtx.createBiquadFilter()
+          formant.type = 'peaking'
+          formant.frequency.value = formantFreq
+          formant.gain.value = formantGain
+          formant.Q.value = 1
+          
+          lastNode.connect(highShelf)
+          highShelf.connect(formant)
+          lastNode = formant
+        } else if (type === 'robotic') {
+          const modulator = offlineCtx.createOscillator()
+          modulator.type = 'sine'
+          modulator.frequency.value = fxParams.voiceChanger.modulationRate || 30
+          
+          const modGain = offlineCtx.createGain()
+          modGain.gain.value = fxParams.voiceChanger.modulationDepth || 200
+          
+          const ringModulator = offlineCtx.createGain()
+          ringModulator.gain.value = 0.3
+          
+          modulator.connect(modGain)
+          modGain.connect(ringModulator.gain)
+          modulator.start()
+          
+          lastNode.connect(ringModulator)
+          lastNode = ringModulator
+        } else if (type === 'harmony') {
+          const pitchShift = offlineCtx.createBiquadFilter()
+          pitchShift.type = 'peaking'
+          pitchShift.frequency.value = 1000
+          pitchShift.gain.value = 3
+          pitchShift.Q.value = 2
+          
+          lastNode.connect(pitchShift)
+          lastNode = pitchShift
+        }
+      }
+
+      // Master gain and destination
+      const masterGain = offlineCtx.createGain()
+      masterGain.gain.value = masterVolume
+      lastNode.connect(masterGain)
+      masterGain.connect(offlineCtx.destination)
 
       // Start rendering
       source.start(0)
