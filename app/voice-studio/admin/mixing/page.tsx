@@ -37,6 +37,7 @@ export default function MixingStudioPage() {
   const analyserRef = useRef<AnalyserNode | null>(null)
   const waveformCanvasRef = useRef<HTMLCanvasElement>(null)
   const animationFrameRef = useRef<number | null>(null)
+  const audioBufferRef = useRef<AudioBuffer | null>(null)
 
   // Tracks
   const [tracks, setTracks] = useState<any[]>([])
@@ -100,9 +101,19 @@ export default function MixingStudioPage() {
         cancelAnimationFrame(animationFrameRef.current)
       }
     } else {
+      if (!audioBufferRef.current) {
+        alert('Please select an audio file first')
+        return
+      }
+
       if (ctx.state === 'suspended') {
         await ctx.resume()
       }
+
+      // Create audio source from buffer
+      const source = ctx.createBufferSource()
+      source.buffer = audioBufferRef.current
+      audioSourceRef.current = source
 
       // Create master gain
       const masterGain = ctx.createGain()
@@ -114,12 +125,51 @@ export default function MixingStudioPage() {
       analyser.fftSize = 2048
       analyserRef.current = analyser
 
-      // Connect to destination
+      // Connect audio graph
+      source.connect(masterGain)
       masterGain.connect(analyser)
       analyser.connect(ctx.destination)
 
+      // Start playback
+      source.start(0, currentTime)
       setIsPlaying(true)
-      startWaveformVisualization()
+
+      // Update current time
+      const startTime = ctx.currentTime - currentTime
+      const updateTime = () => {
+        if (isPlaying && audioBufferRef.current) {
+          const elapsed = ctx.currentTime - startTime
+          setCurrentTime(Math.min(elapsed, audioBufferRef.current.duration))
+          
+          if (elapsed >= audioBufferRef.current.duration) {
+            setIsPlaying(false)
+            setCurrentTime(0)
+          } else {
+            animationFrameRef.current = requestAnimationFrame(updateTime)
+          }
+        }
+      }
+      animationFrameRef.current = requestAnimationFrame(updateTime)
+    }
+  }
+
+  const handleStop = () => {
+    audioSourceRef.current?.stop()
+    setIsPlaying(false)
+    setCurrentTime(0)
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current)
+    }
+  }
+
+  const handleSeek = (time: number) => {
+    const wasPlaying = isPlaying
+    if (isPlaying) {
+      audioSourceRef.current?.stop()
+    }
+    setCurrentTime(time)
+    if (wasPlaying) {
+      handlePlayPause()
     }
   }
 
@@ -194,23 +244,104 @@ export default function MixingStudioPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
-  const addTrack = (recording: any) => {
-    const newTrack = {
-      id: Date.now(),
-      name: recording.dialogue_line?.character?.name || 'Track',
-      type: 'audio',
-      muted: false,
-      solo: false,
-      volume: 0.8,
-      pan: 0,
-      color: `hsl(${Math.random() * 360}, 70%, 50%)`,
-      recordingId: recording.id,
-      audioUrl: recording.audio_url,
+  const addTrack = async (recording: any) => {
+    if (!recording.audio_url) {
+      alert('No audio file available for this recording')
+      return
     }
-    setTracks([...tracks, newTrack])
-    setSelectedRecording(recording)
-    setShowAudioLibrary(false)
+
+    const ctx = initAudioContext()
+    
+    try {
+      // Fetch and decode audio
+      const response = await fetch(recording.audio_url)
+      const arrayBuffer = await response.arrayBuffer()
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer)
+      
+      audioBufferRef.current = audioBuffer
+      setDuration(audioBuffer.duration)
+      
+      const newTrack = {
+        id: Date.now(),
+        name: recording.dialogue_line?.character?.name || 'Track',
+        type: 'audio',
+        muted: false,
+        solo: false,
+        volume: 0.8,
+        pan: 0,
+        color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+        recordingId: recording.id,
+        audioUrl: recording.audio_url,
+        audioBuffer: audioBuffer,
+      }
+      setTracks([...tracks, newTrack])
+      setSelectedRecording(recording)
+      setShowAudioLibrary(false)
+      
+      // Draw static waveform
+      drawStaticWaveform(audioBuffer)
+    } catch (error) {
+      console.error('Error loading audio:', error)
+      alert('Failed to load audio file')
+    }
   }
+
+  const drawStaticWaveform = (audioBuffer: AudioBuffer) => {
+    const canvas = waveformCanvasRef.current
+    if (!canvas) return
+
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    // Set canvas size
+    canvas.width = canvas.offsetWidth * 2
+    canvas.height = canvas.offsetHeight * 2
+
+    const data = audioBuffer.getChannelData(0)
+    const step = Math.ceil(data.length / canvas.width)
+    const amp = canvas.height / 2
+
+    ctx.fillStyle = '#1a1a2e'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+    // Draw time markers
+    ctx.fillStyle = '#4a4a6a'
+    ctx.font = '16px monospace'
+    for (let i = 0; i <= audioBuffer.duration; i += 5) {
+      const x = (i / audioBuffer.duration) * canvas.width
+      ctx.fillText(i.toString(), x, 20)
+      ctx.fillRect(x, 30, 1, canvas.height - 30)
+    }
+
+    // Draw waveform
+    ctx.fillStyle = '#10b981'
+    for (let i = 0; i < canvas.width; i++) {
+      let min = 1.0
+      let max = -1.0
+      for (let j = 0; j < step; j++) {
+        const datum = data[(i * step) + j]
+        if (datum < min) min = datum
+        if (datum > max) max = datum
+      }
+      ctx.fillRect(i, (1 + min) * amp, 1, Math.max(1, (max - min) * amp))
+    }
+
+    // Draw playhead
+    const playheadX = (currentTime / audioBuffer.duration) * canvas.width
+    ctx.strokeStyle = '#ef4444'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(playheadX, 0)
+    ctx.lineTo(playheadX, canvas.height)
+    ctx.stroke()
+  }
+
+  // Redraw waveform when currentTime changes
+  useEffect(() => {
+    if (audioBufferRef.current) {
+      drawStaticWaveform(audioBufferRef.current)
+    }
+  }, [currentTime])
 
   const toggleMute = (id: number) => {
     setTracks(tracks.map(t => t.id === id ? { ...t, muted: !t.muted } : t))
@@ -419,7 +550,7 @@ export default function MixingStudioPage() {
             >
               {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
             </button>
-            <button className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
+            <button onClick={handleStop} className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
               <Square className="w-5 h-5" />
             </button>
             <button className="p-2 hover:bg-[#2a2a4a] rounded-lg transition-colors">
@@ -431,8 +562,16 @@ export default function MixingStudioPage() {
           <div className="flex-1 relative bg-[#0d0d1a]">
             <canvas
               ref={waveformCanvasRef}
-              className="w-full h-full"
-              style={{ minHeight: '200px' }}
+              className="w-full h-full cursor-pointer"
+              style={{ minHeight: '120px', maxHeight: '200px' }}
+              onClick={(e) => {
+                const canvas = waveformCanvasRef.current
+                if (!canvas || !duration) return
+                const rect = canvas.getBoundingClientRect()
+                const x = e.clientX - rect.left
+                const time = (x / rect.width) * duration
+                handleSeek(time)
+              }}
             />
 
             {/* Drop Zone Overlay */}
