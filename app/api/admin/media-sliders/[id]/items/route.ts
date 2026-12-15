@@ -21,7 +21,6 @@ export async function POST(
 
     const formData = await request.formData()
     const file = formData.get('file') as File
-    const altText = formData.get('altText') as string
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
@@ -76,7 +75,6 @@ export async function POST(
         file_path: filePath,
         file_name: file.name,
         order_index: nextOrderIndex,
-        alt_text: altText || null,
       })
       .select()
       .single()

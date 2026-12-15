@@ -43,7 +43,6 @@ export default function MediaSlidersManagement() {
   const [targetPage, setTargetPage] = useState('homepage')
   const [transitionType, setTransitionType] = useState('fade')
   const [slideDuration, setSlideDuration] = useState(5000)
-  const [altText, setAltText] = useState('')
 
   useEffect(() => {
     checkAdmin()
@@ -177,7 +176,6 @@ export default function MediaSlidersManagement() {
       for (const file of selectedFiles) {
         const formData = new FormData()
         formData.append('file', file)
-        formData.append('altText', altText)
 
         const response = await fetch(`/api/admin/media-sliders/${slider.id}/items`, {
           method: 'POST',
@@ -193,7 +191,6 @@ export default function MediaSlidersManagement() {
 
       setSelectedFiles([])
       setPreviewUrls([])
-      setAltText('')
       
       // Clear the file input value
       const fileInput = document.getElementById('fileInput') as HTMLInputElement
@@ -357,24 +354,11 @@ export default function MediaSlidersManagement() {
                     </div>
                   ))}
                 </div>
-                <div>
-                  <label className="block text-sm text-slate-400 mb-2">
-                    Alt Text (Optional - describes media for screen readers)
-                  </label>
-                  <input
-                    type="text"
-                    value={altText}
-                    onChange={(e) => setAltText(e.target.value)}
-                    placeholder="e.g., Traditional Yoruba throne scene"
-                    className="w-full bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-3 text-white"
-                  />
-                </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => {
                       setSelectedFiles([])
                       setPreviewUrls([])
-                      setAltText('')
                       const fileInput = document.getElementById('fileInput') as HTMLInputElement
                       if (fileInput) {
                         fileInput.value = ''
@@ -429,7 +413,6 @@ export default function MediaSlidersManagement() {
                 onClick={() => {
                   setSelectedFiles([])
                   setPreviewUrls([])
-                  setAltText('')
                   // Clear the file input value
                   const fileInput = document.getElementById('fileInput') as HTMLInputElement
                   if (fileInput) {
