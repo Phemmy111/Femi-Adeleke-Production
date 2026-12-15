@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Play, ChevronRight, Menu, X, Film, Instagram, Twitter, Youtube, Mail } from 'lucide-react'
+import { Play, ChevronRight, Menu, X, Instagram, Twitter, Youtube, Mail } from 'lucide-react'
 import Link from 'next/link'
 import MediaSlider from '@/components/MediaSlider'
+import HeroTextSlider from '@/components/HeroTextSlider'
 
 export const dynamic = 'force-dynamic'
 
@@ -98,10 +99,11 @@ export default function Homepage() {
           <div className="flex items-center justify-between h-20">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-3">
-              <Film className="w-8 h-8 text-amber-400" />
-              <span className="text-xl font-bold text-amber-400 tracking-wide">
-                FEMI ADELEKE PRODUCTION
-              </span>
+              <img
+                src="/images/logo.png"
+                alt="Femi Adeleke Production"
+                className="h-10 w-auto"
+              />
             </Link>
 
             {/* Desktop Navigation */}
@@ -187,27 +189,7 @@ export default function Homepage() {
           <MediaSlider targetPage="homepage" className="h-full w-full" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-[#0a0a1a]" />
         </div>
-        <div className="relative z-10 h-full flex items-center justify-center text-center px-4">
-          <div className="max-w-4xl">
-            <p className="text-sm md:text-base text-white/80 uppercase tracking-widest mb-4">
-              Yoruba Stories. Timeless Impact.
-            </p>
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-serif text-amber-400 mb-6 leading-tight">
-              Stories Worth Experiencing.
-            </h1>
-            <p className="text-base md:text-lg text-white/90 mb-8 max-w-2xl mx-auto">
-              A cinematic journey into power, tradition and destiny - brought to life by Femi Adeleke Production.
-            </p>
-            <Link
-              href="/productions"
-              className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-8 py-3 rounded-lg transition-colors"
-            >
-              <Play className="w-5 h-5" />
-              Watch Our Films
-              <ChevronRight className="w-5 h-5" />
-            </Link>
-          </div>
-        </div>
+        <HeroTextSlider />
       </section>
 
       {/* Featured Production - ASÁN */}
@@ -332,10 +314,11 @@ export default function Homepage() {
             {/* Brand */}
             <div>
               <Link href="/" className="flex items-center gap-3 mb-4">
-                <Film className="w-6 h-6 text-amber-400" />
-                <span className="text-lg font-bold text-amber-400">
-                  FEMI ADELEKE PRODUCTION
-                </span>
+                <img
+                  src="/images/logo.png"
+                  alt="Femi Adeleke Production"
+                  className="h-8 w-auto"
+                />
               </Link>
               <p className="text-slate-500 text-sm">
                 Every Voice Tells a Story.
