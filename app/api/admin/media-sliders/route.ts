@@ -33,7 +33,9 @@ export async function GET(request: NextRequest) {
           .from('admins')
           .update({ clerk_user_id: userId })
           .eq('id', adminByEmail.id)
+        console.log('Updated clerk_user_id for admin:', adminByEmail.email)
       } else {
+        console.log('No admin found for email: femiadeleke2020@gmail.com')
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
     }
@@ -117,7 +119,9 @@ export async function POST(request: NextRequest) {
           .from('admins')
           .update({ clerk_user_id: userId })
           .eq('id', adminByEmail.id)
+        console.log('Updated clerk_user_id for admin:', adminByEmail.email)
       } else {
+        console.log('No admin found for email: femiadeleke2020@gmail.com')
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
     }
