@@ -148,3 +148,37 @@ GRANT ALL ON public.featured_productions TO service_role;
 
 -- 6. Add caption field to media_slider_items
 ALTER TABLE media_slider_items ADD COLUMN IF NOT EXISTS caption TEXT;
+
+-- ==========================================
+-- MIGRATION: Add video_url to scenes table
+-- Date: 2025-01-XX
+-- Purpose: Move video links from clips to scenes
+-- ==========================================
+
+-- Add video_url column to voice_scenes
+ALTER TABLE voice_scenes ADD COLUMN IF NOT EXISTS video_url VARCHAR(1024);
+
+-- Make video_clip_id optional in voice_dialogue_lines (for backward compatibility)
+ALTER TABLE voice_dialogue_lines ALTER COLUMN video_clip_id DROP NOT NULL;
+
+-- Create index on video_url for performance
+CREATE INDEX IF NOT EXISTS idx_voice_scenes_video_url ON voice_scenes(video_url);
+
+-- ==========================================
+-- MIGRATION: Migrate existing video URLs from clips to scenes
+-- ==========================================
+
+-- Update scenes with video URLs from their first clip
+UPDATE voice_scenes
+SET video_url = (
+  SELECT video_url
+  FROM voice_video_clips
+  WHERE voice_video_clips.scene_id = voice_scenes.id
+  ORDER BY clip_number
+  LIMIT 1
+)
+WHERE EXISTS (
+  SELECT 1
+  FROM voice_video_clips
+  WHERE voice_video_clips.scene_id = voice_scenes.id
+);

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Edit, Trash2, MessageSquare, ArrowLeft } from 'lucide-react'
+import { Plus, Edit, Trash2, MessageSquare, ArrowLeft, ChevronDown, ChevronRight, Film, FolderOpen, FileText, Video } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -9,14 +9,21 @@ export const dynamic = 'force-dynamic'
 export default function DialoguePage() {
   const [dialogueLines, setDialogueLines] = useState<any[]>([])
   const [characters, setCharacters] = useState<any[]>([])
-  const [clips, setClips] = useState<any[]>([])
+  const [productions, setProductions] = useState<any[]>([])
+  const [episodes, setEpisodes] = useState<any[]>([])
+  const [scenes, setScenes] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
+  const [showSceneVideoModal, setShowSceneVideoModal] = useState(false)
+  const [editingSceneId, setEditingSceneId] = useState<string | null>(null)
+  const [expandedProductions, setExpandedProductions] = useState<Set<string>>(new Set())
+  const [expandedEpisodes, setExpandedEpisodes] = useState<Set<string>>(new Set())
+  const [expandedScenes, setExpandedScenes] = useState<Set<string>>(new Set())
   const [formData, setFormData] = useState({
     character_id: '',
-    video_clip_id: '',
+    scene_id: '',
     yoruba_dialogue: '',
     english_interpretation: '',
     acting_instructions: '',
@@ -24,6 +31,7 @@ export default function DialoguePage() {
     start_timestamp: 0,
     end_timestamp: 1,
   })
+  const [sceneVideoUrl, setSceneVideoUrl] = useState('')
 
   useEffect(() => {
     loadData()
@@ -31,17 +39,27 @@ export default function DialoguePage() {
 
   const loadData = async () => {
     try {
+      const prodRes = await fetch('/api/voice-studio/productions')
+      const prodData = await prodRes.json()
+      if (prodRes.ok) setProductions(Array.isArray(prodData) ? prodData : [])
+
       const charRes = await fetch('/api/voice-studio/characters')
       const charData = await charRes.json()
       if (charRes.ok) setCharacters(Array.isArray(charData) ? charData : [])
 
-      const clipRes = await fetch('/api/voice-studio/clips')
-      const clipData = await clipRes.json()
-      if (clipRes.ok) setClips(Array.isArray(clipData) ? clipData : [])
-
       const dialogueRes = await fetch('/api/voice-studio/dialogue')
       const dialogueData = await dialogueRes.json()
       if (dialogueRes.ok) setDialogueLines(Array.isArray(dialogueData) ? dialogueData : [])
+
+      // Extract unique episodes and scenes from dialogues
+      const uniqueEpisodes = new Map()
+      const uniqueScenes = new Map()
+      dialogueData.forEach((line: any) => {
+        if (line.episode) uniqueEpisodes.set(line.episode.id, line.episode)
+        if (line.scene) uniqueScenes.set(line.scene.id, line.scene)
+      })
+      setEpisodes(Array.from(uniqueEpisodes.values()))
+      setScenes(Array.from(uniqueScenes.values()))
     } catch (error) {
       console.error('Failed to load data:', error)
     } finally {
@@ -59,14 +77,14 @@ export default function DialoguePage() {
     }
 
     try {
-      const clip = clips.find((c: any) => c.id === formData.video_clip_id)
+      const scene = scenes.find((s: any) => s.id === formData.scene_id)
       const character = characters.find((c: any) => c.id === formData.character_id)
 
       const dialogueData = {
         ...formData,
         production_id: character?.production_id,
-        episode_id: clip?.scene?.episode_id,
-        scene_id: clip?.scene_id,
+        episode_id: scene?.episode_id,
+        scene_id: formData.scene_id,
       }
 
       if (editingId) {
@@ -97,7 +115,7 @@ export default function DialoguePage() {
       setEditingId(null)
       setFormData({
         character_id: '',
-        video_clip_id: '',
+        scene_id: '',
         yoruba_dialogue: '',
         english_interpretation: '',
         acting_instructions: '',
@@ -116,7 +134,7 @@ export default function DialoguePage() {
     setEditingId(line.id)
     setFormData({
       character_id: line.character_id,
-      video_clip_id: line.video_clip_id,
+      scene_id: line.scene_id,
       yoruba_dialogue: line.yoruba_dialogue,
       english_interpretation: line.english_interpretation || '',
       acting_instructions: line.acting_instructions || '',
@@ -145,6 +163,88 @@ export default function DialoguePage() {
     }
   }
 
+  const handleEditSceneVideo = (scene: any) => {
+    setEditingSceneId(scene.id)
+    setSceneVideoUrl(scene.video_url || '')
+    setShowSceneVideoModal(true)
+  }
+
+  const handleSaveSceneVideo = async () => {
+    try {
+      const res = await fetch(`/api/voice-studio/scenes/${editingSceneId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ video_url: sceneVideoUrl }),
+      })
+      if (!res.ok) {
+        alert('Failed to update scene video')
+        return
+      }
+      setShowSceneVideoModal(false)
+      setEditingSceneId(null)
+      setSceneVideoUrl('')
+      loadData()
+    } catch (error) {
+      console.error('Failed to save scene video:', error)
+      alert('Failed to save scene video. Please try again.')
+    }
+  }
+
+  const toggleProduction = (productionId: string) => {
+    const newExpanded = new Set(expandedProductions)
+    if (newExpanded.has(productionId)) {
+      newExpanded.delete(productionId)
+    } else {
+      newExpanded.add(productionId)
+    }
+    setExpandedProductions(newExpanded)
+  }
+
+  const toggleEpisode = (episodeId: string) => {
+    const newExpanded = new Set(expandedEpisodes)
+    if (newExpanded.has(episodeId)) {
+      newExpanded.delete(episodeId)
+    } else {
+      newExpanded.add(episodeId)
+    }
+    setExpandedEpisodes(newExpanded)
+  }
+
+  const toggleScene = (sceneId: string) => {
+    const newExpanded = new Set(expandedScenes)
+    if (newExpanded.has(sceneId)) {
+      newExpanded.delete(sceneId)
+    } else {
+      newExpanded.add(sceneId)
+    }
+    setExpandedScenes(newExpanded)
+  }
+
+  // Group dialogues by production, episode, and scene
+  const groupedDialogues = productions.map((production) => {
+    const productionDialogues = dialogueLines.filter((d) => d.production_id === production.id)
+    const productionEpisodes = episodes.filter((e) => e.production_id === production.id)
+
+    return {
+      production,
+      episodes: productionEpisodes.map((episode) => {
+        const episodeDialogues = productionDialogues.filter((d) => d.episode_id === episode.id)
+        const episodeScenes = scenes.filter((s) => s.episode_id === episode.id)
+
+        return {
+          episode,
+          scenes: episodeScenes.map((scene) => {
+            const sceneDialogues = episodeDialogues.filter((d) => d.scene_id === scene.id)
+            return {
+              scene,
+              dialogues: sceneDialogues,
+            }
+          }),
+        }
+      }),
+    }
+  })
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center">
@@ -166,6 +266,7 @@ export default function DialoguePage() {
               Back to Admin
             </Link>
             <h1 className="text-3xl font-bold">Dialogue Lines</h1>
+            <p className="text-slate-400 text-sm mt-1">Organized by Production → Episode → Scene</p>
           </div>
           <button
             onClick={() => setShowModal(true)}
@@ -177,187 +278,282 @@ export default function DialoguePage() {
         </div>
 
         <div className="space-y-4">
-          {dialogueLines.map((line) => (
-            <div key={line.id} className="bg-white/5 border border-white/10 rounded-xl p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-4 mb-2">
-                    <span className="px-3 py-1 bg-emerald-500/20 text-emerald-400 text-xs rounded-full">
-                      {line.character?.name}
-                    </span>
-                    <span className="text-sm text-slate-400">
-                      {line.episode?.title} • Scene {line.scene?.scene_number}
-                    </span>
-                  </div>
-                  <p className="text-2xl font-semibold text-emerald-400 mb-2">
-                    {line.yoruba_dialogue}
-                  </p>
-                  <p className="text-slate-400 mb-2">{line.english_interpretation}</p>
-                  <p className="text-sm text-slate-500 italic mb-2">
-                    {line.acting_instructions}
-                  </p>
-                  <div className="flex items-center gap-4 text-sm">
-                    <span className="text-slate-400">Emotion: {line.emotion}</span>
-                    <span className="text-slate-400">
-                      Timestamp: {line.start_timestamp}s - {line.end_timestamp}s
-                    </span>
-                  </div>
+          {groupedDialogues.map(({ production, episodes }) => (
+            <div key={production.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+              {/* Production Header */}
+              <button
+                onClick={() => toggleProduction(production.id)}
+                className="w-full px-6 py-4 flex items-center justify-between hover:bg-white/5 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <Film className="w-5 h-5 text-emerald-400" />
+                  <span className="text-xl font-semibold">{production.title}</span>
+                  <span className="text-sm text-slate-400">
+                    ({episodes.reduce((sum, e) => sum + e.scenes.length, 0)} scenes)
+                  </span>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEdit(line)}
-                    className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setDeleteConfirm(line.id)}
-                    className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                {expandedProductions.has(production.id) ? (
+                  <ChevronDown className="w-5 h-5 text-slate-400" />
+                ) : (
+                  <ChevronRight className="w-5 h-5 text-slate-400" />
+                )}
+              </button>
+
+              {expandedProductions.has(production.id) && (
+                <div className="border-t border-white/10">
+                  {episodes.map(({ episode, scenes }) => (
+                    <div key={episode.id} className="border-b border-white/10 last:border-b-0">
+                      {/* Episode Header */}
+                      <button
+                        onClick={() => toggleEpisode(episode.id)}
+                        className="w-full px-6 py-3 flex items-center justify-between hover:bg-white/5 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <FolderOpen className="w-4 h-4 text-blue-400" />
+                          <span className="font-medium">{episode.title}</span>
+                          <span className="text-sm text-slate-400">({scenes.length} scenes)</span>
+                        </div>
+                        {expandedEpisodes.has(episode.id) ? (
+                          <ChevronDown className="w-4 h-4 text-slate-400" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-slate-400" />
+                        )}
+                      </button>
+
+                      {expandedEpisodes.has(episode.id) && (
+                        <div className="border-t border-white/10">
+                          {scenes.map(({ scene, dialogues }) => (
+                            <div key={scene.id} className="border-b border-white/10 last:border-b-0">
+                              {/* Scene Header */}
+                              <button
+                                onClick={() => toggleScene(scene.id)}
+                                className="w-full px-6 py-3 flex items-center justify-between hover:bg-white/5 transition-colors"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <FileText className="w-4 h-4 text-purple-400" />
+                                  <span className="font-medium">Scene {scene.scene_number}: {scene.title}</span>
+                                  <span className="text-sm text-slate-400">({dialogues.length} lines)</span>
+                                  {scene.video_url && (
+                                    <Video className="w-4 h-4 text-amber-400" />
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleEditSceneVideo(scene)
+                                    }}
+                                    className="p-1 hover:bg-white/10 rounded transition-colors"
+                                    title="Edit Scene Video"
+                                  >
+                                    <Video className="w-4 h-4 text-slate-400 hover:text-amber-400" />
+                                  </button>
+                                  {expandedScenes.has(scene.id) ? (
+                                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                                  )}
+                                </div>
+                              </button>
+
+                              {expandedScenes.has(scene.id) && (
+                                <div className="border-t border-white/10 p-4 space-y-3">
+                                  {dialogues.length === 0 ? (
+                                    <p className="text-slate-500 text-sm text-center py-4">No dialogue lines in this scene</p>
+                                  ) : (
+                                    dialogues.map((line) => (
+                                      <div key={line.id} className="bg-white/5 border border-white/10 rounded-lg p-4">
+                                        <div className="flex items-start justify-between mb-3">
+                                          <div className="flex-1">
+                                            <div className="flex items-center gap-2 mb-2">
+                                              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded-full">
+                                                {line.character?.name}
+                                              </span>
+                                              <span className="text-xs text-slate-400">
+                                                {line.start_timestamp}s - {line.end_timestamp}s
+                                              </span>
+                                            </div>
+                                            <p className="text-lg font-semibold text-emerald-400 mb-1">
+                                              {line.yoruba_dialogue}
+                                            </p>
+                                            <p className="text-slate-400 text-sm mb-1">{line.english_interpretation}</p>
+                                            <p className="text-slate-500 text-xs italic mb-2">
+                                              {line.acting_instructions}
+                                            </p>
+                                            {line.emotion && (
+                                              <span className="text-xs text-purple-400">Emotion: {line.emotion}</span>
+                                            )}
+                                          </div>
+                                          <div className="flex gap-2">
+                                            <button
+                                              onClick={() => handleEdit(line)}
+                                              className="p-2 hover:bg-white/10 rounded transition-colors"
+                                              title="Edit"
+                                            >
+                                              <Edit className="w-4 h-4 text-slate-400" />
+                                            </button>
+                                            <button
+                                              onClick={() => setDeleteConfirm(line.id)}
+                                              className="p-2 hover:bg-white/10 rounded transition-colors"
+                                              title="Delete"
+                                            >
+                                              <Trash2 className="w-4 h-4 text-red-400" />
+                                            </button>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </div>
+              )}
             </div>
           ))}
         </div>
 
+        {/* Add/Edit Dialogue Modal */}
         {showModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-            <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-2xl w-full my-8">
-              <h2 className="text-xl font-bold mb-4">{editingId ? 'Edit Dialogue Line' : 'Add Dialogue Line'}</h2>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-slate-900 border border-white/10 rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+              <h2 className="text-2xl font-bold mb-6">{editingId ? 'Edit Dialogue' : 'Add Dialogue'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Character *</label>
-                    <select
-                      required
-                      value={formData.character_id}
-                      onChange={(e) => setFormData({ ...formData, character_id: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    >
-                      <option value="" className="text-slate-400">Select character</option>
-                      {characters.map((char) => (
-                        <option key={char.id} value={char.id} className="text-white">
-                          {char.name} {char.voice_description ? `- ${char.voice_description}` : ''}
-                        </option>
-                      ))}
-                    </select>
-                    {characters.length === 0 && (
-                      <p className="text-xs text-slate-500 mt-1">
-                        No characters yet. <Link href="/voice-studio/admin/characters" className="text-emerald-400 hover:underline">Create characters first</Link>
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Video Clip *</label>
-                    <select
-                      required
-                      value={formData.video_clip_id}
-                      onChange={(e) => setFormData({ ...formData, video_clip_id: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    >
-                      <option value="" className="text-slate-400">Select clip</option>
-                      {clips.map((clip) => (
-                        <option key={clip.id} value={clip.id} className="text-white">
-                          {clip.title} ({clip.duration_seconds}s)
-                        </option>
-                      ))}
-                    </select>
-                    {clips.length === 0 && (
-                      <p className="text-xs text-slate-500 mt-1">
-                        No clips yet. Create productions, episodes, scenes, and clips first.
-                      </p>
-                    )}
-                  </div>
-                </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Yoruba Dialogue *</label>
-                  <input
-                    type="text"
+                  <label className="block text-sm font-medium mb-2">Character</label>
+                  <select
+                    value={formData.character_id}
+                    onChange={(e) => setFormData({ ...formData, character_id: e.target.value })}
+                    className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
                     required
+                  >
+                    <option value="">Select a character</option>
+                    {characters.map((char) => (
+                      <option key={char.id} value={char.id}>
+                        {char.name} ({productions.find((p) => p.id === char.production_id)?.title})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Scene</label>
+                  <select
+                    value={formData.scene_id}
+                    onChange={(e) => setFormData({ ...formData, scene_id: e.target.value })}
+                    className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
+                    required
+                  >
+                    <option value="">Select a scene</option>
+                    {scenes.map((scene) => {
+                      const episode = episodes.find((e) => e.id === scene.episode_id)
+                      const production = productions.find((p) => p.id === episode?.production_id)
+                      return (
+                        <option key={scene.id} value={scene.id}>
+                          {production?.title} → {episode?.title} → Scene {scene.scene_number}: {scene.title}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Yoruba Dialogue</label>
+                  <textarea
                     value={formData.yoruba_dialogue}
                     onChange={(e) => setFormData({ ...formData, yoruba_dialogue: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
+                    rows={3}
+                    required
                   />
                 </div>
+
                 <div>
                   <label className="block text-sm font-medium mb-2">English Interpretation</label>
-                  <input
-                    type="text"
+                  <textarea
                     value={formData.english_interpretation}
                     onChange={(e) => setFormData({ ...formData, english_interpretation: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
+                    rows={2}
                   />
                 </div>
+
                 <div>
                   <label className="block text-sm font-medium mb-2">Acting Instructions</label>
                   <textarea
                     value={formData.acting_instructions}
                     onChange={(e) => setFormData({ ...formData, acting_instructions: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
                     rows={2}
                   />
                 </div>
+
                 <div>
                   <label className="block text-sm font-medium mb-2">Emotion</label>
-                  <select
+                  <input
+                    type="text"
                     value={formData.emotion}
                     onChange={(e) => setFormData({ ...formData, emotion: e.target.value })}
-                    className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="" className="text-slate-400">Select emotion</option>
-                    <option value="happy" className="text-white">Happy</option>
-                    <option value="sad" className="text-white">Sad</option>
-                    <option value="angry" className="text-white">Angry</option>
-                    <option value="determined" className="text-white">Determined</option>
-                    <option value="confident" className="text-white">Confident</option>
-                    <option value="fearful" className="text-white">Fearful</option>
-                  </select>
+                    className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
+                  />
                 </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium mb-2">Start Timestamp (s) *</label>
+                    <label className="block text-sm font-medium mb-2">Start Timestamp (seconds)</label>
                     <input
                       type="number"
-                      required
-                      min="0"
                       step="0.1"
                       value={formData.start_timestamp}
                       onChange={(e) => setFormData({ ...formData, start_timestamp: parseFloat(e.target.value) })}
-                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
+                      required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-2">End Timestamp (s) *</label>
+                    <label className="block text-sm font-medium mb-2">End Timestamp (seconds)</label>
                     <input
                       type="number"
-                      required
-                      min="0"
                       step="0.1"
                       value={formData.end_timestamp}
                       onChange={(e) => setFormData({ ...formData, end_timestamp: parseFloat(e.target.value) })}
-                      className="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
+                      required
                     />
-                    <p className="text-xs text-slate-500 mt-1">Must be greater than start timestamp</p>
                   </div>
                 </div>
-                <div className="flex gap-3 justify-end">
+
+                <div className="flex gap-3 pt-4">
                   <button
                     type="button"
                     onClick={() => {
                       setShowModal(false)
                       setEditingId(null)
+                      setFormData({
+                        character_id: '',
+                        scene_id: '',
+                        yoruba_dialogue: '',
+                        english_interpretation: '',
+                        acting_instructions: '',
+                        emotion: '',
+                        start_timestamp: 0,
+                        end_timestamp: 1,
+                      })
                     }}
-                    className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                    className="flex-1 px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+                    className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
                   >
-                    {editingId ? 'Update Dialogue' : 'Add Dialogue'}
+                    {editingId ? 'Update' : 'Add'}
                   </button>
                 </div>
               </form>
@@ -365,23 +561,65 @@ export default function DialoguePage() {
           </div>
         )}
 
+        {/* Edit Scene Video Modal */}
+        {showSceneVideoModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-slate-900 border border-white/10 rounded-xl p-6 w-full max-w-lg">
+              <h2 className="text-2xl font-bold mb-6">Edit Scene Video</h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Video URL (YouTube)</label>
+                  <input
+                    type="text"
+                    value={sceneVideoUrl}
+                    onChange={(e) => setSceneVideoUrl(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    className="w-full px-4 py-2 bg-slate-800 border border-white/10 rounded-lg focus:outline-none focus:border-emerald-500"
+                  />
+                  <p className="text-xs text-slate-400 mt-1">
+                    This video will be used for all dialogue lines in this scene
+                  </p>
+                </div>
+
+                <div className="flex gap-3 pt-4">
+                  <button
+                    onClick={() => {
+                      setShowSceneVideoModal(false)
+                      setEditingSceneId(null)
+                      setSceneVideoUrl('')
+                    }}
+                    className="flex-1 px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSaveSceneVideo}
+                    className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Confirmation Modal */}
         {deleteConfirm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full">
-              <h2 className="text-xl font-bold mb-4">Delete Dialogue Line</h2>
-              <p className="text-slate-400 mb-6">
-                Are you sure you want to delete this dialogue line?
-              </p>
-              <div className="flex gap-3 justify-end">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-slate-900 border border-white/10 rounded-xl p-6 w-full max-w-md">
+              <h2 className="text-xl font-bold mb-4">Delete Dialogue</h2>
+              <p className="text-slate-400 mb-6">Are you sure you want to delete this dialogue line? This action cannot be undone.</p>
+              <div className="flex gap-3">
                 <button
                   onClick={() => setDeleteConfirm(null)}
-                  className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg font-medium transition-colors"
+                  className="flex-1 px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => handleDelete(deleteConfirm)}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
+                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-medium transition-colors"
                 >
                   Delete
                 </button>
