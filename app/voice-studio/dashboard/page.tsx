@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { Mic, User, PlayCircle, CheckCircle, Clock, ArrowRight, AlertCircle, AudioLines, Send, Upload, Home, FileText, Headphones, Settings, LogOut } from 'lucide-react'
@@ -20,11 +20,6 @@ export default function VolunteerDashboard() {
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('home')
 
-  const heroRef = useRef<HTMLDivElement>(null)
-  const statsRef = useRef<HTMLDivElement>(null)
-  const charactersRef = useRef<HTMLDivElement>(null)
-  const recordingsRef = useRef<HTMLDivElement>(null)
-
   useEffect(() => {
     if (!userId) {
       router.push('/sign-in?redirect_url=/voice-studio/dashboard')
@@ -32,32 +27,6 @@ export default function VolunteerDashboard() {
     }
     loadProfile()
   }, [userId, router])
-
-  // Intersection Observer for scroll animations
-  useEffect(() => {
-    const observerOptions = {
-      threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px'
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('animate-fade-in-up')
-          observer.unobserve(entry.target)
-        }
-      })
-    }, observerOptions)
-
-    const sections = [heroRef, statsRef, charactersRef, recordingsRef]
-    sections.forEach((ref) => {
-      if (ref.current) {
-        observer.observe(ref.current)
-      }
-    })
-
-    return () => observer.disconnect()
-  }, [])
 
   const loadProfile = async () => {
     try {
@@ -624,7 +593,7 @@ export default function VolunteerDashboard() {
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
       {/* Welcome Header with Background Image */}
-      <div ref={heroRef} className="relative px-4 py-6 opacity-0">
+      <div ref={heroRef} className="relative px-4 py-6">
         <div className="max-w-lg mx-auto">
           <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#1a1a2e] to-[#2a2a4a] border border-[#2a2a4a]">
             {/* Background Image */}
@@ -645,7 +614,7 @@ export default function VolunteerDashboard() {
       </div>
 
       {/* Statistics Grid */}
-      <div ref={statsRef} className="px-4 py-4 opacity-0">
+      <div ref={statsRef} className="px-4 py-4">
         <div className="max-w-lg mx-auto grid grid-cols-2 gap-3">
           <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
@@ -690,7 +659,7 @@ export default function VolunteerDashboard() {
       </div>
 
       {/* Your Characters */}
-      <div ref={charactersRef} className="px-4 py-4 opacity-0">
+      <div ref={charactersRef} className="px-4 py-4">
         <div className="max-w-lg mx-auto">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <User className="w-5 h-5 text-amber-400" />
@@ -778,7 +747,7 @@ export default function VolunteerDashboard() {
 
       {/* Recent Recordings */}
       {recordings.length > 0 && (
-        <div ref={recordingsRef} className="px-4 py-4 opacity-0">
+        <div ref={recordingsRef} className="px-4 py-4">
           <div className="max-w-lg mx-auto">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <AudioLines className="w-5 h-5 text-amber-400" />
