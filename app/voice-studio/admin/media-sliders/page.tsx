@@ -195,6 +195,12 @@ export default function MediaSlidersManagement() {
       setPreviewUrls([])
       setAltText('')
       
+      // Clear the file input value
+      const fileInput = document.getElementById('fileInput') as HTMLInputElement
+      if (fileInput) {
+        fileInput.value = ''
+      }
+      
       // Reload the slider to get all items
       await loadOrCreateSlider()
       
@@ -363,13 +369,29 @@ export default function MediaSlidersManagement() {
                     className="w-full bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-3 text-white"
                   />
                 </div>
-                <button
-                  onClick={handleAddMedia}
-                  disabled={uploading}
-                  className="w-full bg-amber-500 hover:bg-amber-600 text-black font-semibold px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {uploading ? 'Uploading...' : `Add ${previewUrls.length} Media to Slider`}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      setSelectedFiles([])
+                      setPreviewUrls([])
+                      setAltText('')
+                      const fileInput = document.getElementById('fileInput') as HTMLInputElement
+                      if (fileInput) {
+                        fileInput.value = ''
+                      }
+                    }}
+                    className="flex-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded-lg transition-colors"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    onClick={handleAddMedia}
+                    disabled={uploading}
+                    className="flex-1 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {uploading ? 'Uploading...' : `Add ${previewUrls.length} Media`}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -408,6 +430,11 @@ export default function MediaSlidersManagement() {
                   setSelectedFiles([])
                   setPreviewUrls([])
                   setAltText('')
+                  // Clear the file input value
+                  const fileInput = document.getElementById('fileInput') as HTMLInputElement
+                  if (fileInput) {
+                    fileInput.value = ''
+                  }
                   router.push('/voice-studio/admin')
                 }}
                 className="px-6 py-2 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded-lg transition-colors"
