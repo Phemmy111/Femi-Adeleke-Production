@@ -48,6 +48,7 @@ export default function MixingStudioPage() {
   const eqHighNodeRef = useRef<BiquadFilterNode | null>(null)
   const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null)
   const denoiseHighPassRef = useRef<BiquadFilterNode | null>(null)
+  const denoiseGateRef = useRef<DynamicsCompressorNode | null>(null)
   const freshAirNodeRef = useRef<BiquadFilterNode | null>(null)
   const saturationNodeRef = useRef<WaveShaperNode | null>(null)
   const saturationMixNodeRef = useRef<GainNode | null>(null)
@@ -195,18 +196,28 @@ export default function MixingStudioPage() {
     // Create effect nodes
     let lastNode: AudioNode = source
 
-    // Denoise (Simple high-pass filter for low-frequency noise removal)
+    // Denoise (Noise gate + High-pass filter)
     if (fxEnabled.denoise) {
+      // High-pass filter for low-frequency rumble
       const highPass = ctx.createBiquadFilter()
       highPass.type = 'highpass'
-      // Single control: amount (0-100) maps to frequency (20-500Hz)
       const frequency = 20 + (fxParams.denoise.amount / 100) * 480
       highPass.frequency.value = frequency
       highPass.Q.value = 0.7
       denoiseHighPassRef.current = highPass
 
+      // Noise gate (compressor with high threshold)
+      const gate = ctx.createDynamicsCompressor()
+      gate.threshold.value = -50 + (fxParams.denoise.amount / 100) * 40 // -50 to -10
+      gate.ratio.value = 12
+      gate.attack.value = 0.005
+      gate.release.value = 0.1
+      gate.knee.value = 6
+      denoiseGateRef.current = gate
+
       lastNode.connect(highPass)
-      lastNode = highPass
+      highPass.connect(gate)
+      lastNode = gate
     }
 
     // Fresh Air (High-frequency enhancement)
@@ -365,27 +376,37 @@ export default function MixingStudioPage() {
       const subtype = fxParams.voiceChanger.subtype
       
       if (type === 'male') {
-        // Male voice with age ranges - use formant filtering only (no pitch/speed change)
+        // Male voice with age ranges - use detune + formant filtering
+        let detune = -400
         let formantFreq = 300
         let formantGain = -3
         let lowShelfFreq = 200
         let lowShelfGain = -2
         
         if (subtype === 'young') {
+          detune = -200
           formantFreq = 400
           formantGain = -1
           lowShelfFreq = 250
           lowShelfGain = -1
         } else if (subtype === 'middle') {
+          detune = -400
           formantFreq = 300
           formantGain = -3
           lowShelfFreq = 200
           lowShelfGain = -2
         } else if (subtype === 'elderly') {
+          detune = -600
           formantFreq = 250
           formantGain = -5
           lowShelfFreq = 150
           lowShelfGain = -4
+        }
+        
+        // Apply detune to source (keeps speed at 1.0)
+        if (audioSourceRef.current) {
+          audioSourceRef.current.detune.value = detune
+          audioSourceRef.current.playbackRate.value = 1.0
         }
         
         // Low shelf to reduce high frequencies
@@ -407,27 +428,37 @@ export default function MixingStudioPage() {
         lowShelf.connect(formant)
         lastNode = formant
       } else if (type === 'female') {
-        // Female voice with age ranges - use formant filtering only
+        // Female voice with age ranges - use detune + formant filtering
+        let detune = 300
         let formantFreq = 1500
         let formantGain = 3
         let highShelfFreq = 3000
         let highShelfGain = 2
         
         if (subtype === 'young') {
+          detune = 400
           formantFreq = 2000
           formantGain = 4
           highShelfFreq = 4000
           highShelfGain = 3
         } else if (subtype === 'middle') {
+          detune = 300
           formantFreq = 1500
           formantGain = 3
           highShelfFreq = 3000
           highShelfGain = 2
         } else if (subtype === 'elderly') {
+          detune = 200
           formantFreq = 1200
           formantGain = 2
           highShelfFreq = 2500
           highShelfGain = 1
+        }
+        
+        // Apply detune to source (keeps speed at 1.0)
+        if (audioSourceRef.current) {
+          audioSourceRef.current.detune.value = detune
+          audioSourceRef.current.playbackRate.value = 1.0
         }
         
         // High shelf to boost high frequencies
@@ -449,27 +480,37 @@ export default function MixingStudioPage() {
         highShelf.connect(formant)
         lastNode = formant
       } else if (type === 'child') {
-        // Child voice with age ranges - use formant filtering only
+        // Child voice with age ranges - use detune + formant filtering
+        let detune = 700
         let formantFreq = 3000
         let formantGain = 5
         let highShelfFreq = 5000
         let highShelfGain = 4
         
         if (subtype === 'toddler') {
+          detune = 900
           formantFreq = 4000
           formantGain = 7
           highShelfFreq = 6000
           highShelfGain = 6
         } else if (subtype === 'child') {
+          detune = 700
           formantFreq = 3000
           formantGain = 5
           highShelfFreq = 5000
           highShelfGain = 4
         } else if (subtype === 'teen') {
+          detune = 400
           formantFreq = 2000
           formantGain = 3
           highShelfFreq = 4000
           highShelfGain = 2
+        }
+        
+        // Apply detune to source (keeps speed at 1.0)
+        if (audioSourceRef.current) {
+          audioSourceRef.current.detune.value = detune
+          audioSourceRef.current.playbackRate.value = 1.0
         }
         
         // High shelf to boost high frequencies significantly
@@ -491,18 +532,18 @@ export default function MixingStudioPage() {
         highShelf.connect(formant)
         lastNode = formant
       } else if (type === 'robotic') {
-        // Ring modulation
+        // Ring modulation - use sine wave for cleaner sound
         const modulator = ctx.createOscillator()
-        modulator.type = 'sawtooth'
-        modulator.frequency.value = fxParams.voiceChanger.modulationRate || 50
+        modulator.type = 'sine'
+        modulator.frequency.value = fxParams.voiceChanger.modulationRate || 30
         voiceChangerModulatorRef.current = modulator
         
         const modGain = ctx.createGain()
-        modGain.gain.value = fxParams.voiceChanger.modulationDepth || 500
+        modGain.gain.value = fxParams.voiceChanger.modulationDepth || 200
         voiceChangerModGainRef.current = modGain
         
         const ringModulator = ctx.createGain()
-        ringModulator.gain.value = 0.5
+        ringModulator.gain.value = 0.3 // Lower gain to reduce noise
         
         modulator.connect(modGain)
         modGain.connect(ringModulator.gain)
@@ -1245,6 +1286,10 @@ export default function MixingStudioPage() {
     if (denoiseHighPassRef.current) {
       const frequency = 20 + (fxParams.denoise.amount / 100) * 480
       denoiseHighPassRef.current.frequency.value = frequency
+    }
+    if (denoiseGateRef.current) {
+      const threshold = -50 + (fxParams.denoise.amount / 100) * 40
+      denoiseGateRef.current.threshold.value = threshold
     }
   }, [fxParams.denoise.amount])
 
