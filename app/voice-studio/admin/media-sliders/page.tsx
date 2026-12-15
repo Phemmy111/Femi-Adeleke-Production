@@ -34,8 +34,6 @@ export default function MediaSlidersManagement() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
   const [slider, setSlider] = useState<Slider | null>(null)
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
-  const [previewUrls, setPreviewUrls] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -157,11 +155,50 @@ export default function MediaSlidersManagement() {
     }
   }
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
-    if (files.length > 0) {
-      setSelectedFiles(files)
-      setPreviewUrls(files.map(file => URL.createObjectURL(file)))
+    if (files.length === 0 || !slider || !slider.id) return
+
+    setUploading(true)
+    try {
+      let successCount = 0
+      let errorCount = 0
+
+      for (const file of files) {
+        const formData = new FormData()
+        formData.append('file', file)
+
+        const response = await fetch(`/api/admin/media-sliders/${slider.id}/items`, {
+          method: 'POST',
+          body: formData,
+        })
+
+        if (response.ok) {
+          successCount++
+        } else {
+          errorCount++
+        }
+      }
+
+      // Clear the file input value
+      const fileInput = document.getElementById('fileInput') as HTMLInputElement
+      if (fileInput) {
+        fileInput.value = ''
+      }
+      
+      // Reload the slider to get all items
+      await loadOrCreateSlider()
+      
+      if (errorCount === 0) {
+        alert(`Successfully added ${successCount} media item(s)!`)
+      } else {
+        alert(`Added ${successCount} media item(s), ${errorCount} failed.`)
+      }
+    } catch (error) {
+      console.error('Upload error:', error)
+      alert('Upload failed')
+    } finally {
+      setUploading(false)
     }
   }
 
@@ -325,10 +362,10 @@ export default function MediaSlidersManagement() {
               
               <button
                 onClick={() => document.getElementById('fileInput')?.click()}
-                className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-[#2a2a4a] hover:border-amber-400 rounded-lg p-8 transition-colors"
+                disabled={uploading}
+                className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-[#2a2a4a] hover:border-amber-400 rounded-lg p-8 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Plus className="w-5 h-5 text-amber-400" />
-                <span className="text-amber-400">Add Media</span>
+                {uploading ? 'Uploading...' : <><Plus className="w-5 h-5 text-amber-400" /><span className="text-amber-400">Select Media (uploads automatically)</span></>}
               </button>
               <input
                 id="fileInput"
@@ -339,45 +376,6 @@ export default function MediaSlidersManagement() {
                 className="hidden"
               />
             </div>
-
-            {previewUrls.length > 0 && (
-              <div className="space-y-2">
-                <label className="block text-sm text-slate-400 mb-2">Preview ({previewUrls.length} file(s) selected)</label>
-                <div className="grid grid-cols-4 gap-2">
-                  {previewUrls.map((url, index) => (
-                    <div key={index} className="w-20 h-20 bg-[#0a0a1a] rounded-lg overflow-hidden">
-                      {selectedFiles[index]?.type.startsWith('video') ? (
-                        <video src={url} controls className="w-full h-full object-cover" />
-                      ) : (
-                        <img src={url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      setSelectedFiles([])
-                      setPreviewUrls([])
-                      const fileInput = document.getElementById('fileInput') as HTMLInputElement
-                      if (fileInput) {
-                        fileInput.value = ''
-                      }
-                    }}
-                    className="flex-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded-lg transition-colors"
-                  >
-                    Clear
-                  </button>
-                  <button
-                    onClick={handleAddMedia}
-                    disabled={uploading}
-                    className="flex-1 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    {uploading ? 'Uploading...' : `Add ${previewUrls.length} Media`}
-                  </button>
-                </div>
-              </div>
-            )}
 
             {slider && slider.media_slider_items && slider.media_slider_items.length > 0 && (
               <div className="space-y-2">
@@ -410,16 +408,7 @@ export default function MediaSlidersManagement() {
             {/* Actions */}
             <div className="flex justify-end gap-4 pt-4 border-t border-[#2a2a4a]">
               <button
-                onClick={() => {
-                  setSelectedFiles([])
-                  setPreviewUrls([])
-                  // Clear the file input value
-                  const fileInput = document.getElementById('fileInput') as HTMLInputElement
-                  if (fileInput) {
-                    fileInput.value = ''
-                  }
-                  router.push('/voice-studio/admin')
-                }}
+                onClick={() => router.push('/voice-studio/admin')}
                 className="px-6 py-2 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded-lg transition-colors"
               >
                 Cancel
