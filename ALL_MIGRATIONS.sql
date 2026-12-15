@@ -106,3 +106,34 @@ CREATE POLICY "Users can delete homepage media"
 ON storage.objects FOR DELETE
 TO authenticated
 USING (bucket_id = 'homepage-media');
+
+-- 4. RLS Policies for Media Sliders
+ALTER TABLE media_sliders ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can read media_sliders" ON media_sliders;
+CREATE POLICY "Public can read media_sliders"
+ON media_sliders FOR SELECT
+TO anon, authenticated
+USING (true);
+
+DROP POLICY IF EXISTS "Authenticated can manage media_sliders" ON media_sliders;
+CREATE POLICY "Authenticated can manage media_sliders"
+ON media_sliders FOR ALL
+TO authenticated
+USING (true)
+WITH CHECK (true);
+
+ALTER TABLE media_slider_items ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can read media_slider_items" ON media_slider_items;
+CREATE POLICY "Public can read media_slider_items"
+ON media_slider_items FOR SELECT
+TO anon, authenticated
+USING (true);
+
+DROP POLICY IF EXISTS "Authenticated can manage media_slider_items" ON media_slider_items;
+CREATE POLICY "Authenticated can manage media_slider_items"
+ON media_slider_items FOR ALL
+TO authenticated
+USING (true)
+WITH CHECK (true);
