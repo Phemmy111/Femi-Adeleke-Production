@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Play, ChevronRight, Menu, X, Film, Instagram, Twitter, Youtube, Mail } from 'lucide-react'
 import Link from 'next/link'
+import MediaSlider from '@/components/MediaSlider'
 
 export const dynamic = 'force-dynamic'
 
@@ -183,7 +184,7 @@ export default function Homepage() {
       {/* Hero Section */}
       <section className="relative h-screen">
         <div className="absolute inset-0">
-          {renderMedia('hero', 'h-full w-full')}
+          <MediaSlider targetPage="homepage" className="h-full w-full" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-[#0a0a1a]" />
         </div>
         <div className="relative z-10 h-full flex items-center justify-center text-center px-4">

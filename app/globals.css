@@ -25,3 +25,41 @@ body {
     )
     rgb(var(--background-start-rgb));
 }
+
+/* Slider Animations */
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes zoom {
+  from { transform: scale(1.1); }
+  to { transform: scale(1); }
+}
+
+@keyframes blur {
+  from { filter: blur(10px); }
+  to { filter: blur(0); }
+}
+
+.animate-fade {
+  animation: fade 1s ease-in-out;
+}
+
+.animate-slide {
+  animation: slide 1s ease-in-out;
+}
+
+.animate-zoom {
+  animation: zoom 1s ease-in-out;
+}
+
+.animate-blur {
+  animation: blur 1s ease-in-out;
+}
+

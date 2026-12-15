@@ -291,6 +291,19 @@ export default function AdminDashboard() {
               Manage homepage images and videos
             </p>
           </Link>
+
+          <Link
+            href="/voice-studio/admin/media-sliders"
+            className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
+          >
+            <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center text-purple-400 mb-4">
+              <Settings className="w-6 h-6" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">Media Sliders</h2>
+            <p className="text-sm text-slate-400">
+              Configure animated sliders for homepage and pages
+            </p>
+          </Link>
         </div>
 
         <div className="mt-8 bg-white/5 border border-white/10 rounded-xl p-6">

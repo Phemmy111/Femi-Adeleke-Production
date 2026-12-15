@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { supabase } from '@/lib/supabase'
+
+export const dynamic = 'force-dynamic'
+
+// GET active sliders for a specific page
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const targetPage = searchParams.get('target_page')
+
+    if (!targetPage) {
+      return NextResponse.json({ error: 'target_page is required' }, { status: 400 })
+    }
+
+    const { data: sliders, error } = await supabase
+      .from('media_sliders')
+      .select(`
+        *,
+        media_slider_items (
+          id,
+          media_type,
+          file_path,
+          file_name,
+          order_index,
+          alt_text,
+          display_settings
+        )
+      `)
+      .eq('target_page', targetPage)
+      .eq('is_active', true)
+      .single()
+
+    if (error || !sliders) {
+      return NextResponse.json({ sliders: [] })
+    }
+
+    // Get public URLs for media items
+    const itemsWithUrls = await Promise.all(
+      sliders.media_slider_items.map(async (item: any) => {
+        const { data: urlData } = supabase.storage
+          .from('homepage-media')
+          .getPublicUrl(item.file_path)
+        
+        return {
+          ...item,
+          url: urlData.publicUrl
+        }
+      })
+    )
+
+    return NextResponse.json({ 
+      slider: {
+        ...sliders,
+        media_slider_items: itemsWithUrls.sort((a: any, b: any) => a.order_index - b.order_index)
+      }
+    })
+  } catch (error) {
+    console.error('Sliders GET error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
