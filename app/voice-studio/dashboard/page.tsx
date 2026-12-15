@@ -196,19 +196,31 @@ export default function VolunteerDashboard() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white">
-        <div className="max-w-lg mx-auto px-4 py-8">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-cormorant font-semibold mb-2">Voice Studio</h1>
-            <p className="text-slate-400">Welcome, {user?.fullName}</p>
-          </div>
-
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-6 text-center">
-            <div className="w-16 h-16 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-4">
-              <User className="w-8 h-8" />
+      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+        {/* Compact Welcome Header */}
+        <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
+          <div className="max-w-lg mx-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
+                <h1 className="text-xl font-cormorant font-semibold">Voice Studio</h1>
+              </div>
+              <div className="w-12 h-12 bg-amber-500/20 rounded-full flex items-center justify-center">
+                <Mic className="w-6 h-6 text-amber-400" />
+              </div>
             </div>
-            <h2 className="text-xl font-semibold mb-2">No Profile Found</h2>
-            <p className="text-slate-400 mb-4 text-sm">
+            <p className="text-sm text-slate-400 italic">Every Voice Tells a Story.</p>
+          </div>
+        </div>
+
+        {/* No Profile State */}
+        <div className="px-4 py-8">
+          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+            <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
+              <User className="w-10 h-10" />
+            </div>
+            <h2 className="text-2xl font-semibold mb-3">No Profile Found</h2>
+            <p className="text-slate-400 mb-6 text-sm">
               You need to complete your volunteer registration to access the dashboard.
             </p>
             <Link
@@ -219,30 +231,157 @@ export default function VolunteerDashboard() {
             </Link>
           </div>
         </div>
+
+        {/* Bottom Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+          <div className="max-w-lg mx-auto px-4">
+            <div className="flex items-center justify-around py-2">
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Home className="w-5 h-5" />
+                <span className="text-xs">Home</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Mic className="w-5 h-5" />
+                <span className="text-xs">Record</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/submissions"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <FileText className="w-5 h-5" />
+                <span className="text-xs">Submissions</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/profile"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <User className="w-5 h-5" />
+                <span className="text-xs">Profile</span>
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     )
   }
 
   if (profile?.status === 'pending') {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white">
-        <div className="max-w-lg mx-auto px-4 py-8">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-cormorant font-semibold mb-2">Voice Studio</h1>
-            <p className="text-slate-400">Welcome, {user?.fullName}</p>
-          </div>
-
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-6 text-center">
-            <div className="w-16 h-16 bg-yellow-500/20 rounded-full flex items-center justify-center text-yellow-400 mx-auto mb-4">
-              <Clock className="w-8 h-8" />
+      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+        {/* Compact Welcome Header */}
+        <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
+          <div className="max-w-lg mx-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
+                <h1 className="text-xl font-cormorant font-semibold">Welcome, {profile?.full_name?.split(' ')[0]}</h1>
+              </div>
+              <div className="w-12 h-12 bg-yellow-500/20 rounded-full flex items-center justify-center">
+                <Clock className="w-6 h-6 text-yellow-400" />
+              </div>
             </div>
-            <h2 className="text-xl font-semibold mb-2">Account Pending Approval</h2>
-            <p className="text-slate-400 mb-4 text-sm">
+            <p className="text-sm text-slate-400 italic">Your application is under review.</p>
+          </div>
+        </div>
+
+        {/* Pending State */}
+        <div className="px-4 py-8">
+          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+            <div className="w-20 h-20 bg-yellow-500/20 rounded-full flex items-center justify-center text-yellow-400 mx-auto mb-6">
+              <Clock className="w-10 h-10" />
+            </div>
+            <h2 className="text-2xl font-semibold mb-3">Account Pending Approval</h2>
+            <p className="text-slate-400 mb-6 text-sm">
               Your registration is being reviewed by the production team. You'll be notified once your account is approved.
             </p>
+            <div className="bg-[#0a0a1a] rounded-xl p-4 text-left mb-6">
+              <p className="text-xs text-slate-400 mb-2 font-medium">What happens next:</p>
+              <ul className="text-xs text-slate-500 space-y-2">
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>Admin reviews your application</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>You receive approval notification</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>You get assigned to a character</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>You start recording!</span>
+                </li>
+              </ul>
+            </div>
             <p className="text-xs text-slate-500">
               This typically takes 1-2 business days.
             </p>
+          </div>
+        </div>
+
+        {/* Bottom Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+          <div className="max-w-lg mx-auto px-4">
+            <div className="flex items-center justify-around py-2">
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Home className="w-5 h-5" />
+                <span className="text-xs">Home</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Mic className="w-5 h-5" />
+                <span className="text-xs">Record</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/submissions"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <FileText className="w-5 h-5" />
+                <span className="text-xs">Submissions</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/profile"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <User className="w-5 h-5" />
+                <span className="text-xs">Profile</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -251,21 +390,86 @@ export default function VolunteerDashboard() {
 
   if (profile?.status === 'rejected') {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white">
-        <div className="max-w-lg mx-auto px-4 py-8">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-cormorant font-semibold mb-2">Voice Studio</h1>
-            <p className="text-slate-400">Welcome, {user?.fullName}</p>
-          </div>
-
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-6 text-center">
-            <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center text-red-400 mx-auto mb-4">
-              <AlertCircle className="w-8 h-8" />
+      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+        {/* Compact Welcome Header */}
+        <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
+          <div className="max-w-lg mx-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
+                <h1 className="text-xl font-cormorant font-semibold">Voice Studio</h1>
+              </div>
+              <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-red-400" />
+              </div>
             </div>
-            <h2 className="text-xl font-semibold mb-2">Account Not Approved</h2>
-            <p className="text-slate-400 mb-4 text-sm">
+            <p className="text-sm text-slate-400 italic">We couldn't approve your application at this time.</p>
+          </div>
+        </div>
+
+        {/* Rejected State */}
+        <div className="px-4 py-8">
+          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+            <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center text-red-400 mx-auto mb-6">
+              <AlertCircle className="w-10 h-10" />
+            </div>
+            <h2 className="text-2xl font-semibold mb-3">Account Not Approved</h2>
+            <p className="text-slate-400 mb-6 text-sm">
               Your registration was not approved. If you believe this is an error, please contact the production team.
             </p>
+            <Link
+              href="/voice-studio/register"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors"
+            >
+              Contact Support
+            </Link>
+          </div>
+        </div>
+
+        {/* Bottom Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+          <div className="max-w-lg mx-auto px-4">
+            <div className="flex items-center justify-around py-2">
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Home className="w-5 h-5" />
+                <span className="text-xs">Home</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Mic className="w-5 h-5" />
+                <span className="text-xs">Record</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/submissions"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <FileText className="w-5 h-5" />
+                <span className="text-xs">Submissions</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/profile"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <User className="w-5 h-5" />
+                <span className="text-xs">Profile</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -274,21 +478,104 @@ export default function VolunteerDashboard() {
 
   if (assignments.length === 0) {
     return (
-      <div className="min-h-screen bg-[#0a0a1a] text-white pb-20">
-        <div className="max-w-lg mx-auto px-4 py-8">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-cormorant font-semibold mb-2">Voice Studio</h1>
-            <p className="text-slate-400">Welcome, {user?.fullName}</p>
-          </div>
-
-          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-6 text-center">
-            <div className="w-16 h-16 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-4">
-              <Clock className="w-8 h-8" />
+      <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
+        {/* Compact Welcome Header */}
+        <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
+          <div className="max-w-lg mx-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs text-amber-400 uppercase tracking-widest mb-1">Femi Adeleke Production</p>
+                <h1 className="text-xl font-cormorant font-semibold">Welcome, {profile?.full_name?.split(' ')[0]}</h1>
+              </div>
+              <div className="w-12 h-12 bg-amber-500/20 rounded-full flex items-center justify-center">
+                <Mic className="w-6 h-6 text-amber-400" />
+              </div>
             </div>
-            <h2 className="text-xl font-semibold mb-2">No Assignments Yet</h2>
-            <p className="text-slate-400 mb-4 text-sm">
+            <p className="text-sm text-slate-400 italic">Bring characters to life. Your voice helps our stories reach farther.</p>
+          </div>
+        </div>
+
+        {/* Empty State */}
+        <div className="px-4 py-8">
+          <div className="max-w-lg mx-auto bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
+            <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
+              <Clock className="w-10 h-10" />
+            </div>
+            <h2 className="text-2xl font-semibold mb-3">No Assignments Yet</h2>
+            <p className="text-slate-400 mb-6 text-sm">
               An administrator will assign you to a character before recording tasks become available.
             </p>
+            <div className="bg-[#0a0a1a] rounded-xl p-4 text-left mb-6">
+              <p className="text-xs text-slate-400 mb-2 font-medium">What happens next:</p>
+              <ul className="text-xs text-slate-500 space-y-2">
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>Admin reviews your application</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>You get assigned to a character</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>Dialogue lines appear here</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <span>You start recording!</span>
+                </li>
+              </ul>
+            </div>
+            <p className="text-xs text-slate-500">
+              This typically takes 1-2 business days after approval.
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom Navigation */}
+        <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
+          <div className="max-w-lg mx-auto px-4">
+            <div className="flex items-center justify-around py-2">
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'home' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Home className="w-5 h-5" />
+                <span className="text-xs">Home</span>
+              </button>
+
+              <Link
+                href="/voice-studio/record"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'record' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Mic className="w-5 h-5" />
+                <span className="text-xs">Record</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/submissions"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'submissions' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <FileText className="w-5 h-5" />
+                <span className="text-xs">Submissions</span>
+              </Link>
+
+              <Link
+                href="/voice-studio/profile"
+                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'profile' ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <User className="w-5 h-5" />
+                <span className="text-xs">Profile</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
