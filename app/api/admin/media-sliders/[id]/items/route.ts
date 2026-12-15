@@ -46,14 +46,18 @@ export async function POST(
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`
     const filePath = `sliders/${fileName}`
 
+    console.log('Uploading file:', filePath, 'type:', file.type, 'size:', file.size)
+
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from('homepage-media')
       .upload(filePath, file)
 
     if (uploadError) {
       console.error('Upload error:', uploadError)
-      return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
+      return NextResponse.json({ error: 'Upload failed: ' + uploadError.message }, { status: 500 })
     }
+
+    console.log('Upload successful, bucket data:', uploadData)
 
     // Get current max order index
     const { data: maxOrder } = await supabase
@@ -65,6 +69,8 @@ export async function POST(
       .single()
 
     const nextOrderIndex = maxOrder ? maxOrder.order_index + 1 : 0
+
+    console.log('Next order index:', nextOrderIndex)
 
     // Save to database
     const { data: item, error: dbError } = await supabase
@@ -81,8 +87,10 @@ export async function POST(
 
     if (dbError) {
       console.error('Database error:', dbError)
-      return NextResponse.json({ error: 'Failed to save slider item' }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to save slider item: ' + dbError.message }, { status: 500 })
     }
+
+    console.log('Item saved:', item)
 
     // Get public URL
     const { data: urlData } = supabase.storage
@@ -97,6 +105,6 @@ export async function POST(
     })
   } catch (error) {
     console.error('Slider item POST error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Internal server error: ' + (error as Error).message }, { status: 500 })
   }
 }
