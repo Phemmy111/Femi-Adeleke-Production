@@ -53,7 +53,7 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-[#0a0a1a] text-white pb-24">
       {/* Header */}
       <div className="bg-gradient-to-b from-[#12122a] to-[#0a0a1a] px-4 py-6">
-        <div className="max-w-lg mx-auto">
+        <div className="w-full lg:max-w-4xl lg:mx-auto">
           <div className="flex items-center gap-4 mb-4">
             <Link
               href="/voice-studio/dashboard"
@@ -68,7 +68,7 @@ export default function ProfilePage() {
 
       {/* Profile Content */}
       <div className="px-4 py-6">
-        <div className="max-w-lg mx-auto space-y-4">
+        <div className="w-full lg:max-w-4xl lg:mx-auto space-y-4">
           {/* Profile Card */}
           <div className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-6">
             <div className="flex items-center gap-4 mb-6">
@@ -154,40 +154,40 @@ export default function ProfilePage() {
 
       {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 bg-[#12122a] border-t border-[#2a2a4a] z-50">
-        <div className="max-w-lg mx-auto px-4">
-          <div className="flex items-center justify-around py-2">
+        <div className="w-full lg:max-w-4xl lg:mx-auto px-2">
+          <div className="flex items-center justify-between py-2">
             <Link
               href="/voice-studio/dashboard"
-              className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors text-slate-400"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
             >
               <Home className="w-5 h-5" />
-              <span className="text-xs">Home</span>
+              <span className="text-[10px]">Home</span>
             </Link>
 
-            <button className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors text-slate-400">
+            <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400">
               <User className="w-5 h-5" />
-              <span className="text-xs">My Characters</span>
+              <span className="text-[10px]">Characters</span>
             </button>
 
             <Link
               href="/voice-studio/record"
-              className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors text-slate-400"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
             >
               <AudioLines className="w-5 h-5" />
-              <span className="text-xs">Recordings</span>
+              <span className="text-[10px]">Record</span>
             </Link>
 
             <Link
               href="/voice-studio/submissions"
-              className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors text-slate-400"
+              className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-slate-400"
             >
               <FileText className="w-5 h-5" />
-              <span className="text-xs">Submissions</span>
+              <span className="text-[10px]">Submit</span>
             </Link>
 
-            <button className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors text-amber-400">
+            <button className="flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors text-amber-400">
               <User className="w-5 h-5" />
-              <span className="text-xs">Profile</span>
+              <span className="text-[10px]">Profile</span>
             </button>
           </div>
         </div>
