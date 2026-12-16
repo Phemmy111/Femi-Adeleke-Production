@@ -106,29 +106,18 @@ export default function Homepage() {
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-white">
       <style>{`
-        @keyframes shimmer {
-          0%, 100% {
-            background-position: 0% 50%;
-            filter: brightness(1) drop-shadow(0 0 5px rgba(251, 191, 36, 0.3));
-          }
-          50% {
-            background-position: 100% 50%;
-            filter: brightness(1.3) drop-shadow(0 0 15px rgba(251, 191, 36, 0.6));
-          }
-        }
         @keyframes pulse-glow {
           0%, 100% {
             opacity: 1;
-            transform: scale(1);
+            filter: brightness(1) drop-shadow(0 0 5px rgba(251, 191, 36, 0.3));
           }
           50% {
             opacity: 0.9;
-            transform: scale(1.02);
+            filter: brightness(1.3) drop-shadow(0 0 15px rgba(251, 191, 36, 0.6));
           }
         }
         .animate-shimmer {
-          background-size: 200% auto;
-          animation: shimmer 3s ease-in-out infinite, pulse-glow 2s ease-in-out infinite;
+          animation: pulse-glow 2s ease-in-out infinite;
         }
       `}</style>
       {/* Navigation */}
@@ -142,7 +131,7 @@ export default function Homepage() {
                 alt="Femi Adeleke Production"
                 className="h-8 md:h-10 w-auto"
               />
-              <span className="text-sm md:text-lg font-semibold bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 bg-clip-text text-transparent animate-shimmer">
+              <span className="text-sm md:text-lg font-semibold text-amber-400 animate-shimmer">
                 Femi Adeleke Production
               </span>
             </Link>
