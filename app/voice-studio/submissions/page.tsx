@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
 import { supabase } from '@/lib/supabase'
-import { Send, Clock, CheckCircle, XCircle, MessageSquare, Home, User, AudioLines, FileText, ArrowLeft } from 'lucide-react'
+import { Send, Clock, CheckCircle, XCircle, MessageSquare, Home, User, AudioLines, FileText, ArrowLeft, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -53,7 +53,8 @@ export default function VolunteerSubmissionsPage() {
           character:voice_characters(*),
           scene:voice_scenes(*),
           episode:voice_episodes(*)
-        )
+        ),
+        assets:voice_recording_assets(*)
       `)
       .eq('volunteer_id', profileId)
       .in('status', ['saved', 'draft'])
@@ -63,7 +64,12 @@ export default function VolunteerSubmissionsPage() {
       console.error('Error loading saved recordings:', error)
     } else {
       console.log('Saved recordings loaded:', data?.length)
-      setSavedRecordings(data || [])
+      // Map recordings to include audio URL from assets
+      const recordingsWithAudio = (data || []).map(recording => ({
+        ...recording,
+        audio_url: recording.assets?.[0]?.file_path || recording.extracted_file_path || recording.original_file_path
+      }))
+      setSavedRecordings(recordingsWithAudio)
     }
   }
 
@@ -369,7 +375,21 @@ export default function VolunteerSubmissionsPage() {
                             </p>
                           </div>
                         </div>
-                        <audio controls src={recording.audio_url} className="w-full h-10 mb-2" />
+                        {recording.audio_url ? (
+                          <div className="bg-[#0a0a1a] rounded-lg p-3 mb-2">
+                            <audio
+                              controls
+                              src={recording.audio_url}
+                              className="w-full"
+                              style={{ height: '40px' }}
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-full h-10 bg-[#0a0a1a] rounded-lg mb-2 flex items-center justify-center text-slate-500 text-sm gap-2">
+                            <AlertCircle className="w-4 h-4" />
+                            No audio file available
+                          </div>
+                        )}
                         <div className="flex gap-2">
                           <Link
                             href="/voice-studio/record"
