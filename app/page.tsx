@@ -67,9 +67,7 @@ export default function Homepage() {
   const renderMedia = (sectionKey: string, className: string = '') => {
     const section = getMedia(sectionKey)
     if (!section?.media) {
-      return <div className={`bg-[#1a1a2e] flex items-center justify-center ${className}`}>
-        <span className="text-slate-500">No media set</span>
-      </div>
+      return null // Don't render anything if no media
     }
 
     if (section.media_type === 'video') {
@@ -145,7 +143,12 @@ export default function Homepage() {
             {/* Watch Now Button */}
             <div className="hidden md:flex items-center gap-4">
               <Link
-                href="/productions"
+                href={featuredProduction?.youtube_video_id
+                  ? `https://www.youtube.com/watch?v=${featuredProduction.youtube_video_id}`
+                  : 'https://www.youtube.com/@femiadelekeproduction'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-6 py-2 rounded-lg transition-colors"
               >
                 <Play className="w-4 h-4" />
@@ -186,7 +189,12 @@ export default function Homepage() {
                 Contact
               </Link>
               <Link
-                href="/productions"
+                href={featuredProduction?.youtube_video_id
+                  ? `https://www.youtube.com/watch?v=${featuredProduction.youtube_video_id}`
+                  : 'https://www.youtube.com/@femiadelekeproduction'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-6 py-2 rounded-lg transition-colors mt-4"
               >
                 <Play className="w-4 h-4" />
@@ -261,10 +269,12 @@ export default function Homepage() {
                   </div>
                 ) : null}
                 <Link
-                  href={featuredProduction.cta_link || '#'}
+                  href="https://www.youtube.com/@femiadelekeproduction"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 border-2 border-white/30 hover:border-amber-400 text-white px-6 py-3 rounded-lg transition-colors"
                 >
-                  {featuredProduction.cta_text}
+                  Watch Our Films
                   <ChevronRight className="w-5 h-5" />
                 </Link>
               </div>
@@ -277,82 +287,88 @@ export default function Homepage() {
       )}
 
       {/* About Section */}
-      <section className="py-20 px-4 bg-[#0a0a1a]">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="aspect-video">
-              {renderMedia('about', 'rounded-lg overflow-hidden')}
-            </div>
-            <div>
-              <h2 className="text-3xl md:text-4xl font-serif text-amber-400 mb-6">
-                About Femi Adeleke Production
-              </h2>
-              <p className="text-slate-300 mb-8 leading-relaxed">
-                We are a Yoruba film production company committed to telling authentic stories that inspire, educate and entertain. Our productions blend traditional storytelling with cinematic excellence, bringing Yoruba culture to the global stage.
-              </p>
-              <Link
-                href="/about"
-                className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
-              >
-                Our Story
-                <ChevronRight className="w-5 h-5" />
-              </Link>
+      {getMedia('about')?.media && (
+        <section className="py-20 px-4 bg-[#0a0a1a]">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid md:grid-cols-2 gap-12 items-center">
+              <div className="aspect-video">
+                {renderMedia('about', 'rounded-lg overflow-hidden')}
+              </div>
+              <div>
+                <h2 className="text-3xl md:text-4xl font-serif text-amber-400 mb-6">
+                  About Femi Adeleke Production
+                </h2>
+                <p className="text-slate-300 mb-8 leading-relaxed">
+                  We are a Yoruba film production company committed to telling authentic stories that inspire, educate and entertain. Our productions blend traditional storytelling with cinematic excellence, bringing Yoruba culture to the global stage.
+                </p>
+                <Link
+                  href="/about"
+                  className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
+                >
+                  Our Story
+                  <ChevronRight className="w-5 h-5" />
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Voice Studio Section */}
-      <section className="py-20 px-4 bg-[#0a0a1a]">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="aspect-video">
-              {renderMedia('voice_studio', 'rounded-lg overflow-hidden')}
-            </div>
-            <div>
-              <h2 className="text-3xl md:text-4xl font-serif text-amber-400 mb-4">
-                Voice Studio
-              </h2>
-              <p className="text-xl text-white/90 mb-6">
-                Be Part of the Story
-              </p>
-              <p className="text-slate-300 mb-8 leading-relaxed">
-                Join our voice talent community and help bring ASÁN and future productions to life. Whether you're an experienced voice actor or just starting out, we welcome you to be part of our creative journey.
-              </p>
-              <Link
-                href="/voice-studio"
-                className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
-              >
-                Get Started
-                <ChevronRight className="w-5 h-5" />
-              </Link>
+      {getMedia('voice_studio')?.media && (
+        <section className="py-20 px-4 bg-[#0a0a1a]">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid md:grid-cols-2 gap-12 items-center">
+              <div className="aspect-video">
+                {renderMedia('voice_studio', 'rounded-lg overflow-hidden')}
+              </div>
+              <div>
+                <h2 className="text-3xl md:text-4xl font-serif text-amber-400 mb-4">
+                  Voice Studio
+                </h2>
+                <p className="text-xl text-white/90 mb-6">
+                  Be Part of the Story
+                </p>
+                <p className="text-slate-300 mb-8 leading-relaxed">
+                  Join our voice talent community and help bring ASÁN and future productions to life. Whether you're an experienced voice actor or just starting out, we welcome you to be part of our creative journey.
+                </p>
+                <Link
+                  href="/voice-studio"
+                  className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
+                >
+                  Get Started
+                  <ChevronRight className="w-5 h-5" />
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Join the Production Section */}
-      <section className="relative py-32 px-4">
-        <div className="absolute inset-0">
-          {renderMedia('join_production', 'h-full w-full')}
-          <div className="absolute inset-0 bg-black/50" />
-        </div>
-        <div className="relative z-10 max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl md:text-5xl font-serif text-amber-400 mb-6">
-            Join the Production
-          </h2>
-          <p className="text-xl text-white/90 mb-8">
-            Act. Voice. Support. Be Part of Something Greater.
-          </p>
-          <Link
-            href="/voice-studio"
-            className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-8 py-3 rounded-lg transition-colors"
-          >
-            Learn More
-            <ChevronRight className="w-5 h-5" />
-          </Link>
-        </div>
-      </section>
+      {getMedia('join_production')?.media && (
+        <section className="relative py-32 px-4">
+          <div className="absolute inset-0">
+            {renderMedia('join_production', 'h-full w-full')}
+            <div className="absolute inset-0 bg-black/50" />
+          </div>
+          <div className="relative z-10 max-w-4xl mx-auto text-center">
+            <h2 className="text-4xl md:text-5xl font-serif text-amber-400 mb-6">
+              Join the Production
+            </h2>
+            <p className="text-xl text-white/90 mb-8">
+              Act. Voice. Support. Be Part of Something Greater.
+            </p>
+            <Link
+              href="/voice-studio"
+              className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-8 py-3 rounded-lg transition-colors"
+            >
+              Learn More
+              <ChevronRight className="w-5 h-5" />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Footer */}
       <footer className="bg-[#050510] border-t border-[#2a2a4a] py-12 px-4">
@@ -408,16 +424,10 @@ export default function Homepage() {
             <div>
               <h3 className="text-white font-semibold mb-4">Follow Us</h3>
               <div className="flex gap-4">
-                <a href="#" className="text-slate-400 hover:text-amber-400 transition-colors">
-                  <Instagram className="w-5 h-5" />
-                </a>
-                <a href="#" className="text-slate-400 hover:text-amber-400 transition-colors">
-                  <Twitter className="w-5 h-5" />
-                </a>
-                <a href="#" className="text-slate-400 hover:text-amber-400 transition-colors">
+                <a href="https://www.youtube.com/@femiadelekeproduction" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-amber-400 transition-colors">
                   <Youtube className="w-5 h-5" />
                 </a>
-                <a href="#" className="text-slate-400 hover:text-amber-400 transition-colors">
+                <a href="mailto:info@femiadelekeproduction.com" className="text-slate-400 hover:text-amber-400 transition-colors">
                   <Mail className="w-5 h-5" />
                 </a>
               </div>
