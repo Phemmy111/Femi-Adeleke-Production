@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Play, ChevronRight, Youtube } from 'lucide-react'
+import { Play, ChevronRight, Youtube as YoutubeIcon } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
@@ -13,6 +13,10 @@ interface Production {
   description: string
   artwork_url: string
   is_published: boolean
+  youtube_video_id?: string
+  subtitle?: string
+  cta_text?: string
+  cta_link?: string
 }
 
 export default function ProductionsPage() {
@@ -25,14 +29,36 @@ export default function ProductionsPage() {
 
   const loadProductions = async () => {
     try {
-      const { data, error } = await supabase
+      // Fetch from voice_productions table
+      const { data: voiceProductions, error: voiceError } = await supabase
         .from('voice_productions')
         .select('*')
         .eq('is_published', true)
         .order('created_at', { ascending: false })
 
-      if (error) throw error
-      setProductions(data || [])
+      if (voiceError) throw voiceError
+
+      // Fetch from featured_productions table
+      const { data: featuredProductions, error: featuredError } = await supabase
+        .from('featured_productions')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+
+      if (featuredError) console.error('Failed to load featured productions:', featuredError)
+
+      // Combine both sources, avoiding duplicates by title
+      const allProductions = [
+        ...(voiceProductions || []),
+        ...(featuredProductions || [])
+      ]
+
+      // Remove duplicates based on title
+      const uniqueProductions = allProductions.filter((production, index, self) =>
+        index === self.findIndex((p) => p.title === production.title)
+      )
+
+      setProductions(uniqueProductions)
     } catch (error) {
       console.error('Failed to load productions:', error)
     } finally {
@@ -109,7 +135,7 @@ export default function ProductionsPage() {
             </div>
           ) : productions.length === 0 ? (
             <div className="text-center py-20 bg-[#12122a] rounded-2xl border border-[#2a2a4a]">
-              <Youtube className="w-16 h-16 text-amber-400 mx-auto mb-4" />
+              <YoutubeIcon className="w-16 h-16 text-amber-400 mx-auto mb-4" />
               <h2 className="text-2xl font-serif text-white mb-2">No Productions Yet</h2>
               <p className="text-slate-400 mb-6">
                 Check back soon for our latest productions.
@@ -120,7 +146,7 @@ export default function ProductionsPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-6 py-3 rounded-lg transition-colors"
               >
-                <Youtube className="w-5 h-5" />
+                <YoutubeIcon className="w-5 h-5" />
                 Visit Our YouTube Channel
               </Link>
             </div>
@@ -132,7 +158,30 @@ export default function ProductionsPage() {
                   className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl overflow-hidden hover:border-amber-400/50 hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 transition-all duration-300 group"
                 >
                   <div className="aspect-video bg-[#1a1a2e] relative overflow-hidden">
-                    {production.artwork_url ? (
+                    {production.youtube_video_id ? (
+                      <>
+                        <img
+                          src={`https://img.youtube.com/vi/${production.youtube_video_id}/maxresdefault.jpg`}
+                          alt={production.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          onError={(e) => {
+                            e.currentTarget.src = `https://img.youtube.com/vi/${production.youtube_video_id}/hqdefault.jpg`
+                          }}
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/30 transition-colors">
+                          <div className="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <YoutubeIcon className="w-8 h-8 text-white ml-1" />
+                          </div>
+                        </div>
+                        <a
+                          href={`https://www.youtube.com/watch?v=${production.youtube_video_id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="absolute inset-0"
+                          aria-label="Watch on YouTube"
+                        />
+                      </>
+                    ) : production.artwork_url ? (
                       <img
                         src={production.artwork_url}
                         alt={production.title}
@@ -148,20 +197,39 @@ export default function ProductionsPage() {
                     <h3 className="text-xl font-serif text-white mb-2 group-hover:text-amber-400 transition-colors">
                       {production.title}
                     </h3>
+                    {production.subtitle && (
+                      <p className="text-amber-400 text-sm mb-2 italic">
+                        {production.subtitle}
+                      </p>
+                    )}
                     {production.description && (
                       <p className="text-slate-400 text-sm mb-4 line-clamp-2">
                         {production.description}
                       </p>
                     )}
-                    <Link
-                      href="https://www.youtube.com/@femiadelekeproduction"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 transition-colors text-sm font-medium"
-                    >
-                      Watch on YouTube
-                      <ChevronRight className="w-4 h-4" />
-                    </Link>
+                    {production.youtube_video_id ? (
+                      <a
+                        href={`https://www.youtube.com/watch?v=${production.youtube_video_id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 transition-colors text-sm font-medium"
+                      >
+                        <YoutubeIcon className="w-4 h-4" />
+                        Watch on YouTube
+                        <ChevronRight className="w-4 h-4" />
+                      </a>
+                    ) : (
+                      <Link
+                        href="https://www.youtube.com/@femiadelekeproduction"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 transition-colors text-sm font-medium"
+                      >
+                        <YoutubeIcon className="w-4 h-4" />
+                        Watch on YouTube
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    )}
                   </div>
                 </div>
               ))}
