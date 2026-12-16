@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import mammoth from 'mammoth'
 
-// Use require for pdf-parse as it doesn't have proper ESM support
-const pdfParse = require('pdf-parse')
-
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
@@ -60,12 +57,21 @@ export async function POST(request: NextRequest) {
           console.log('Mammoth messages:', result.messages)
         }
       } else if (file.name.endsWith('.pdf')) {
-        // Extract text from .pdf using pdf-parse
+        // Extract text from .pdf using pdf-parse (dynamically imported to avoid build issues)
         console.log('Extracting text from .pdf file...')
-        const data = await pdfParse(Buffer.from(buffer))
-        text = data.text
-        console.log('Extracted .pdf text length:', text.length)
-        console.log('PDF info:', { numPages: data.numpages, numRender: data.numrender })
+        try {
+          const pdfParse = await import('pdf-parse')
+          const data = await pdfParse.default(Buffer.from(buffer))
+          text = data.text
+          console.log('Extracted .pdf text length:', text.length)
+          console.log('PDF info:', { numPages: data.numpages, numRender: data.numrender })
+        } catch (pdfError) {
+          console.error('PDF parsing error:', pdfError)
+          return NextResponse.json(
+            { error: `PDF parsing is not available in this environment. Please convert to .txt or .docx format. Error: ${pdfError instanceof Error ? pdfError.message : 'Unknown error'}` },
+            { status: 400 }
+          )
+        }
       } else {
         // Read as text file with UTF-8 encoding
         console.log('Reading as text file...')
