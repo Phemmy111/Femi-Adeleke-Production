@@ -282,21 +282,34 @@ export default function Homepage() {
       {/* Volunteer Recruitment Section */}
       <section className="py-20 px-4 bg-gradient-to-b from-[#0a0a1a] to-[#12122a]">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <p className="text-sm text-amber-400 uppercase tracking-widest mb-4">
-              Join Our Community
-            </p>
-            <h2 className="text-4xl md:text-5xl font-serif text-white mb-6">
-              Become a Voice Actor
-            </h2>
-            <div className="flex items-center justify-center gap-3 mb-8">
-              {Array(3).fill(0).map((_, i) => (
-                <div key={i} className="w-16 h-px bg-amber-400" />
-              ))}
+          <div className="grid md:grid-cols-2 gap-12 items-center mb-16">
+            <div className="order-2 md:order-1">
+              <div className="text-center mb-16 md:mb-0 md:text-left">
+                <p className="text-sm text-amber-400 uppercase tracking-widest mb-4">
+                  Join Our Community
+                </p>
+                <h2 className="text-4xl md:text-5xl font-serif text-white mb-6">
+                  Become a Voice Actor
+                </h2>
+                <div className="flex items-center justify-center md:justify-start gap-3 mb-8">
+                  {Array(3).fill(0).map((_, i) => (
+                    <div key={i} className="w-16 h-px bg-amber-400" />
+                  ))}
+                </div>
+                <p className="text-xl text-slate-300 max-w-3xl mx-auto md:mx-0">
+                  Your voice has the power to bring characters to life. Join our talented community of voice actors and help tell authentic Yoruba stories to the world.
+                </p>
+              </div>
             </div>
-            <p className="text-xl text-slate-300 max-w-3xl mx-auto">
-              Your voice has the power to bring characters to life. Join our talented community of voice actors and help tell authentic Yoruba stories to the world.
-            </p>
+            <div className="order-1 md:order-2 aspect-video">
+              {getMedia('voice_studio')?.media ? (
+                renderMedia('voice_studio', 'rounded-lg overflow-hidden')
+              ) : (
+                <div className="aspect-video bg-gradient-to-br from-[#1a1a2e] to-[#2a2a4a] rounded-lg overflow-hidden flex items-center justify-center">
+                  <Mic className="w-24 h-24 text-amber-400" />
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 mb-12">
@@ -445,37 +458,6 @@ export default function Homepage() {
                   className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
                 >
                   Our Story
-                  <ChevronRight className="w-5 h-5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Voice Studio Section */}
-      {getMedia('voice_studio')?.media && (
-        <section className="py-20 px-4 bg-[#0a0a1a]">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid md:grid-cols-2 gap-12 items-center">
-              <div className="aspect-video">
-                {renderMedia('voice_studio', 'rounded-lg overflow-hidden')}
-              </div>
-              <div>
-                <h2 className="text-3xl md:text-4xl font-serif text-amber-400 mb-4">
-                  Voice Studio
-                </h2>
-                <p className="text-xl text-white/90 mb-6">
-                  Be Part of the Story
-                </p>
-                <p className="text-slate-300 mb-8 leading-relaxed">
-                  Join our voice talent community and help bring ASÁN and future productions to life. Whether you're an experienced voice actor or just starting out, we welcome you to be part of our creative journey.
-                </p>
-                <Link
-                  href="/voice-studio"
-                  className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
-                >
-                  Get Started
                   <ChevronRight className="w-5 h-5" />
                 </Link>
               </div>
