@@ -100,10 +100,13 @@ export default function RecordingPage() {
         characterLines.forEach((line: any) => {
           const sceneId = line.scene_id || line.video_clip?.scene_id
           if (sceneId && !scenesMap.has(sceneId)) {
+            const episodeNumber = line.episode?.episode_number
+            const episodeTitle = episodeNumber ? `Episode ${episodeNumber}` : (line.episode?.title || 'Episode')
             scenesMap.set(sceneId, {
               id: sceneId,
               scene_number: line.scene?.scene_number || '?',
-              episode_title: line.episode?.title || 'Episode',
+              episode_title: episodeTitle,
+              episode_number: episodeNumber || 0,
               video_clip: line.video_clip,
               lines: []
             })
@@ -112,7 +115,18 @@ export default function RecordingPage() {
             scenesMap.get(sceneId).lines.push(line)
           }
         })
-        setVideoClips(Array.from(scenesMap.values()))
+
+        // Sort scenes: latest (highest episode, then highest scene) at the top
+        const sortedScenes = Array.from(scenesMap.values()).sort((a, b) => {
+          // First sort by episode number (descending)
+          if (b.episode_number !== a.episode_number) {
+            return b.episode_number - a.episode_number
+          }
+          // Then sort by scene number (descending)
+          return b.scene_number - a.scene_number
+        })
+
+        setVideoClips(sortedScenes)
       }
     } catch (error) {
       console.error('Failed to load dialogue:', error)
