@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import mammoth from 'mammoth'
-import pdfParse from 'pdf-parse'
+import * as pdfParse from 'pdf-parse'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

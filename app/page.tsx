@@ -279,8 +279,6 @@ export default function Homepage() {
         <HeroTextSlider />
       </section>
 
-<<<<<<< HEAD
-=======
       {/* Volunteer Recruitment Section */}
       <section className="py-20 px-4 bg-gradient-to-b from-[#0a0a1a] to-[#12122a]">
         <div className="max-w-7xl mx-auto">
@@ -289,7 +287,7 @@ export default function Homepage() {
               Join Our Community
             </p>
             <h2 className="text-4xl md:text-5xl font-serif text-white mb-6">
-              Become a Voice Actor
+              Become a Voice Volunteer
             </h2>
             <div className="flex items-center justify-center gap-3 mb-8">
               {Array(3).fill(0).map((_, i) => (
@@ -297,7 +295,7 @@ export default function Homepage() {
               ))}
             </div>
             <p className="text-xl text-slate-300 max-w-3xl mx-auto">
-              Your voice has the power to bring characters to life. Join our talented community of voice actors and help tell authentic Yoruba stories to the world.
+              Your voice has the power to bring characters to life. Join our volunteer community and help transform powerful Yoruba stories into cinematic experiences. No experience required - just passion and dedication.
             </p>
           </div>
 
@@ -310,7 +308,7 @@ export default function Homepage() {
                 Record Anywhere
               </h3>
               <p className="text-slate-400 leading-relaxed">
-                Record dialogue from your smartphone. No studio required. Bring your talent wherever you are.
+                Record dialogue from your smartphone, anytime, anywhere
               </p>
             </div>
 
@@ -322,7 +320,7 @@ export default function Homepage() {
                 Join a Community
               </h3>
               <p className="text-slate-400 leading-relaxed">
-                Connect with fellow voice actors, learn from each other, and grow together in a supportive environment.
+                Connect with fellow voice actors and creative professionals
               </p>
             </div>
 
@@ -331,31 +329,29 @@ export default function Homepage() {
                 <Sparkles className="w-8 h-8" />
               </div>
               <h3 className="text-2xl font-serif text-white mb-3 group-hover:text-amber-400 transition-colors">
-                Bring Stories to Life
+                Build Your Portfolio
               </h3>
               <p className="text-slate-400 leading-relaxed">
-                Your voice becomes the soul of our characters. Help tell powerful stories that inspire and entertain audiences worldwide.
+                Gain experience and build your voice acting portfolio
               </p>
             </div>
           </div>
 
           <div className="text-center">
             <Link
-              href="/voice-studio"
+              href="/voice-studio/register"
               className="inline-flex items-center gap-3 bg-amber-500 hover:bg-amber-600 text-black font-bold px-10 py-4 rounded-lg transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-amber-500/20 text-lg"
             >
               <Mic className="w-5 h-5" />
-              Apply as Volunteer
+              Register as Volunteer
               <ArrowRight className="w-5 h-5" />
             </Link>
             <p className="text-slate-500 text-sm mt-4">
-              No experience required • All skill levels welcome
+              Free to join • No experience required
             </p>
           </div>
         </div>
       </section>
-
->>>>>>> parent of 93ebd2e (fix(homepage): merge volunteer and voice studio sections into one)
       {/* Featured Production */}
       {featuredProduction && (
         <section className="py-20 px-4 bg-[#0a0a1a]">
