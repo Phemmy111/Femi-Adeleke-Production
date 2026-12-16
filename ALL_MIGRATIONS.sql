@@ -145,6 +145,27 @@ CREATE INDEX IF NOT EXISTS idx_featured_productions_active ON featured_productio
 
 -- Grant permissions
 GRANT ALL ON public.featured_productions TO service_role;
+GRANT SELECT ON public.featured_productions TO anon;
+GRANT SELECT ON public.featured_productions TO authenticated;
+
+-- Enable RLS
+ALTER TABLE featured_productions ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies
+CREATE POLICY "Public can view active featured productions" ON featured_productions
+  FOR SELECT
+  TO anon, authenticated
+  USING (is_active = true);
+
+-- Grant permissions for voice_productions
+GRANT SELECT ON public.voice_productions TO anon;
+GRANT SELECT ON public.voice_productions TO authenticated;
+
+-- RLS Policy for voice_productions
+CREATE POLICY "Public can view published productions" ON voice_productions
+  FOR SELECT
+  TO anon, authenticated
+  USING (is_published = true);
 
 -- 6. Add caption field to media_slider_items
 ALTER TABLE media_slider_items ADD COLUMN IF NOT EXISTS caption TEXT;
