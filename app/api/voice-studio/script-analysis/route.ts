@@ -42,6 +42,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
     }
 
+    console.log('Request received:', { action, useAI, fileName: file.name, fileSize: file.size })
+
     // Read file content with proper UTF-8 encoding
     let text: string
     const buffer = await file.arrayBuffer()
@@ -54,12 +56,16 @@ export async function POST(request: NextRequest) {
         const result = await mammoth.extractRawText({ buffer: Buffer.from(buffer) })
         text = result.value
         console.log('Extracted .docx text length:', text.length)
+        if (result.messages && result.messages.length > 0) {
+          console.log('Mammoth messages:', result.messages)
+        }
       } else if (file.name.endsWith('.pdf')) {
         // Extract text from .pdf using pdf-parse
         console.log('Extracting text from .pdf file...')
         const data = await pdfParse(Buffer.from(buffer))
         text = data.text
         console.log('Extracted .pdf text length:', text.length)
+        console.log('PDF info:', { numPages: data.numpages, numRender: data.numrender })
       } else {
         // Read as text file with UTF-8 encoding
         console.log('Reading as text file...')
@@ -69,8 +75,10 @@ export async function POST(request: NextRequest) {
       }
     } catch (extractError) {
       console.error('File extraction error:', extractError)
+      const errorDetails = extractError instanceof Error ? extractError.message : 'Unknown error'
+      console.error('Error stack:', extractError instanceof Error ? extractError.stack : 'No stack')
       return NextResponse.json(
-        { error: `Failed to extract text from ${file.name}: ${extractError instanceof Error ? extractError.message : 'Unknown error'}` },
+        { error: `Failed to extract text from ${file.name}: ${errorDetails}` },
         { status: 400 }
       )
     }
@@ -84,9 +92,20 @@ export async function POST(request: NextRequest) {
 
     let analysis: any
 
+    console.log('Starting analysis, useAI:', useAI, 'action:', action)
+
     if (useAI || action === 'analyze-ai') {
-      // Use AI for analysis - no fallback
-      analysis = await analyzeWithAI(text)
+      // Use AI for analysis - with fallback to manual parser
+      console.log('Using AI analysis...')
+      try {
+        analysis = await analyzeWithAI(text)
+      } catch (aiError) {
+        console.error('AI analysis failed, falling back to manual parser:', aiError)
+        analysis = parseScript(text)
+        analysis.aiUsed = false
+        analysis.scriptTruncated = false
+        analysis.manualParserFallback = true
+      }
     } else {
       // Use manual parser - no truncation, full script
       console.log('Using manual parser, script length:', text.length)
@@ -94,6 +113,8 @@ export async function POST(request: NextRequest) {
       analysis.aiUsed = false
       analysis.scriptTruncated = false
     }
+
+    console.log('Analysis complete:', { characters: analysis.characters?.length, episodes: analysis.episodes?.length, dialogueLines: analysis.dialogueLines?.length })
 
     // If action is 'import', also save to database
     if (action === 'import') {
@@ -108,6 +129,7 @@ export async function POST(request: NextRequest) {
     console.error('Script analysis error:', error)
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     console.error('Error details:', errorMessage)
+    console.error('Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
       { error: `Failed to analyze script: ${errorMessage}` },
       { status: 500 }
