@@ -271,3 +271,47 @@ ALTER TABLE admins DROP CONSTRAINT IF EXISTS valid_role;
 
 -- Re-add the constraint
 ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
+
+-- Fix: Correct RLS policies (WITH CHECK only for INSERT/UPDATE)
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies if any
+DROP POLICY IF EXISTS "admins_select_policy" ON admins;
+DROP POLICY IF EXISTS "admins_insert_policy" ON admins;
+DROP POLICY IF EXISTS "admins_update_policy" ON admins;
+-- Fix: Correct RLS policies (WITH CHECK only for INSERT/UPDATE)
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies if any
+DROP POLICY IF EXISTS "admins_select_policy" ON admins;
+DROP POLICY IF EXISTS "admins_insert_policy" ON admins;
+DROP POLICY IF EXISTS "admins_update_policy" ON admins;
+DROP POLICY IF EXISTS "admins_delete_policy" ON admins;
+
+-- Create new policies for service role
+CREATE POLICY "admins_select_policy" ON admins
+  FOR SELECT
+  TO service_role
+  USING (true);
+
+CREATE POLICY "admins_insert_policy" ON admins
+  FOR INSERT
+  TO service_role
+  WITH CHECK (true);
+
+CREATE POLICY "admins_update_policy" ON admins
+  FOR UPDATE
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "admins_delete_policy" ON admins
+  FOR DELETE
+  TO service_role
+  USING (true);
+
+-- Drop and recreate valid_role constraint (in case it already exists)
+ALTER TABLE admins DROP CONSTRAINT IF EXISTS valid_role;
+
+-- Re-add the constraint
+ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
