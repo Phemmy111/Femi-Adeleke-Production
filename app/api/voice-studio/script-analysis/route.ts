@@ -43,19 +43,41 @@ export async function POST(request: NextRequest) {
     // Read file content with proper UTF-8 encoding
     let text: string
     const buffer = await file.arrayBuffer()
+    console.log('File name:', file.name, 'Size:', file.size, 'bytes')
 
-    if (file.name.endsWith('.docx')) {
-      // Extract text from .docx using mammoth
-      const result = await mammoth.extractRawText({ buffer: Buffer.from(buffer) })
-      text = result.value
-    } else if (file.name.endsWith('.pdf')) {
-      // Extract text from .pdf using pdf-parse
-      const data = await pdfParse(Buffer.from(buffer))
-      text = data.text
-    } else {
-      // Read as text file with UTF-8 encoding
-      const decoder = new TextDecoder('utf-8')
-      text = decoder.decode(buffer)
+    try {
+      if (file.name.endsWith('.docx')) {
+        // Extract text from .docx using mammoth
+        console.log('Extracting text from .docx file...')
+        const result = await mammoth.extractRawText({ buffer: Buffer.from(buffer) })
+        text = result.value
+        console.log('Extracted .docx text length:', text.length)
+      } else if (file.name.endsWith('.pdf')) {
+        // Extract text from .pdf using pdf-parse
+        console.log('Extracting text from .pdf file...')
+        const data = await pdfParse(Buffer.from(buffer))
+        text = data.text
+        console.log('Extracted .pdf text length:', text.length)
+      } else {
+        // Read as text file with UTF-8 encoding
+        console.log('Reading as text file...')
+        const decoder = new TextDecoder('utf-8')
+        text = decoder.decode(buffer)
+        console.log('Read text length:', text.length)
+      }
+    } catch (extractError) {
+      console.error('File extraction error:', extractError)
+      return NextResponse.json(
+        { error: `Failed to extract text from ${file.name}: ${extractError instanceof Error ? extractError.message : 'Unknown error'}` },
+        { status: 400 }
+      )
+    }
+
+    if (!text || text.length === 0) {
+      return NextResponse.json(
+        { error: 'No text could be extracted from the file. The file may be empty or corrupted.' },
+        { status: 400 }
+      )
     }
 
     let analysis: any
@@ -82,8 +104,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(analysis)
   } catch (error) {
     console.error('Script analysis error:', error)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error('Error details:', errorMessage)
     return NextResponse.json(
-      { error: 'Failed to analyze script' },
+      { error: `Failed to analyze script: ${errorMessage}` },
       { status: 500 }
     )
   }
