@@ -324,3 +324,19 @@ UPDATE admins SET role = 'superadmin' WHERE email = 'femiadeleke2020@gmail.com';
 -- Ensure valid_role constraint exists
 ALTER TABLE admins DROP CONSTRAINT IF EXISTS valid_role;
 ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
+
+-- Add clerk_user_id column to admins table if it doesn't exist
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS clerk_user_id VARCHAR(255);
+
+-- Add role column if it doesn't exist
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'admin';
+
+-- Add updated_at column if it doesn't exist
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+
+-- Ensure femiadeleke2020@gmail.com is superadmin
+UPDATE admins SET role = 'superadmin' WHERE email = 'femiadeleke2020@gmail.com';
+
+-- Ensure valid_role constraint exists
+ALTER TABLE admins DROP CONSTRAINT IF EXISTS valid_role;
+ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
