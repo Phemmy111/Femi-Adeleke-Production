@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
       .select('*')
       .or(`email.eq.${email},clerk_user_id.eq.${userId}`)
       .eq('is_active', true)
-      .single()
+      .maybeSingle()
 
     console.log('Supabase admin check result:', { adminData, error })
 
