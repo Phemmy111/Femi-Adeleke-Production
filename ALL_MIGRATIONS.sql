@@ -265,3 +265,9 @@ CREATE POLICY "admins_delete_policy" ON admins
   TO service_role
   USING (true)
   WITH CHECK (true);
+
+-- Fix: Drop and recreate valid_role constraint (in case it already exists)
+ALTER TABLE admins DROP CONSTRAINT IF EXISTS valid_role;
+
+-- Re-add the constraint
+ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
