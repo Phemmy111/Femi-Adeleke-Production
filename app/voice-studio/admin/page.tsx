@@ -31,15 +31,13 @@ export default function AdminDashboard() {
       const email = user?.emailAddresses?.[0]?.emailAddress
       console.log('Checking admin for email:', email, 'userId:', userId)
 
-      const { data: adminData, error: authError } = await fetch('/api/admin/check-auth', {
+      const response = await fetch('/api/admin/check-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, email }),
-      }).then(res => res.json())
+      })
 
-      if (authError) {
-        console.error('Auth check error:', authError)
-      }
+      const adminData = await response.json()
 
       console.log('Admin check result:', adminData)
       setIsAdmin(adminData?.isAdmin || false)
