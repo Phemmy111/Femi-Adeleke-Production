@@ -106,38 +106,60 @@ export default function Homepage() {
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-white">
       <style>{`
-        @keyframes color-cycle {
-          0% {
-            color: #ffffff; /* white */
-            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
-          }
-          25% {
-            color: #fbbf24; /* amber-400 */
-            filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.5));
+        @keyframes fade-glow {
+          0%, 100% {
+            opacity: 1;
+            filter: brightness(1) drop-shadow(0 0 10px rgba(255, 255, 255, 0.3));
           }
           50% {
-            color: #f97316; /* orange-500 */
-            filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.5));
-          }
-          75% {
-            color: #eab308; /* yellow-500 */
-            filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.5));
-          }
-          100% {
-            color: #ffffff; /* white */
-            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+            opacity: 0.7;
+            filter: brightness(1.2) drop-shadow(0 0 20px rgba(251, 191, 36, 0.6));
           }
         }
-        @keyframes pulse-scale {
+        @keyframes color-shift {
+          0% {
+            color: #ffffff;
+          }
+          20% {
+            color: #fbbf24;
+          }
+          40% {
+            color: #f97316;
+          }
+          60% {
+            color: #eab308;
+          }
+          80% {
+            color: #fb923c;
+          }
+          100% {
+            color: #ffffff;
+          }
+        }
+        @keyframes subtle-pulse {
           0%, 100% {
             transform: scale(1);
+            letter-spacing: 0px;
           }
           50% {
-            transform: scale(1.05);
+            transform: scale(1.02);
+            letter-spacing: 1px;
+          }
+        }
+        @keyframes blur-effect {
+          0%, 100% {
+            filter: blur(0px);
+          }
+          50% {
+            filter: blur(0.5px);
           }
         }
         .animate-brand-text {
-          animation: color-cycle 4s ease-in-out infinite, pulse-scale 2s ease-in-out infinite;
+          animation:
+            fade-glow 6s ease-in-out infinite,
+            color-shift 8s ease-in-out infinite,
+            subtle-pulse 4s ease-in-out infinite,
+            blur-effect 10s ease-in-out infinite;
         }
       `}</style>
       {/* Navigation */}
@@ -151,7 +173,7 @@ export default function Homepage() {
                 alt="Femi Adeleke Production"
                 className="h-8 md:h-10 w-auto"
               />
-              <span className="text-base md:text-xl font-bold animate-brand-text">
+              <span className="text-lg md:text-2xl font-bold animate-brand-text">
                 Femi Adeleke Production
               </span>
             </Link>
