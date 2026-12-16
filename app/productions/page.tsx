@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Play, ChevronRight, Youtube as YoutubeIcon } from 'lucide-react'
+import { Play, ChevronRight, Youtube as YoutubeIcon, Home, Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
@@ -22,6 +22,7 @@ interface Production {
 export default function ProductionsPage() {
   const [productions, setProductions] = useState<Production[]>([])
   const [loading, setLoading] = useState(true)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     loadProductions()
@@ -95,17 +96,70 @@ export default function ProductionsPage() {
               </Link>
             </div>
 
-            <Link
-              href="https://www.youtube.com/@femiadelekeproduction"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-6 py-2 rounded-lg transition-colors"
+            <div className="flex items-center gap-4">
+              <Link
+                href="/"
+                className="flex items-center gap-2 text-slate-300 hover:text-white px-4 py-2 rounded-lg transition-colors border border-transparent hover:border-white/10"
+              >
+                <Home className="w-4 h-4" />
+                Home
+              </Link>
+              <Link
+                href="https://www.youtube.com/@femiadelekeproduction"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-6 py-2 rounded-lg transition-colors"
+              >
+                <Play className="w-4 h-4" />
+                Watch Now
+              </Link>
+            </div>
+
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden text-white"
             >
-              <Play className="w-4 h-4" />
-              Watch Now
-            </Link>
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-[#0a0a1a] border-t border-[#2a2a4a]">
+            <div className="px-4 py-6 space-y-4">
+              <Link href="/" className="block text-white hover:text-amber-400 transition-colors">
+                Home
+              </Link>
+              <Link href="/productions" className="block text-amber-400 hover:text-amber-300 transition-colors">
+                Our Productions
+              </Link>
+              <Link href="/voice-studio" className="block text-slate-300 hover:text-amber-400 transition-colors">
+                Voice Studio
+              </Link>
+              <Link href="/about" className="block text-slate-300 hover:text-amber-400 transition-colors">
+                About Us
+              </Link>
+              <Link
+                href="/"
+                className="flex items-center gap-2 text-slate-300 hover:text-white px-4 py-2 rounded-lg transition-colors border border-transparent hover:border-white/10"
+              >
+                <Home className="w-4 h-4" />
+                Home
+              </Link>
+              <Link
+                href="https://www.youtube.com/@femiadelekeproduction"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black font-semibold px-6 py-2 rounded-lg transition-colors mt-4"
+              >
+                <Play className="w-4 h-4" />
+                Watch Now
+              </Link>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Hero Section */}
