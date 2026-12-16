@@ -234,20 +234,21 @@ export default function AdminDashboard() {
       {/* Sidebar */}
       <aside
         className={`
-          fixed lg:static inset-y-0 left-0 z-50
+          fixed inset-y-0 left-0 z-50
           w-72 bg-[#0d121d] border-r border-white/5
           transform transition-transform duration-300 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0
         `}
       >
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="p-6 border-b border-white/5">
             <Link href="/voice-studio/admin" className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg flex items-center justify-center">
-                <Film className="w-6 h-6 text-white" />
-              </div>
+              <img
+                src="/images/logo.png"
+                alt="Femi Adeleke Production"
+                className="w-10 h-10 object-contain"
+              />
               <div>
                 <h1 className="font-semibold text-lg leading-tight">Femi Adeleke</h1>
                 <p className="text-xs text-amber-500 font-medium">Production</p>
@@ -309,6 +310,9 @@ export default function AdminDashboard() {
         />
       )}
 
+      {/* Desktop spacer for fixed sidebar */}
+      <div className="hidden lg:block w-72 flex-shrink-0" />
+
       {/* Main Content */}
       <main className="flex-1 min-h-screen overflow-x-hidden">
         {/* Mobile Header */}
@@ -320,9 +324,11 @@ export default function AdminDashboard() {
             <Menu className="w-6 h-6" />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg flex items-center justify-center">
-              <Film className="w-4 h-4 text-white" />
-            </div>
+            <img
+              src="/images/logo.png"
+              alt="Femi Adeleke Production"
+              className="w-8 h-8 object-contain"
+            />
             <span className="font-semibold text-sm">Femi Adeleke Production</span>
           </div>
           <SignOutButton>
