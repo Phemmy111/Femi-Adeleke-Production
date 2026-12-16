@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
+// Cache for 5 minutes to reduce CPU
+export const revalidate = 300
+
 export async function GET(req: NextRequest) {
   try {
     const { data, error } = await supabaseAdmin
@@ -15,7 +18,10 @@ export async function GET(req: NextRequest) {
       .order('created_at', { ascending: false })
 
     if (error) throw error
-    return NextResponse.json(data)
+
+    const response = NextResponse.json(data)
+    response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+    return response
   } catch (error) {
     console.error('Failed to fetch dialogue:', error)
     return NextResponse.json({ error: 'Failed to fetch dialogue' }, { status: 500 })

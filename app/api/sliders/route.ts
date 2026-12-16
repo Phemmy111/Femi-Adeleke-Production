@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
-export const dynamic = 'force-dynamic'
+// Cache for 5 minutes (300 seconds) to reduce CPU usage
+export const revalidate = 300
 
 // GET active sliders for a specific page
 export async function GET(request: NextRequest) {
@@ -51,12 +52,18 @@ export async function GET(request: NextRequest) {
       })
     )
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       slider: {
         ...slider,
         media_slider_items: itemsWithUrls.sort((a: any, b: any) => a.order_index - b.order_index)
       }
     })
+
+    // Add cache headers
+    response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+    response.headers.set('CDN-Cache-Control', 'public, s-maxage=300')
+
+    return response
   } catch (error) {
     console.error('Sliders GET error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

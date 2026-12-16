@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import Image from 'next/image'
 
 interface SliderItem {
   id: string
@@ -31,6 +32,7 @@ export default function MediaSlider({ targetPage, className = '', showCaptions =
   const [currentIndex, setCurrentIndex] = useState(0)
   const [loading, setLoading] = useState(true)
   const [isPaused, setIsPaused] = useState(false)
+  const [loadedIndexes, setLoadedIndexes] = useState<Set<number>>(new Set([0]))
   const progressRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -41,11 +43,8 @@ export default function MediaSlider({ targetPage, className = '', showCaptions =
     try {
       const response = await fetch(`/api/sliders?target_page=${targetPage}`)
       const data = await response.json()
-      console.log(`MediaSlider [${targetPage}] response:`, data)
       if (data.slider && data.slider.media_slider_items && data.slider.media_slider_items.length > 0) {
         setSlider(data.slider)
-      } else {
-        console.log(`No slider found for target_page: ${targetPage}`)
       }
     } catch (error) {
       console.error('Failed to load slider:', error)
@@ -66,28 +65,34 @@ export default function MediaSlider({ targetPage, className = '', showCaptions =
     return () => clearInterval(interval)
   }, [slider, isPaused])
 
-  // Animate progress indicator
+  // Preload next slide only
   useEffect(() => {
-    if (!slider || !progressRef.current) return
+    if (!slider || !slider.media_slider_items) return
 
-    const duration = slider.slide_duration
-    const startTime = Date.now()
+    const nextIndex = (currentIndex + 1) % slider.media_slider_items.length
+    setLoadedIndexes((prev) => new Set([...prev, nextIndex]))
+  }, [currentIndex, slider])
 
-    const animateProgress = () => {
-      if (!progressRef.current) return
+  // Animate progress indicator using CSS instead of requestAnimationFrame (less CPU)
+  useEffect(() => {
+    if (!slider || !progressRef.current || isPaused) return
 
-      const elapsed = Date.now() - startTime
-      const progress = (elapsed % duration) / duration
+    progressRef.current.style.transition = `width ${slider.slide_duration}ms linear`
+    progressRef.current.style.width = '0%'
 
-      progressRef.current.style.width = `${progress * 100}%`
+    // Trigger animation in next frame
+    requestAnimationFrame(() => {
+      if (progressRef.current) {
+        progressRef.current.style.width = '100%'
+      }
+    })
 
-      requestAnimationFrame(animateProgress)
+    return () => {
+      if (progressRef.current) {
+        progressRef.current.style.transition = 'none'
+      }
     }
-
-    const animationId = requestAnimationFrame(animateProgress)
-
-    return () => cancelAnimationFrame(animationId)
-  }, [slider, currentIndex])
+  }, [slider, currentIndex, isPaused])
 
   if (loading || !slider || !slider.media_slider_items || slider.media_slider_items.length === 0) {
     return null
@@ -116,14 +121,17 @@ export default function MediaSlider({ targetPage, className = '', showCaptions =
               loop
               playsInline
               className="w-full h-full object-cover"
+              preload={loadedIndexes.has(index) ? 'auto' : 'none'}
             />
           ) : (
-            <img
+            <Image
               src={item.url}
               alt={item.alt_text || slider.name}
-              className={`w-full h-full object-cover ${
-                index === currentIndex ? 'animate-ken-burns' : ''
-              }`}
+              fill
+              className="object-cover"
+              priority={index === 0}
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              quality={85}
             />
           )}
           {showCaptions && item.caption && (
@@ -141,7 +149,7 @@ export default function MediaSlider({ targetPage, className = '', showCaptions =
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-amber-400/20">
           <div
             ref={progressRef}
-            className="h-full bg-amber-400 transition-all duration-100"
+            className="h-full bg-amber-400"
             style={{ width: '0%' }}
           />
         </div>
