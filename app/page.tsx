@@ -279,6 +279,83 @@ export default function Homepage() {
         <HeroTextSlider />
       </section>
 
+<<<<<<< HEAD
+=======
+      {/* Volunteer Recruitment Section */}
+      <section className="py-20 px-4 bg-gradient-to-b from-[#0a0a1a] to-[#12122a]">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <p className="text-sm text-amber-400 uppercase tracking-widest mb-4">
+              Join Our Community
+            </p>
+            <h2 className="text-4xl md:text-5xl font-serif text-white mb-6">
+              Become a Voice Actor
+            </h2>
+            <div className="flex items-center justify-center gap-3 mb-8">
+              {Array(3).fill(0).map((_, i) => (
+                <div key={i} className="w-16 h-px bg-amber-400" />
+              ))}
+            </div>
+            <p className="text-xl text-slate-300 max-w-3xl mx-auto">
+              Your voice has the power to bring characters to life. Join our talented community of voice actors and help tell authentic Yoruba stories to the world.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 mb-12">
+            <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 hover:border-amber-400/50 hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 transition-all duration-300 group">
+              <div className="w-16 h-16 bg-amber-500/20 rounded-xl flex items-center justify-center text-amber-400 mb-6 group-hover:scale-110 group-hover:bg-amber-500/30 transition-all duration-300">
+                <Mic className="w-8 h-8" />
+              </div>
+              <h3 className="text-2xl font-serif text-white mb-3 group-hover:text-amber-400 transition-colors">
+                Record Anywhere
+              </h3>
+              <p className="text-slate-400 leading-relaxed">
+                Record dialogue from your smartphone. No studio required. Bring your talent wherever you are.
+              </p>
+            </div>
+
+            <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 hover:border-amber-400/50 hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 transition-all duration-300 group">
+              <div className="w-16 h-16 bg-amber-500/20 rounded-xl flex items-center justify-center text-amber-400 mb-6 group-hover:scale-110 group-hover:bg-amber-500/30 transition-all duration-300">
+                <Users className="w-8 h-8" />
+              </div>
+              <h3 className="text-2xl font-serif text-white mb-3 group-hover:text-amber-400 transition-colors">
+                Join a Community
+              </h3>
+              <p className="text-slate-400 leading-relaxed">
+                Connect with fellow voice actors, learn from each other, and grow together in a supportive environment.
+              </p>
+            </div>
+
+            <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 hover:border-amber-400/50 hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 transition-all duration-300 group">
+              <div className="w-16 h-16 bg-amber-500/20 rounded-xl flex items-center justify-center text-amber-400 mb-6 group-hover:scale-110 group-hover:bg-amber-500/30 transition-all duration-300">
+                <Sparkles className="w-8 h-8" />
+              </div>
+              <h3 className="text-2xl font-serif text-white mb-3 group-hover:text-amber-400 transition-colors">
+                Bring Stories to Life
+              </h3>
+              <p className="text-slate-400 leading-relaxed">
+                Your voice becomes the soul of our characters. Help tell powerful stories that inspire and entertain audiences worldwide.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <Link
+              href="/voice-studio"
+              className="inline-flex items-center gap-3 bg-amber-500 hover:bg-amber-600 text-black font-bold px-10 py-4 rounded-lg transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-amber-500/20 text-lg"
+            >
+              <Mic className="w-5 h-5" />
+              Apply as Volunteer
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <p className="text-slate-500 text-sm mt-4">
+              No experience required • All skill levels welcome
+            </p>
+          </div>
+        </div>
+      </section>
+
+>>>>>>> parent of 93ebd2e (fix(homepage): merge volunteer and voice studio sections into one)
       {/* Featured Production */}
       {featuredProduction && (
         <section className="py-20 px-4 bg-[#0a0a1a]">
@@ -371,6 +448,37 @@ export default function Homepage() {
                   className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
                 >
                   Our Story
+                  <ChevronRight className="w-5 h-5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Voice Studio Section */}
+      {getMedia('voice_studio')?.media && (
+        <section className="py-20 px-4 bg-[#0a0a1a]">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid md:grid-cols-2 gap-12 items-center">
+              <div className="aspect-video">
+                {renderMedia('voice_studio', 'rounded-lg overflow-hidden')}
+              </div>
+              <div>
+                <h2 className="text-3xl md:text-4xl font-serif text-amber-400 mb-4">
+                  Voice Studio
+                </h2>
+                <p className="text-xl text-white/90 mb-6">
+                  Be Part of the Story
+                </p>
+                <p className="text-slate-300 mb-8 leading-relaxed">
+                  Join our voice talent community and help bring ASÁN and future productions to life. Whether you're an experienced voice actor or just starting out, we welcome you to be part of our creative journey.
+                </p>
+                <Link
+                  href="/voice-studio"
+                  className="inline-flex items-center gap-2 border-2 border-amber-400 text-amber-400 px-6 py-3 rounded-lg transition-colors"
+                >
+                  Get Started
                   <ChevronRight className="w-5 h-5" />
                 </Link>
               </div>

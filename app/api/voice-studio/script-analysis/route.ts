@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import mammoth from 'mammoth'
+import pdfParse from 'pdf-parse'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -40,19 +42,18 @@ export async function POST(request: NextRequest) {
 
     // Read file content with proper UTF-8 encoding
     let text: string
-    if (file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
-      // For .docx files, we need to extract text
-      // For now, we'll skip .docx and ask for .txt
-      return NextResponse.json(
-        {
-          error: 'DOCX files are not yet supported. Please save your file as a .txt (Plain Text) file before uploading.',
-          hint: 'To convert: Open in Word → File → Save As → Select "Plain Text (*.txt)" → Save (choose UTF-8 encoding if available)'
-        },
-        { status: 400 }
-      )
+    const buffer = await file.arrayBuffer()
+
+    if (file.name.endsWith('.docx')) {
+      // Extract text from .docx using mammoth
+      const result = await mammoth.extractRawText({ buffer: Buffer.from(buffer) })
+      text = result.value
+    } else if (file.name.endsWith('.pdf')) {
+      // Extract text from .pdf using pdf-parse
+      const data = await pdfParse(Buffer.from(buffer))
+      text = data.text
     } else {
-      // Read as ArrayBuffer and decode with UTF-8 to preserve special characters
-      const buffer = await file.arrayBuffer()
+      // Read as text file with UTF-8 encoding
       const decoder = new TextDecoder('utf-8')
       text = decoder.decode(buffer)
     }
