@@ -315,3 +315,12 @@ ALTER TABLE admins DROP CONSTRAINT IF EXISTS valid_role;
 
 -- Re-add the constraint
 ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
+
+-- Ensure role column exists and femiadeleke2020@gmail.com is superadmin
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'admin';
+
+UPDATE admins SET role = 'superadmin' WHERE email = 'femiadeleke2020@gmail.com';
+
+-- Ensure valid_role constraint exists
+ALTER TABLE admins DROP CONSTRAINT IF EXISTS valid_role;
+ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
