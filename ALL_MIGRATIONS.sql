@@ -232,3 +232,36 @@ ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admi
 
 -- Create index on role
 CREATE INDEX IF NOT EXISTS idx_admins_role ON admins(role);
+
+-- Fix: Ensure admins table has proper RLS policies for service role
+-- Service role should be able to read admins for auth check
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies if any
+DROP POLICY IF EXISTS "admins_select_policy" ON admins;
+DROP POLICY IF EXISTS "admins_insert_policy" ON admins;
+DROP POLICY IF EXISTS "admins_update_policy" ON admins;
+DROP POLICY IF EXISTS "admins_delete_policy" ON admins;
+
+-- Create new policies
+CREATE POLICY "admins_select_policy" ON admins
+  FOR SELECT
+  TO service_role
+  USING (true);
+
+CREATE POLICY "admins_insert_policy" ON admins
+  FOR INSERT
+  TO service_role
+  WITH CHECK (true);
+
+CREATE POLICY "admins_update_policy" ON admins
+  FOR UPDATE
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "admins_delete_policy" ON admins
+  FOR DELETE
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
