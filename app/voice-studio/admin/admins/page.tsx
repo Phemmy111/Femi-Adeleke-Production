@@ -1,26 +1,43 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, UserCheck, X } from 'lucide-react'
+import { Plus, Trash2, UserCheck, X, Shield } from 'lucide-react'
 import Link from 'next/link'
-import { useAuth } from '@clerk/nextjs'
+import { useAuth, useUser } from '@clerk/nextjs'
 
 export const dynamic = 'force-dynamic'
 
 export default function AdminsPage() {
   const { userId } = useAuth()
+  const { user } = useUser()
   const [admins, setAdmins] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [error, setError] = useState('')
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false)
   const [formData, setFormData] = useState({
     email: '',
   })
 
   useEffect(() => {
     loadAdmins()
+    checkSuperAdmin()
   }, [])
+
+  const checkSuperAdmin = async () => {
+    try {
+      const email = user?.emailAddresses?.[0]?.emailAddress
+      if (!email) return
+
+      const response = await fetch('/api/admin/admins')
+      const data = await response.json()
+      const currentAdmin = data.find((a: any) => a.email === email)
+      setIsSuperAdmin(currentAdmin?.role === 'superadmin')
+    } catch (error) {
+      console.error('Failed to check superadmin status:', error)
+    }
+  }
 
   const loadAdmins = async () => {
     try {
@@ -41,18 +58,22 @@ export default function AdminsPage() {
     setError('')
 
     try {
+      const email = user?.emailAddresses?.[0]?.emailAddress
       const response = await fetch('/api/admin/admins', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, currentAdminEmail: email }),
       })
-      if (!response.ok) throw new Error('Failed to add admin')
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to add admin')
+      }
       setShowModal(false)
       setFormData({ email: '' })
       loadAdmins()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to add admin:', error)
-      setError('Failed to add admin')
+      setError(error.message || 'Failed to add admin')
     } finally {
       setSubmitting(false)
     }
@@ -93,14 +114,19 @@ export default function AdminsPage() {
               ← Back to Admin
             </Link>
             <h1 className="text-3xl font-bold">Admin Management</h1>
+            {isSuperAdmin && (
+              <p className="text-sm text-emerald-400">You are a Superadmin</p>
+            )}
           </div>
-          <button
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Add Admin
-          </button>
+          {isSuperAdmin && (
+            <button
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Add Admin
+            </button>
+          )}
         </div>
 
         {error && (
@@ -117,6 +143,7 @@ export default function AdminsPage() {
             <thead>
               <tr className="border-b border-white/10">
                 <th className="text-left p-4 text-slate-400 font-medium">Email</th>
+                <th className="text-left p-4 text-slate-400 font-medium">Role</th>
                 <th className="text-left p-4 text-slate-400 font-medium">Status</th>
                 <th className="text-left p-4 text-slate-400 font-medium">Added</th>
                 <th className="text-right p-4 text-slate-400 font-medium">Actions</th>
@@ -127,8 +154,10 @@ export default function AdminsPage() {
                 <tr key={admin.id} className="border-b border-white/5 last:border-0">
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-emerald-500/20 rounded-full flex items-center justify-center text-emerald-400">
-                        <UserCheck className="w-5 h-5" />
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                        admin.role === 'superadmin' ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/20 text-emerald-400'
+                      }`}>
+                        {admin.role === 'superadmin' ? <Shield className="w-5 h-5" /> : <UserCheck className="w-5 h-5" />}
                       </div>
                       <div>
                         <div className="font-medium">{admin.email}</div>
@@ -140,8 +169,17 @@ export default function AdminsPage() {
                   </td>
                   <td className="p-4">
                     <span className={`px-2 py-1 text-xs rounded-full ${
-                      admin.is_active 
-                        ? 'bg-emerald-500/20 text-emerald-400' 
+                      admin.role === 'superadmin'
+                        ? 'bg-amber-500/20 text-amber-400'
+                        : 'bg-slate-500/20 text-slate-400'
+                    }`}>
+                      {admin.role || 'admin'}
+                    </span>
+                  </td>
+                  <td className="p-4">
+                    <span className={`px-2 py-1 text-xs rounded-full ${
+                      admin.is_active
+                        ? 'bg-emerald-500/20 text-emerald-400'
                         : 'bg-red-500/20 text-red-400'
                     }`}>
                       {admin.is_active ? 'Active' : 'Inactive'}
@@ -151,7 +189,7 @@ export default function AdminsPage() {
                     {new Date(admin.created_at).toLocaleDateString()}
                   </td>
                   <td className="p-4 text-right">
-                    {admin.email !== 'femiadeleke2020@gmail.com' && (
+                    {isSuperAdmin && admin.email !== 'femiadeleke2020@gmail.com' && admin.role !== 'superadmin' && (
                       <button
                         onClick={() => handleDelete(admin.id)}
                         className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"

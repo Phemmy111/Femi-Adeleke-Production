@@ -214,3 +214,21 @@ GRANT SELECT, INSERT, UPDATE ON public.voice_live_rehearsals TO authenticated;
 
 -- Fix: Make created_by nullable in voice_live_rehearsals
 ALTER TABLE voice_live_rehearsals ALTER COLUMN created_by DROP NOT NULL;
+
+-- ==========================================
+-- MIGRATION: Add superadmin role to admins
+-- Date: 2025-01-XX
+-- Purpose: Allow superadmins to manage other admins
+-- ==========================================
+
+-- Add role column to admins table
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'admin';
+
+-- Make femiadeleke2020@gmail.com a superadmin
+UPDATE admins SET role = 'superadmin' WHERE email = 'femiadeleke2020@gmail.com';
+
+-- Add constraint for valid roles
+ALTER TABLE admins ADD CONSTRAINT valid_role CHECK (role IN ('superadmin', 'admin'));
+
+-- Create index on role
+CREATE INDEX IF NOT EXISTS idx_admins_role ON admins(role);

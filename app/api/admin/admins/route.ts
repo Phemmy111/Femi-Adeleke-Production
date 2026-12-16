@@ -22,15 +22,26 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { email } = body
+    const { email, currentAdminEmail } = body
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
     }
 
+    // Check if current user is superadmin
+    const { data: currentAdmin } = await supabaseAdmin
+      .from('admins')
+      .select('role')
+      .eq('email', currentAdminEmail)
+      .single()
+
+    if (!currentAdmin || currentAdmin.role !== 'superadmin') {
+      return NextResponse.json({ error: 'Only superadmins can add admins' }, { status: 403 })
+    }
+
     const { data, error } = await supabaseAdmin
       .from('admins')
-      .insert({ email, is_active: true })
+      .insert({ email, is_active: true, role: 'admin' })
       .select()
       .single()
 
