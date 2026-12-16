@@ -28,6 +28,7 @@ import {
   Bell,
   CheckCircle,
   AlertCircle,
+  Home,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
@@ -302,12 +303,21 @@ export default function AdminDashboard() {
                 <p className="text-xs text-slate-500">Administrator</p>
               </div>
             </div>
-            <SignOutButton>
-              <button className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg text-sm font-medium transition-colors">
-                <LogOut className="w-4 h-4" />
-                Sign Out
-              </button>
-            </SignOutButton>
+            <div className="space-y-2">
+              <Link
+                href="/voice-studio"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white rounded-lg text-sm font-medium transition-colors"
+              >
+                <Home className="w-4 h-4" />
+                Back to Voice Studio
+              </Link>
+              <SignOutButton>
+                <button className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg text-sm font-medium transition-colors">
+                  <LogOut className="w-4 h-4" />
+                  Sign Out
+                </button>
+              </SignOutButton>
+            </div>
           </div>
         </div>
       </aside>
@@ -341,22 +351,39 @@ export default function AdminDashboard() {
             />
             <span className="font-semibold text-sm">Femi Adeleke Production</span>
           </div>
-          <SignOutButton>
-            <button className="p-2 hover:bg-white/5 rounded-lg transition-colors">
-              <LogOut className="w-5 h-5 text-slate-400" />
-            </button>
-          </SignOutButton>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/voice-studio"
+              className="p-2 hover:bg-white/5 rounded-lg transition-colors"
+            >
+              <Home className="w-5 h-5 text-slate-400" />
+            </Link>
+            <SignOutButton>
+              <button className="p-2 hover:bg-white/5 rounded-lg transition-colors">
+                <LogOut className="w-5 h-5 text-slate-400" />
+              </button>
+            </SignOutButton>
+          </div>
         </div>
 
         <div className="p-6 lg:p-8 max-w-7xl mx-auto">
           {/* Welcome Section */}
-          <div className="mb-8">
-            <h1 className="text-3xl lg:text-4xl font-serif font-bold mb-2">
-              Welcome, {user?.firstName || 'Administrator'}
-            </h1>
-            <p className="text-slate-400 text-lg">
-              Your production command center. Manage content, oversee recordings, and coordinate with your creative team.
-            </p>
+          <div className="mb-8 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl lg:text-4xl font-serif font-bold mb-2">
+                Welcome, {user?.firstName || 'Administrator'}
+              </h1>
+              <p className="text-slate-400 text-lg">
+                Your production command center. Manage content, oversee recordings, and coordinate with your creative team.
+              </p>
+            </div>
+            <Link
+              href="/voice-studio"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-amber-500/30 text-slate-300 hover:text-amber-400 rounded-lg text-sm font-medium transition-all duration-200 w-fit"
+            >
+              <Home className="w-4 h-4" />
+              Back to Voice Studio
+            </Link>
           </div>
 
           {/* Statistics */}
