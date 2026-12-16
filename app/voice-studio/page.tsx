@@ -2,7 +2,7 @@
 
 import { useAuth, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
-import { Mic, ArrowRight, User, Users, PlayCircle, Settings, Headphones, Mic2, Shield, FileAudio } from 'lucide-react'
+import { Mic, ArrowRight, User, Users, PlayCircle, Settings, Headphones, Mic2, Shield, FileAudio, Home } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import MediaSlider from '@/components/MediaSlider'
@@ -91,6 +91,13 @@ export default function VoiceStudioLanding() {
             </div>
 
             <div className="flex items-center gap-4">
+              <Link
+                href="/"
+                className="flex items-center gap-2 text-slate-300 hover:text-white px-4 py-2 rounded-lg transition-colors border border-transparent hover:border-white/10"
+              >
+                <Home className="w-4 h-4" />
+                Homepage
+              </Link>
               {userId ? (
                 <Link
                   href="/voice-studio/dashboard"
