@@ -136,13 +136,13 @@ export default function Homepage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-3">
+            <Link href="/" className="flex items-center gap-2 md:gap-3">
               <img
                 src="/images/logo.png"
                 alt="Femi Adeleke Production"
-                className="h-10 w-auto"
+                className="h-8 md:h-10 w-auto"
               />
-              <span className="hidden md:block text-lg font-semibold bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 bg-clip-text text-transparent animate-shimmer">
+              <span className="text-sm md:text-lg font-semibold bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 bg-clip-text text-transparent animate-shimmer">
                 Femi Adeleke Production
               </span>
             </Link>
