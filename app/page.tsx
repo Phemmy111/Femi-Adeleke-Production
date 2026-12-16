@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Play, ChevronRight, Menu, X, Instagram, Twitter, Youtube, Mail, Mic, Users, Sparkles } from 'lucide-react'
+import { Play, ChevronRight, Menu, X, Instagram, Twitter, Youtube, Mail, Mic, Users, Sparkles, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import MediaSlider from '@/components/MediaSlider'
 import HeroTextSlider from '@/components/HeroTextSlider'
