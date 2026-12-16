@@ -100,12 +100,23 @@ export default function RecordingPage() {
         characterLines.forEach((line: any) => {
           const sceneId = line.scene_id || line.video_clip?.scene_id
           if (sceneId && !scenesMap.has(sceneId)) {
-            const episodeNumber = line.episode?.episode_number
-            const episodeTitle = episodeNumber ? `Episode ${episodeNumber}` : (line.episode?.title || 'Episode')
+            // Try to get episode number from line.episode first, then from line.scene.episode
+            let episodeNumber = line.episode?.episode_number || line.scene?.episode?.episode_number
+            const episodeTitle = line.episode?.title || line.scene?.episode?.title || 'Episode'
+
+            // If episode_number is not set, try to extract it from the title
+            if (!episodeNumber && episodeTitle) {
+              const match = episodeTitle.match(/Episode\s+(\d+)/i)
+              if (match) {
+                episodeNumber = parseInt(match[1])
+              }
+            }
+
+            const displayTitle = episodeNumber ? `Episode ${episodeNumber}` : episodeTitle
             scenesMap.set(sceneId, {
               id: sceneId,
               scene_number: line.scene?.scene_number || '?',
-              episode_title: episodeTitle,
+              episode_title: displayTitle,
               episode_number: episodeNumber || 0,
               video_clip: line.video_clip,
               lines: []
