@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import mammoth from 'mammoth'
-import * as pdfParse from 'pdf-parse'
+
+// Use require for pdf-parse as it doesn't have proper ESM support
+const pdfParse = require('pdf-parse')
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
