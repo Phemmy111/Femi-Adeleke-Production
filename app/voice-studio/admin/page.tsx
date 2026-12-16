@@ -40,7 +40,7 @@ export default function AdminDashboard() {
   const router = useRouter()
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [sidebarOpen, setSidebarOpen] = useState(true) // Open by default on desktop
+  const [sidebarOpen, setSidebarOpen] = useState(true) // Will be set by useEffect based on screen size
   const [stats, setStats] = useState({
     productions: 0,
     volunteers: 0,
@@ -53,6 +53,16 @@ export default function AdminDashboard() {
   useEffect(() => {
     checkAdmin()
     loadDashboardData()
+
+    // Set sidebar state based on screen size
+    const handleResize = () => {
+      setSidebarOpen(window.innerWidth >= 1024)
+    }
+
+    handleResize() // Initial check
+    window.addEventListener('resize', handleResize)
+
+    return () => window.removeEventListener('resize', handleResize)
   }, [userId, user, router])
 
   const checkAdmin = async () => {
