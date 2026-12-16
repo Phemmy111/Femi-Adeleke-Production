@@ -40,7 +40,7 @@ export default function AdminDashboard() {
   const router = useRouter()
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(true) // Open by default on desktop
   const [stats, setStats] = useState({
     productions: 0,
     volunteers: 0,
