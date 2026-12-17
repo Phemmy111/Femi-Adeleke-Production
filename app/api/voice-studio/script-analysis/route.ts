@@ -85,19 +85,9 @@ export async function POST(request: NextRequest) {
     console.log('Starting analysis, useAI:', useAI, 'action:', action)
 
     if (useAI || action === 'analyze-ai') {
-      // Use AI for analysis - with manual fallback if all AI providers fail
+      // Use AI for analysis - no fallback, show error if it fails
       console.log('Using AI analysis...')
-      try {
-        analysis = await analyzeWithAI(text)
-      } catch (aiError) {
-        console.error('All AI providers failed, falling back to manual parser:', aiError)
-        console.warn('Falling back to manual parser - this may be less accurate for Yoruba characters')
-        analysis = parseScript(text)
-        analysis.aiUsed = false
-        analysis.scriptTruncated = false
-        analysis.manualParserFallback = true
-        analysis.aiError = aiError instanceof Error ? aiError.message : 'Unknown AI error'
-      }
+      analysis = await analyzeWithAI(text)
     } else {
       // Use manual parser - no truncation, full script
       console.log('Using manual parser, script length:', text.length)
