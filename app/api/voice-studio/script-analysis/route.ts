@@ -966,12 +966,20 @@ async function analyzeWithAI(text: string, providerType: string = 'auto'): Promi
   // Get active providers to determine token limits
   const activeProviders = await getActiveProviders()
   const hasGemini = activeProviders.some(p => p.provider_type === 'google_gemini')
+  const hasGroq = activeProviders.some(p => p.provider_type === 'groq')
 
-  // Use higher limit for Gemini (can handle up to 1M tokens), lower for others
-  const MAX_CHARS = hasGemini ? 100000 : 30000 // ~40K tokens for Gemini, ~12K for others
+  // Use appropriate limit based on available providers
+  // Groq has very low limits, so use much smaller chunks
+  let MAX_CHARS = 100000 // Default for Gemini
+  if (hasGroq && !hasGemini) {
+    MAX_CHARS = 5000 // Much smaller for Groq alone
+  } else if (!hasGemini) {
+    MAX_CHARS = 10000 // Smaller for other providers
+  }
+
   const wasTruncated = text.length > MAX_CHARS
   const truncatedText = wasTruncated ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
-  console.log('AI analysis - script length:', text.length, 'truncated:', wasTruncated, 'max_chars:', MAX_CHARS, 'hasGemini:', hasGemini)
+  console.log('AI analysis - script length:', text.length, 'truncated:', wasTruncated, 'max_chars:', MAX_CHARS, 'hasGemini:', hasGemini, 'hasGroq:', hasGroq)
 
   const prompt = `Analyze this film script and extract the following information in JSON format.
 
@@ -1141,10 +1149,10 @@ async function callGemini(provider: any, prompt: string): Promise<any> {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.1,
-          maxOutputTokens: 8192,
+          maxOutputTokens: 81920, // Increased from 8192 to handle larger scripts
         },
       }),
-      signal: AbortSignal.timeout(provider.request_timeout_ms || 30000),
+      signal: AbortSignal.timeout(provider.request_timeout_ms || 60000), // Increased timeout to 60s
     }
   )
 
@@ -1157,9 +1165,14 @@ async function callGemini(provider: any, prompt: string): Promise<any> {
   if (!text) throw new Error('No response from Gemini')
 
   const jsonMatch = text.match(/\{[\s\S]*\}/)
-  if (!jsonMatch) throw new Error('No JSON found in Gemini response')
+  if (!jsonMatch) throw new Error('No JSON found in Gemini response. The response may have been truncated. Try reducing the script size or using a smaller script.')
 
-  return JSON.parse(jsonMatch[0])
+  try {
+    return JSON.parse(jsonMatch[0])
+  } catch (parseError) {
+    console.error('JSON parse error in Gemini response:', parseError)
+    throw new Error('Failed to parse Gemini response as JSON. The response may have been truncated or malformed. Try reducing the script size.')
+  }
 }
 
 async function callOpenRouter(provider: any, prompt: string): Promise<any> {
