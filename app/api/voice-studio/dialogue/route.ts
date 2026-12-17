@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
         *,
         character:voice_characters(name, production_id),
         episode:voice_episodes(title, episode_number),
-        scene:voice_scenes(scene_number, episode_id, episode:voice_episodes(title, episode_number)),
+        scene:voice_scenes(scene_number, episode_id, episode:voice_episodes(title, episode_number), video_url),
         video_clip:voice_video_clips(title, video_url, scene_id)
       `)
       .order('created_at', { ascending: false })

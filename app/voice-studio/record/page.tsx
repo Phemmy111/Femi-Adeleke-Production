@@ -113,12 +113,14 @@ export default function RecordingPage() {
             }
 
             const displayTitle = episodeNumber ? `Episode ${episodeNumber}` : episodeTitle
+            // Use video_clip if available, otherwise fall back to scene.video_url
+            const videoClip = line.video_clip || (line.scene?.video_url ? { video_url: line.scene.video_url } : null)
             scenesMap.set(sceneId, {
               id: sceneId,
               scene_number: line.scene?.scene_number || '?',
               episode_title: displayTitle,
               episode_number: episodeNumber || 0,
-              video_clip: line.video_clip,
+              video_clip: videoClip,
               lines: []
             })
           }
@@ -456,7 +458,7 @@ export default function RecordingPage() {
                     {videoMuted ? 'Muted' : 'Sound On'}
                   </button>
                 </div>
-                {selectedScene.video_clip && (
+                {selectedScene.video_clip ? (
                   <div className="relative">
                     <div className="aspect-video bg-black rounded-lg overflow-hidden relative max-h-64">
                       {(() => {
@@ -489,6 +491,13 @@ export default function RecordingPage() {
                           </div>
                         )
                       })()}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <div className="aspect-video bg-black rounded-lg overflow-hidden relative max-h-64 flex flex-col items-center justify-center text-slate-500 p-4 text-center">
+                      <p className="font-semibold mb-2">No video linked to this scene</p>
+                      <p className="text-sm">Contact the production team to add a video reference for this scene.</p>
                     </div>
                   </div>
                 )}
