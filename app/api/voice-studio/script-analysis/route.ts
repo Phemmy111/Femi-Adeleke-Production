@@ -85,9 +85,19 @@ export async function POST(request: NextRequest) {
     console.log('Starting analysis, useAI:', useAI, 'action:', action)
 
     if (useAI || action === 'analyze-ai') {
-      // Use AI for analysis - no fallback, show error if it fails
+      // Use AI for analysis - with manual fallback if all AI providers fail
       console.log('Using AI analysis...')
-      analysis = await analyzeWithAI(text)
+      try {
+        analysis = await analyzeWithAI(text)
+      } catch (aiError) {
+        console.error('All AI providers failed, falling back to manual parser:', aiError)
+        console.warn('Falling back to manual parser - this may be less accurate for Yoruba characters')
+        analysis = parseScript(text)
+        analysis.aiUsed = false
+        analysis.scriptTruncated = false
+        analysis.manualParserFallback = true
+        analysis.aiError = aiError instanceof Error ? aiError.message : 'Unknown AI error'
+      }
     } else {
       // Use manual parser - no truncation, full script
       console.log('Using manual parser, script length:', text.length)
@@ -1132,20 +1142,8 @@ async function callAIProvider(provider: any, prompt: string): Promise<any> {
 }
 
 async function callGemini(provider: any, prompt: string): Promise<any> {
-  // Map model names to ensure compatibility with Gemini API
-  // gemini-1.5-pro -> gemini-1.5-pro-002 (stable version)
-  // gemini-1.5-flash -> gemini-1.5-flash-002 (stable version)
-  let modelName = provider.model
-  if (modelName === 'gemini-1.5-pro') {
-    modelName = 'gemini-1.5-pro-002'
-  } else if (modelName === 'gemini-1.5-flash') {
-    modelName = 'gemini-1.5-flash-002'
-  }
-
-  // Use v1 API which supports newer model names
-  const apiVersion = 'v1'
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/${apiVersion}/models/${modelName}:generateContent?key=${provider.api_key}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent?key=${provider.api_key}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
