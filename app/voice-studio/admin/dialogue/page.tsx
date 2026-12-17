@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Edit, Trash2, MessageSquare, ArrowLeft, ChevronDown, ChevronRight, Film, FolderOpen, FileText, Video } from 'lucide-react'
+import { Plus, Edit, Trash2, ArrowLeft, ChevronDown, ChevronRight, Film, FolderOpen, FileText, Video } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -254,9 +254,6 @@ export default function DialoguePage() {
     }
   })
 
-  // Find dialogues that don't fit the hierarchy (missing production, episode, or scene)
-  const unassignedDialogues = dialogueLines.filter((d) => !d.production_id || !d.episode_id || !d.scene_id)
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center">
@@ -290,61 +287,6 @@ export default function DialoguePage() {
         </div>
 
         <div className="space-y-4">
-          {/* Unassigned Dialogues Section */}
-          {unassignedDialogues.length > 0 && (
-            <div className="bg-red-500/10 border border-red-500/30 rounded-xl overflow-hidden">
-              <div className="px-6 py-4 bg-red-500/20">
-                <div className="flex items-center gap-3">
-                  <MessageSquare className="w-5 h-5 text-red-400" />
-                  <span className="text-lg font-semibold text-red-400">
-                    Unassigned Dialogues ({unassignedDialogues.length})
-                  </span>
-                </div>
-                <p className="text-sm text-red-300 mt-1">
-                  These dialogues are missing production, episode, or scene information and need to be fixed.
-                </p>
-              </div>
-              <div className="p-4 space-y-3">
-                {unassignedDialogues.map((line) => (
-                  <div key={line.id} className="bg-white/5 border border-white/10 rounded-lg p-4">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2 py-0.5 bg-red-500/20 text-red-400 text-xs rounded-full">
-                            {line.character?.name || 'Unknown Character'}
-                          </span>
-                          <span className="text-xs text-slate-400">
-                            Missing: {!line.production_id && 'Production'} {!line.episode_id && 'Episode'} {!line.scene_id && 'Scene'}
-                          </span>
-                        </div>
-                        <p className="text-lg font-semibold text-red-400 mb-1">
-                          {line.yoruba_dialogue}
-                        </p>
-                        <p className="text-slate-400 text-sm mb-1">{line.english_interpretation}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleEdit(line)}
-                          className="p-2 hover:bg-white/10 rounded transition-colors"
-                          title="Edit to fix"
-                        >
-                          <Edit className="w-4 h-4 text-slate-400" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteConfirm(line.id)}
-                          className="p-2 hover:bg-white/10 rounded transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4 text-red-400" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {groupedDialogues.map(({ production, episodes }) => (
             <div key={production.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
               {/* Production Header */}

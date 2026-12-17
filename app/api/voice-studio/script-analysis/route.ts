@@ -413,7 +413,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
       for (const dialogue of episodeDialogues) {
         // If scene is null, use scene 0 (prologue)
         const sceneNumber = dialogue.scene || 0
-        log(`Processing dialogue for character: ${dialogue.character}, scene: ${sceneNumber}`)
+        log(`Processing dialogue for character: ${dialogue.character}, scene: ${sceneNumber}, yoruba: "${dialogue.yoruba?.substring(0, 30)}..."`)
 
         const characterId = characterMap.get(dialogue.character)
         if (!characterId) {
@@ -430,6 +430,8 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
           .eq('episode_id', episodeId)
           .eq('scene_number', sceneNumber)
           .single()
+
+        log(`Scene lookup for episode ${ep.number} scene ${sceneNumber}: ${existingScene ? 'found' : 'not found'}`)
 
         if (existingScene) {
           sceneId = existingScene.id
