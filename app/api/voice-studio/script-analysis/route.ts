@@ -56,22 +56,6 @@ export async function POST(request: NextRequest) {
         if (result.messages && result.messages.length > 0) {
           console.log('Mammoth messages:', result.messages)
         }
-      } else if (file.name.endsWith('.pdf')) {
-        // Extract text from .pdf using pdf-parse (dynamically imported to avoid build issues)
-        console.log('Extracting text from .pdf file...')
-        try {
-          const pdfParse = await import('pdf-parse')
-          const data = await pdfParse.default(Buffer.from(buffer))
-          text = data.text
-          console.log('Extracted .pdf text length:', text.length)
-          console.log('PDF info:', { numPages: data.numpages, numRender: data.numrender })
-        } catch (pdfError) {
-          console.error('PDF parsing error:', pdfError)
-          return NextResponse.json(
-            { error: `PDF parsing is not available in this environment. Please convert to .txt or .docx format. Error: ${pdfError instanceof Error ? pdfError.message : 'Unknown error'}` },
-            { status: 400 }
-          )
-        }
       } else {
         // Read as text file with UTF-8 encoding
         console.log('Reading as text file...')
@@ -101,9 +85,19 @@ export async function POST(request: NextRequest) {
     console.log('Starting analysis, useAI:', useAI, 'action:', action)
 
     if (useAI || action === 'analyze-ai') {
-      // Use AI for analysis - no fallback, show error if it fails
+      // Use AI for analysis - with manual fallback if all AI providers fail
       console.log('Using AI analysis...')
-      analysis = await analyzeWithAI(text)
+      try {
+        analysis = await analyzeWithAI(text)
+      } catch (aiError) {
+        console.error('All AI providers failed, falling back to manual parser:', aiError)
+        console.warn('Falling back to manual parser - this may be less accurate for Yoruba characters')
+        analysis = parseScript(text)
+        analysis.aiUsed = false
+        analysis.scriptTruncated = false
+        analysis.manualParserFallback = true
+        analysis.aiError = aiError instanceof Error ? aiError.message : 'Unknown AI error'
+      }
     } else {
       // Use manual parser - no truncation, full script
       console.log('Using manual parser, script length:', text.length)
@@ -980,8 +974,8 @@ function parseScript(text: string) {
 // AI-powered script analysis using multiple providers
 async function analyzeWithAI(text: string, providerType: string = 'auto'): Promise<any> {
   // Get active providers to determine token limits
-  const providers = await getActiveProviders()
-  const hasGemini = providers.some(p => p.provider_type === 'google_gemini')
+  const activeProviders = await getActiveProviders()
+  const hasGemini = activeProviders.some(p => p.provider_type === 'google_gemini')
 
   // Use higher limit for Gemini (can handle up to 1M tokens), lower for others
   const MAX_CHARS = hasGemini ? 100000 : 30000 // ~40K tokens for Gemini, ~12K for others
@@ -1053,16 +1047,18 @@ Script content:
 ${truncatedText}`
 
   // Get active providers from database
-  const providers = await getActiveProviders()
+  const allProviders = await getActiveProviders()
 
-  if (providers.length === 0) {
+  if (allProviders.length === 0) {
     throw new Error('No active AI providers configured. Please add providers in the admin dashboard.')
   }
 
+  console.log('Active providers:', allProviders.map(p => `${p.display_name} (${p.provider_type})`))
+
   // Filter by provider type if specified
   const filteredProviders = providerType === 'auto'
-    ? providers
-    : providers.filter(p => p.provider_type === providerType)
+    ? allProviders
+    : allProviders.filter(p => p.provider_type === providerType)
 
   if (filteredProviders.length === 0) {
     throw new Error(`No active providers of type ${providerType} found`)
@@ -1082,7 +1078,7 @@ ${truncatedText}`
     return (a.priority || 999) - (b.priority || 999)
   })
 
-  console.log('Trying providers in order:', sortedProviders.map(p => p.display_name))
+  console.log('Trying providers in order:', sortedProviders.map(p => `${p.display_name} (${p.provider_type})`))
 
   // Try providers in sorted order
   const providerErrors: string[] = []
@@ -1121,7 +1117,10 @@ ${truncatedText}`
     }
   }
 
-  throw new Error(`All AI providers failed. Errors: ${providerErrors.join('; ')}. Please check your AI provider configuration (API keys, model names) in the admin dashboard.`)
+  // All AI providers failed - throw error with details
+  const errorDetails = providerErrors.join('; ')
+  console.error('All AI providers failed:', errorDetails)
+  throw new Error(`All AI providers failed. Errors: ${errorDetails}. Please check your AI provider configuration (API keys, model names) in the admin dashboard. If the script is too large, consider using a model with higher token limits (like Gemini) or split the script into smaller parts.`)
 }
 
 async function callAIProvider(provider: any, prompt: string): Promise<any> {
