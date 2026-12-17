@@ -352,11 +352,6 @@ export default function ScriptAnalysisPage() {
                 AI Used: {analysisResult.aiProvider || 'Auto'}
               </div>
             )}
-            {analysisResult.manualParserFallback && (
-              <div className="flex items-center gap-2 px-3 py-1 bg-orange-500/20 text-orange-400 rounded-full text-sm">
-                Manual Parser Fallback
-              </div>
-            )}
           </div>
 
           {analysisResult.scriptTruncated && (

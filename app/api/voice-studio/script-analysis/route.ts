@@ -101,17 +101,9 @@ export async function POST(request: NextRequest) {
     console.log('Starting analysis, useAI:', useAI, 'action:', action)
 
     if (useAI || action === 'analyze-ai') {
-      // Use AI for analysis - with fallback to manual parser
+      // Use AI for analysis - no fallback, show error if it fails
       console.log('Using AI analysis...')
-      try {
-        analysis = await analyzeWithAI(text)
-      } catch (aiError) {
-        console.error('AI analysis failed, falling back to manual parser:', aiError)
-        analysis = parseScript(text)
-        analysis.aiUsed = false
-        analysis.scriptTruncated = false
-        analysis.manualParserFallback = true
-      }
+      analysis = await analyzeWithAI(text)
     } else {
       // Use manual parser - no truncation, full script
       console.log('Using manual parser, script length:', text.length)
@@ -1074,6 +1066,7 @@ ${truncatedText}`
   }
 
   // Try providers in priority order
+  const providerErrors: string[] = []
   for (const provider of filteredProviders) {
     try {
       const result = await callAIProvider(provider, prompt)
@@ -1101,6 +1094,8 @@ ${truncatedText}`
       }
     } catch (error) {
       console.error(`AI provider ${provider.display_name} failed:`, error)
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error'
+      providerErrors.push(`${provider.display_name}: ${errorMsg}`)
       // Check if it's a token limit error
       if (error instanceof Error && error.message.includes('token')) {
         throw new Error(`Token limit exceeded. The script is too large for ${provider.display_name}. Please use a model with higher token limits or split the script into smaller parts.`)
@@ -1109,7 +1104,7 @@ ${truncatedText}`
     }
   }
 
-  throw new Error('All AI providers failed')
+  throw new Error(`All AI providers failed. Errors: ${providerErrors.join('; ')}. Please check your AI provider configuration (API keys, model names) in the admin dashboard.`)
 }
 
 async function callAIProvider(provider: any, prompt: string): Promise<any> {
