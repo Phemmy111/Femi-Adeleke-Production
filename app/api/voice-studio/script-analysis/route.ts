@@ -979,12 +979,15 @@ function parseScript(text: string) {
 
 // AI-powered script analysis using multiple providers
 async function analyzeWithAI(text: string, providerType: string = 'auto'): Promise<any> {
-  // Truncate text to fit within token limits
-  // Use higher limit for better models (Gemini can handle more)
-  const MAX_CHARS = 30000 // ~12,000 tokens for better coverage
+  // Get active providers to determine token limits
+  const providers = await getActiveProviders()
+  const hasGemini = providers.some(p => p.provider_type === 'google_gemini')
+
+  // Use higher limit for Gemini (can handle up to 1M tokens), lower for others
+  const MAX_CHARS = hasGemini ? 100000 : 30000 // ~40K tokens for Gemini, ~12K for others
   const wasTruncated = text.length > MAX_CHARS
   const truncatedText = wasTruncated ? text.substring(0, MAX_CHARS) + '\n\n[Script truncated due to length...]' : text
-  console.log('AI analysis - script length:', text.length, 'truncated:', wasTruncated)
+  console.log('AI analysis - script length:', text.length, 'truncated:', wasTruncated, 'max_chars:', MAX_CHARS, 'hasGemini:', hasGemini)
 
   const prompt = `Analyze this film script and extract the following information in JSON format.
 
@@ -1065,9 +1068,25 @@ ${truncatedText}`
     throw new Error(`No active providers of type ${providerType} found`)
   }
 
-  // Try providers in priority order
+  // Sort providers: prefer Gemini (google_gemini) for large scripts due to higher token limits
+  // Otherwise use priority order
+  const sortedProviders = [...filteredProviders].sort((a, b) => {
+    // Prioritize Gemini first for better handling of large scripts
+    if (a.provider_type === 'google_gemini' && b.provider_type !== 'google_gemini') {
+      return -1
+    }
+    if (b.provider_type === 'google_gemini' && a.provider_type !== 'google_gemini') {
+      return 1
+    }
+    // Otherwise use priority order
+    return (a.priority || 999) - (b.priority || 999)
+  })
+
+  console.log('Trying providers in order:', sortedProviders.map(p => p.display_name))
+
+  // Try providers in sorted order
   const providerErrors: string[] = []
-  for (const provider of filteredProviders) {
+  for (const provider of sortedProviders) {
     try {
       const result = await callAIProvider(provider, prompt)
       if (result) {
@@ -1096,10 +1115,8 @@ ${truncatedText}`
       console.error(`AI provider ${provider.display_name} failed:`, error)
       const errorMsg = error instanceof Error ? error.message : 'Unknown error'
       providerErrors.push(`${provider.display_name}: ${errorMsg}`)
-      // Check if it's a token limit error
-      if (error instanceof Error && error.message.includes('token')) {
-        throw new Error(`Token limit exceeded. The script is too large for ${provider.display_name}. Please use a model with higher token limits or split the script into smaller parts.`)
-      }
+      // Continue to next provider instead of throwing on token errors
+      // This allows trying Gemini if Groq fails due to token limits
       continue
     }
   }
