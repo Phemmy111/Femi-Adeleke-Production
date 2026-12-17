@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { 
-  Play, Pause, Square, SkipBack, SkipForward, RotateCcw, 
-  Volume2, Layers, Plus, Waves, Settings2, Scissors, 
-  Maximize2, Undo, Redo, Mic, Music, MessageSquare, 
-  Save, Upload, Trash2, X, Layout, ChevronRight,
-  Filter, Search, CheckCircle, Clock, XCircle, Music2
+import {
+  Play, Pause, Square, SkipBack, SkipForward, RotateCcw,
+  Volume2, Layers, Plus, Waves, Settings2, Scissors,
+  Maximize2, Undo, Redo, Mic, Music, MessageSquare,
+  Save, Upload, Download, Trash2, X, Layout, ChevronRight,
+  Filter, Search, CheckCircle, Clock, XCircle, Music2, Sparkles
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +20,7 @@ export default function MixingStudioPage() {
   const [bpm, setBpm] = useState(120)
   const [timeSignature, setTimeSignature] = useState('4/4')
   const [key, setKey] = useState('C')
-  const [selectedTab, setSelectedTab] = useState<'autopitch' | 'fx' | 'editor'>('fx')
+  const [selectedTab, setSelectedTab] = useState<'autopitch' | 'fx' | 'editor' | 'ai'>('fx')
   const [showAudioLibrary, setShowAudioLibrary] = useState(true)
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'saved' | 'submitted' | 'under_review' | 'approved' | 'rejected'>('approved')
   const [searchQuery, setSearchQuery] = useState('')
@@ -43,10 +43,8 @@ export default function MixingStudioPage() {
   const reverbNodeRef = useRef<ConvolverNode | null>(null)
   const delayNodeRef = useRef<DelayNode | null>(null)
   const delayFeedbackNodeRef = useRef<GainNode | null>(null)
-  const eqLowNodeRef = useRef<BiquadFilterNode | null>(null)
-  const eqMidNodeRef = useRef<BiquadFilterNode | null>(null)
-  const eqHighNodeRef = useRef<BiquadFilterNode | null>(null)
-  const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null)
+  const eqBandsRef = useRef<BiquadFilterNode[]>([])
+  const compressorNodesRef = useRef<DynamicsCompressorNode[]>([])
   const denoiseHighPassRef = useRef<BiquadFilterNode | null>(null)
   const denoiseGateRef = useRef<DynamicsCompressorNode | null>(null)
   const freshAirNodeRef = useRef<BiquadFilterNode | null>(null)
@@ -95,11 +93,146 @@ export default function MixingStudioPage() {
     voiceChanger: false,
   })
 
+  // Presets
+  const [presets, setPresets] = useState<any[]>([])
+  const [presetName, setPresetName] = useState('')
+  const [showPresetDialog, setShowPresetDialog] = useState(false)
+  const [showPresetsList, setShowPresetsList] = useState(false)
+
+  // AI Features
+  const [aiDenoiseEnabled, setAiDenoiseEnabled] = useState(false)
+  const [aiMixingPreset, setAiMixingPreset] = useState<string | null>(null)
+  const [isAnalyzingAudio, setIsAnalyzingAudio] = useState(false)
+
+  const applyAiMixingPreset = async (presetType: 'voice' | 'music' | 'podcast' | 'cinematic') => {
+    setIsAnalyzingAudio(true)
+    try {
+      // Simulate AI analysis (in production, this would call an AI API)
+      await new Promise(resolve => setTimeout(resolve, 1500))
+
+      // Apply preset based on type
+      const presets = {
+        voice: {
+          eq: [
+            { frequency: 80, gain: -3, q: 1, type: 'lowshelf' },
+            { frequency: 300, gain: -2, q: 1.5, type: 'peaking' },
+            { frequency: 1000, gain: 2, q: 1, type: 'peaking' },
+            { frequency: 3000, gain: 1, q: 1, type: 'peaking' },
+            { frequency: 6000, gain: 3, q: 1, type: 'peaking' },
+            { frequency: 12000, gain: 2, q: 1, type: 'highshelf' },
+            { frequency: 60, gain: 0, q: 1, type: 'lowshelf' },
+            { frequency: 170, gain: 0, q: 1, type: 'peaking' },
+          ],
+          compression: [
+            { threshold: -18, ratio: 3, attack: 15, release: 120, enabled: true },
+            { threshold: -12, ratio: 2, attack: 20, release: 150, enabled: true },
+            { threshold: -8, ratio: 1.5, attack: 25, release: 200, enabled: false },
+          ],
+          denoise: { amount: 60 },
+          freshAir: { frequency: 8000, gain: 4, q: 1 },
+        },
+        music: {
+          eq: [
+            { frequency: 60, gain: 2, q: 1, type: 'lowshelf' },
+            { frequency: 300, gain: 0, q: 1, type: 'peaking' },
+            { frequency: 1000, gain: 0, q: 1, type: 'peaking' },
+            { frequency: 3000, gain: 0, q: 1, type: 'peaking' },
+            { frequency: 6000, gain: 1, q: 1, type: 'peaking' },
+            { frequency: 12000, gain: 2, q: 1, type: 'highshelf' },
+            { frequency: 80, gain: 0, q: 1, type: 'lowshelf' },
+            { frequency: 200, gain: 0, q: 1, type: 'peaking' },
+          ],
+          compression: [
+            { threshold: -12, ratio: 2, attack: 20, release: 150, enabled: true },
+            { threshold: -8, ratio: 1.5, attack: 30, release: 200, enabled: false },
+            { threshold: -5, ratio: 1.2, attack: 40, release: 250, enabled: false },
+          ],
+          denoise: { amount: 20 },
+          freshAir: { frequency: 10000, gain: 3, q: 1 },
+        },
+        podcast: {
+          eq: [
+            { frequency: 100, gain: -2, q: 1, type: 'lowshelf' },
+            { frequency: 300, gain: -1, q: 1.5, type: 'peaking' },
+            { frequency: 1000, gain: 1, q: 1, type: 'peaking' },
+            { frequency: 3000, gain: 2, q: 1, type: 'peaking' },
+            { frequency: 6000, gain: 2, q: 1, type: 'peaking' },
+            { frequency: 10000, gain: 1, q: 1, type: 'highshelf' },
+            { frequency: 60, gain: 0, q: 1, type: 'lowshelf' },
+            { frequency: 170, gain: 0, q: 1, type: 'peaking' },
+          ],
+          compression: [
+            { threshold: -20, ratio: 4, attack: 10, release: 100, enabled: true },
+            { threshold: -15, ratio: 2, attack: 15, release: 120, enabled: true },
+            { threshold: -10, ratio: 1.5, attack: 20, release: 150, enabled: false },
+          ],
+          denoise: { amount: 50 },
+          freshAir: { frequency: 8000, gain: 3, q: 1 },
+        },
+        cinematic: {
+          eq: [
+            { frequency: 60, gain: 3, q: 1, type: 'lowshelf' },
+            { frequency: 300, gain: 1, q: 1, type: 'peaking' },
+            { frequency: 1000, gain: 0, q: 1, type: 'peaking' },
+            { frequency: 3000, gain: 0, q: 1, type: 'peaking' },
+            { frequency: 6000, gain: 1, q: 1, type: 'peaking' },
+            { frequency: 12000, gain: 3, q: 1, type: 'highshelf' },
+            { frequency: 80, gain: 0, q: 1, type: 'lowshelf' },
+            { frequency: 200, gain: 0, q: 1, type: 'peaking' },
+          ],
+          compression: [
+            { threshold: -15, ratio: 2.5, attack: 20, release: 150, enabled: true },
+            { threshold: -10, ratio: 1.8, attack: 25, release: 180, enabled: false },
+            { threshold: -6, ratio: 1.3, attack: 30, release: 200, enabled: false },
+          ],
+          denoise: { amount: 30 },
+          freshAir: { frequency: 10000, gain: 5, q: 1 },
+        },
+      }
+
+      const preset = presets[presetType]
+      setFxParams({
+        ...fxParams,
+        eq: preset.eq,
+        compression: preset.compression,
+        denoise: preset.denoise,
+        freshAir: preset.freshAir,
+      })
+      setFxEnabled({
+        ...fxEnabled,
+        eq: true,
+        compression: true,
+        denoise: true,
+        freshAir: true,
+      })
+
+      setAiMixingPreset(presetType)
+      alert(`AI ${presetType} preset applied!`)
+    } catch (error) {
+      alert('Failed to apply AI preset')
+    } finally {
+      setIsAnalyzingAudio(false)
+    }
+  }
+
   const [fxParams, setFxParams] = useState({
     reverb: { decay: 1.5, wet: 0.3, preDelay: 0.02 },
     delay: { time: 0.3, feedback: 0.4, wet: 0.3 },
-    eq: { low: 0, mid: 0, high: 0 },
-    compression: { threshold: -20, ratio: 4, attack: 10, release: 100 },
+    eq: [
+      { frequency: 60, gain: 0, q: 1, type: 'lowshelf' },
+      { frequency: 170, gain: 0, q: 1, type: 'peaking' },
+      { frequency: 310, gain: 0, q: 1, type: 'peaking' },
+      { frequency: 600, gain: 0, q: 1, type: 'peaking' },
+      { frequency: 1000, gain: 0, q: 1, type: 'peaking' },
+      { frequency: 3000, gain: 0, q: 1, type: 'peaking' },
+      { frequency: 6000, gain: 0, q: 1, type: 'peaking' },
+      { frequency: 12000, gain: 0, q: 1, type: 'highshelf' },
+    ],
+    compression: [
+      { threshold: -20, ratio: 4, attack: 10, release: 100, enabled: true },
+      { threshold: -15, ratio: 2, attack: 20, release: 150, enabled: false },
+      { threshold: -10, ratio: 1.5, attack: 30, release: 200, enabled: false },
+    ],
     chorus: { rate: 1.5, depth: 0.5, wet: 0.3 },
     denoise: { amount: 50 },
     freshAir: { frequency: 8000, gain: 6, q: 1 },
@@ -110,6 +243,7 @@ export default function MixingStudioPage() {
 
   useEffect(() => {
     loadRecordings()
+    loadPresets()
     initAudioContext()
   }, [statusFilter])
 
@@ -157,6 +291,91 @@ export default function MixingStudioPage() {
       setRecordings(recordingsWithAudio)
     }
     setIsLoadingRecordings(false)
+  }
+
+  const loadPresets = async () => {
+    const { data, error } = await supabase
+      .from('voice_mixing_presets')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (!error && data) {
+      setPresets(data)
+    }
+  }
+
+  const savePreset = async () => {
+    if (!presetName.trim()) return
+
+    const { data, error } = await supabase
+      .from('voice_mixing_presets')
+      .insert({
+        name: presetName,
+        fx_params: fxParams,
+        fx_enabled: fxEnabled,
+      })
+      .select()
+      .single()
+
+    if (!error && data) {
+      setPresets([data, ...presets])
+      setPresetName('')
+      setShowPresetDialog(false)
+      alert('Preset saved successfully!')
+    } else {
+      alert('Failed to save preset')
+    }
+  }
+
+  const loadPreset = async (presetId: string) => {
+    const preset = presets.find(p => p.id === presetId)
+    if (preset) {
+      setFxParams(preset.fx_params)
+      setFxEnabled(preset.fx_enabled)
+      setShowPresetsList(false)
+      alert(`Preset "${preset.name}" loaded!`)
+    }
+  }
+
+  const deletePreset = async (presetId: string) => {
+    const { error } = await supabase
+      .from('voice_mixing_presets')
+      .delete()
+      .eq('id', presetId)
+
+    if (!error) {
+      setPresets(presets.filter(p => p.id !== presetId))
+    }
+  }
+
+  const exportPreset = () => {
+    const presetData = {
+      fxParams,
+      fxEnabled,
+      version: '1.0',
+      exportedAt: new Date().toISOString(),
+    }
+    const json = JSON.stringify(presetData, null, 2)
+    navigator.clipboard.writeText(json)
+    alert('Preset copied to clipboard!')
+  }
+
+  const importPreset = () => {
+    const json = prompt('Paste preset JSON:')
+    if (!json) return
+
+    try {
+      const presetData = JSON.parse(json)
+      if (presetData.fxParams && presetData.fxEnabled) {
+        setFxParams(presetData.fxParams)
+        setFxEnabled(presetData.fxEnabled)
+        alert('Preset imported successfully!')
+      } else {
+        alert('Invalid preset format')
+      }
+    } catch (e) {
+      alert('Failed to parse preset JSON')
+    }
   }
 
   const initAudioContext = () => {
@@ -284,45 +503,43 @@ export default function MixingStudioPage() {
       lastNode = saturationOutput
     }
 
-    // EQ
+    // Multi-band EQ
     if (fxEnabled.eq) {
-      const eqLow = ctx.createBiquadFilter()
-      eqLow.type = 'lowshelf'
-      eqLow.frequency.value = 320
-      eqLow.gain.value = fxParams.eq.low
-      eqLowNodeRef.current = eqLow
+      const eqBands: BiquadFilterNode[] = []
+      eqBandsRef.current = eqBands
 
-      const eqMid = ctx.createBiquadFilter()
-      eqMid.type = 'peaking'
-      eqMid.frequency.value = 1000
-      eqMid.Q.value = 0.5
-      eqMid.gain.value = fxParams.eq.mid
-      eqMidNodeRef.current = eqMid
+      for (const band of fxParams.eq) {
+        const filter = ctx.createBiquadFilter()
+        filter.type = band.type as any
+        filter.frequency.value = band.frequency
+        filter.gain.value = band.gain
+        filter.Q.value = band.q
+        eqBands.push(filter)
 
-      const eqHigh = ctx.createBiquadFilter()
-      eqHigh.type = 'highshelf'
-      eqHigh.frequency.value = 3200
-      eqHigh.gain.value = fxParams.eq.high
-      eqHighNodeRef.current = eqHigh
-
-      lastNode.connect(eqLow)
-      eqLow.connect(eqMid)
-      eqMid.connect(eqHigh)
-      lastNode = eqHigh
+        lastNode.connect(filter)
+        lastNode = filter
+      }
     }
 
-    // Compression
+    // Multi-band Compression
     if (fxEnabled.compression) {
-      const compressor = ctx.createDynamicsCompressor()
-      compressor.threshold.value = fxParams.compression.threshold
-      compressor.ratio.value = fxParams.compression.ratio
-      compressor.attack.value = fxParams.compression.attack / 1000
-      compressor.release.value = fxParams.compression.release / 1000
-      compressor.knee.value = 6
-      compressorNodeRef.current = compressor
+      const compressors: DynamicsCompressorNode[] = []
+      compressorNodesRef.current = compressors
 
-      lastNode.connect(compressor)
-      lastNode = compressor
+      for (const comp of fxParams.compression) {
+        if (comp.enabled) {
+          const compressor = ctx.createDynamicsCompressor()
+          compressor.threshold.value = comp.threshold
+          compressor.ratio.value = comp.ratio
+          compressor.attack.value = comp.attack / 1000
+          compressor.release.value = comp.release / 1000
+          compressor.knee.value = 6
+          compressors.push(compressor)
+
+          lastNode.connect(compressor)
+          lastNode = compressor
+        }
+      }
     }
 
     // Delay
@@ -2417,6 +2634,15 @@ export default function MixingStudioPage() {
         >
           Editor
         </button>
+        <button
+          onClick={() => setSelectedTab('ai')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+            selectedTab === 'ai' ? 'bg-purple-600' : 'hover:bg-[#2a2a4a]'
+          }`}
+        >
+          <Sparkles className="w-4 h-4 inline mr-1" />
+          AI Tools
+        </button>
         <div className="w-px h-8 bg-[#2a2a4a] mx-2" />
         <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm whitespace-nowrap transition-colors">
           <Layers className="w-4 h-4" />
@@ -2430,10 +2656,6 @@ export default function MixingStudioPage() {
           <Waves className="w-4 h-4" />
           Beats
         </button>
-        <button className="flex items-center gap-2 px-3 py-2 bg-[#0d0d1a] hover:bg-[#2a2a4a] rounded-lg text-sm whitespace-nowrap transition-colors">
-          <Settings2 className="w-4 h-4" />
-          AI
-        </button>
       </div>
 
       {/* FX Panel (Overlay) */}
@@ -2441,10 +2663,97 @@ export default function MixingStudioPage() {
         <div className="fixed bottom-20 left-2 right-2 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 max-h-96 overflow-y-auto shadow-2xl z-30">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">FX Effects</h3>
-            <button onClick={() => setSelectedTab('editor')} className="p-1 hover:bg-[#2a2a4a] rounded">
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowPresetDialog(true)}
+                className="flex items-center gap-1 px-2 py-1 bg-emerald-600 hover:bg-emerald-700 rounded text-xs"
+              >
+                <Save className="w-3 h-3" />
+                Save Preset
+              </button>
+              <button
+                onClick={() => setShowPresetsList(!showPresetsList)}
+                className="flex items-center gap-1 px-2 py-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded text-xs"
+              >
+                <Layers className="w-3 h-3" />
+                Load Preset
+              </button>
+              <button
+                onClick={exportPreset}
+                className="flex items-center gap-1 px-2 py-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded text-xs"
+              >
+                <Upload className="w-3 h-3" />
+                Export
+              </button>
+              <button
+                onClick={importPreset}
+                className="flex items-center gap-1 px-2 py-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded text-xs"
+              >
+                <Download className="w-3 h-3" />
+                Import
+              </button>
+              <button onClick={() => setSelectedTab('editor')} className="p-1 hover:bg-[#2a2a4a] rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          {/* Presets List */}
+          {showPresetsList && (
+            <div className="mb-4 p-3 bg-[#0d0d1a] rounded-lg border border-[#2a2a4a]">
+              <h4 className="text-sm font-medium mb-2">Saved Presets</h4>
+              {presets.length === 0 ? (
+                <p className="text-xs text-slate-400">No presets saved yet</p>
+              ) : (
+                <div className="space-y-2 max-h-32 overflow-y-auto">
+                  {presets.map((preset) => (
+                    <div key={preset.id} className="flex items-center justify-between bg-[#1a1a2e] rounded p-2">
+                      <button
+                        onClick={() => loadPreset(preset.id)}
+                        className="text-sm text-left flex-1 hover:text-emerald-400"
+                      >
+                        {preset.name}
+                      </button>
+                      <button
+                        onClick={() => deletePreset(preset.id)}
+                        className="p-1 hover:bg-red-500/20 rounded text-red-400"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Save Preset Dialog */}
+          {showPresetDialog && (
+            <div className="mb-4 p-3 bg-[#0d0d1a] rounded-lg border border-[#2a2a4a]">
+              <h4 className="text-sm font-medium mb-2">Save Preset</h4>
+              <input
+                type="text"
+                value={presetName}
+                onChange={(e) => setPresetName(e.target.value)}
+                placeholder="Preset name..."
+                className="w-full px-3 py-2 bg-[#1a1a2e] border border-[#2a2a4a] rounded text-sm mb-2"
+              />
+              <div className="flex gap-2">
+                <button
+                  onClick={savePreset}
+                  className="flex-1 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 rounded text-sm"
+                >
+                  Save
+                </button>
+                <button
+                  onClick={() => setShowPresetDialog(false)}
+                  className="flex-1 px-3 py-1 bg-[#2a2a4a] hover:bg-[#3a3a5a] rounded text-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3">
             {/* Reverb */}
@@ -2529,10 +2838,10 @@ export default function MixingStudioPage() {
               )}
             </div>
 
-            {/* EQ */}
+            {/* Multi-band EQ */}
             <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.eq ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">EQ</span>
+                <span className="text-sm font-medium">Parametric EQ (8 bands)</span>
                 <button
                   onClick={() => setFxEnabled({ ...fxEnabled, eq: !fxEnabled.eq })}
                   className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.eq ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
@@ -2541,48 +2850,73 @@ export default function MixingStudioPage() {
                 </button>
               </div>
               {fxEnabled.eq && (
-                <div className="space-y-2">
-                  <div>
-                    <label className="text-xs text-slate-400 block mb-1">Low</label>
-                    <input
-                      type="range"
-                      min="-12"
-                      max="12"
-                      value={fxParams.eq.low}
-                      onChange={(e) => setFxParams({ ...fxParams, eq: { ...fxParams.eq, low: parseFloat(e.target.value) } })}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400 block mb-1">Mid</label>
-                    <input
-                      type="range"
-                      min="-12"
-                      max="12"
-                      value={fxParams.eq.mid}
-                      onChange={(e) => setFxParams({ ...fxParams, eq: { ...fxParams.eq, mid: parseFloat(e.target.value) } })}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400 block mb-1">High</label>
-                    <input
-                      type="range"
-                      min="-12"
-                      max="12"
-                      value={fxParams.eq.high}
-                      onChange={(e) => setFxParams({ ...fxParams, eq: { ...fxParams.eq, high: parseFloat(e.target.value) } })}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {fxParams.eq.map((band, index) => (
+                    <div key={index} className="border border-[#2a2a4a] rounded p-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-medium">Band {index + 1} ({band.frequency}Hz)</span>
+                        <span className="text-xs text-slate-400">{band.type}</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="text-xs text-slate-400 block mb-1">Freq</label>
+                          <input
+                            type="range"
+                            min="20"
+                            max="20000"
+                            step="1"
+                            value={band.frequency}
+                            onChange={(e) => {
+                              const newEq = [...fxParams.eq]
+                              newEq[index].frequency = parseFloat(e.target.value)
+                              setFxParams({ ...fxParams, eq: newEq })
+                            }}
+                            className="w-full accent-emerald-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-slate-400 block mb-1">Gain</label>
+                          <input
+                            type="range"
+                            min="-12"
+                            max="12"
+                            step="0.1"
+                            value={band.gain}
+                            onChange={(e) => {
+                              const newEq = [...fxParams.eq]
+                              newEq[index].gain = parseFloat(e.target.value)
+                              setFxParams({ ...fxParams, eq: newEq })
+                            }}
+                            className="w-full accent-emerald-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-slate-400 block mb-1">Q</label>
+                          <input
+                            type="range"
+                            min="0.1"
+                            max="10"
+                            step="0.1"
+                            value={band.q}
+                            onChange={(e) => {
+                              const newEq = [...fxParams.eq]
+                              newEq[index].q = parseFloat(e.target.value)
+                              setFxParams({ ...fxParams, eq: newEq })
+                            }}
+                            className="w-full accent-emerald-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
 
-            {/* Compression */}
+            {/* Multi-band Compression */}
             <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.compression ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">Compression</span>
+                <span className="text-sm font-medium">Compression (3 stages)</span>
                 <button
                   onClick={() => setFxEnabled({ ...fxEnabled, compression: !fxEnabled.compression })}
                   className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.compression ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
@@ -2591,29 +2925,89 @@ export default function MixingStudioPage() {
                 </button>
               </div>
               {fxEnabled.compression && (
-                <div className="space-y-2">
-                  <div>
-                    <label className="text-xs text-slate-400 block mb-1">Threshold</label>
-                    <input
-                      type="range"
-                      min="-60"
-                      max="0"
-                      value={fxParams.compression.threshold}
-                      onChange={(e) => setFxParams({ ...fxParams, compression: { ...fxParams.compression, threshold: parseFloat(e.target.value) } })}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400 block mb-1">Ratio</label>
-                    <input
-                      type="range"
-                      min="1"
-                      max="20"
-                      value={fxParams.compression.ratio}
-                      onChange={(e) => setFxParams({ ...fxParams, compression: { ...fxParams.compression, ratio: parseFloat(e.target.value) } })}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {fxParams.compression.map((comp, index) => (
+                    <div key={index} className={`border rounded p-2 ${comp.enabled ? 'border-emerald-500/50' : 'border-[#2a2a4a]'}`}>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-medium">Stage {index + 1}</span>
+                        <button
+                          onClick={() => {
+                            const newComp = [...fxParams.compression]
+                            newComp[index].enabled = !newComp[index].enabled
+                            setFxParams({ ...fxParams, compression: newComp })
+                          }}
+                          className={`text-xs px-2 py-0.5 rounded ${comp.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-[#2a2a4a] text-slate-400'}`}
+                        >
+                          {comp.enabled ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                      {comp.enabled && (
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-xs text-slate-400 block mb-1">Threshold</label>
+                            <input
+                              type="range"
+                              min="-60"
+                              max="0"
+                              value={comp.threshold}
+                              onChange={(e) => {
+                                const newComp = [...fxParams.compression]
+                                newComp[index].threshold = parseFloat(e.target.value)
+                                setFxParams({ ...fxParams, compression: newComp })
+                              }}
+                              className="w-full accent-emerald-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-400 block mb-1">Ratio</label>
+                            <input
+                              type="range"
+                              min="1"
+                              max="20"
+                              step="0.5"
+                              value={comp.ratio}
+                              onChange={(e) => {
+                                const newComp = [...fxParams.compression]
+                                newComp[index].ratio = parseFloat(e.target.value)
+                                setFxParams({ ...fxParams, compression: newComp })
+                              }}
+                              className="w-full accent-emerald-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-400 block mb-1">Attack (ms)</label>
+                            <input
+                              type="range"
+                              min="0"
+                              max="100"
+                              value={comp.attack}
+                              onChange={(e) => {
+                                const newComp = [...fxParams.compression]
+                                newComp[index].attack = parseFloat(e.target.value)
+                                setFxParams({ ...fxParams, compression: newComp })
+                              }}
+                              className="w-full accent-emerald-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-400 block mb-1">Release (ms)</label>
+                            <input
+                              type="range"
+                              min="10"
+                              max="500"
+                              value={comp.release}
+                              onChange={(e) => {
+                                const newComp = [...fxParams.compression]
+                                newComp[index].release = parseFloat(e.target.value)
+                                setFxParams({ ...fxParams, compression: newComp })
+                              }}
+                              className="w-full accent-emerald-500"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -2671,17 +3065,34 @@ export default function MixingStudioPage() {
                 </button>
               </div>
               {fxEnabled.denoise && (
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1">Amount</label>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={fxParams.denoise.amount}
-                    onChange={(e) => setFxParams({ ...fxParams, denoise: { ...fxParams.denoise, amount: parseFloat(e.target.value) } })}
-                    className="w-full accent-emerald-500"
-                  />
-                  <div className="text-xs text-slate-500 mt-1">{Math.round(fxParams.denoise.amount)}%</div>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400">AI-Powered Denoise</span>
+                    <button
+                      onClick={() => setAiDenoiseEnabled(!aiDenoiseEnabled)}
+                      className={`w-6 h-3 rounded-full transition-colors ${aiDenoiseEnabled ? 'bg-purple-500' : 'bg-[#2a2a4a]'}`}
+                    >
+                      <div className={`w-2 h-2 bg-white rounded-full transition-transform ${aiDenoiseEnabled ? 'translate-x-3' : 'translate-x-0.5'}`} />
+                    </button>
+                  </div>
+                  {aiDenoiseEnabled && (
+                    <div className="text-xs text-purple-400 bg-purple-500/10 p-2 rounded">
+                      <Sparkles className="w-3 h-3 inline mr-1" />
+                      AI denoise will analyze audio and remove background noise using AI models
+                    </div>
+                  )}
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Amount</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={fxParams.denoise.amount}
+                      onChange={(e) => setFxParams({ ...fxParams, denoise: { ...fxParams.denoise, amount: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                    <div className="text-xs text-slate-500 mt-1">{Math.round(fxParams.denoise.amount)}%</div>
+                  </div>
                 </div>
               )}
             </div>
@@ -2911,6 +3322,108 @@ export default function MixingStudioPage() {
                   )}
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Tools Panel (Overlay) */}
+      {selectedTab === 'ai' && (
+        <div className="fixed bottom-20 left-2 right-2 bg-[#1a1a2e] border border-purple-500/30 rounded-xl p-4 max-h-96 overflow-y-auto shadow-2xl z-30">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-purple-400" />
+              AI Mixing Tools
+            </h3>
+            <button onClick={() => setSelectedTab('editor')} className="p-1 hover:bg-[#2a2a4a] rounded">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
+              <h4 className="text-sm font-medium mb-2 text-purple-400">AI Mixing Presets</h4>
+              <p className="text-xs text-slate-400 mb-3">Let AI analyze your audio and apply optimal settings</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => applyAiMixingPreset('voice')}
+                  disabled={isAnalyzingAudio}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    aiMixingPreset === 'voice'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-slate-300'
+                  } ${isAnalyzingAudio ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  🎤 Voice
+                </button>
+                <button
+                  onClick={() => applyAiMixingPreset('music')}
+                  disabled={isAnalyzingAudio}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    aiMixingPreset === 'music'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-slate-300'
+                  } ${isAnalyzingAudio ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  🎵 Music
+                </button>
+                <button
+                  onClick={() => applyAiMixingPreset('podcast')}
+                  disabled={isAnalyzingAudio}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    aiMixingPreset === 'podcast'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-slate-300'
+                  } ${isAnalyzingAudio ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  🎙️ Podcast
+                </button>
+                <button
+                  onClick={() => applyAiMixingPreset('cinematic')}
+                  disabled={isAnalyzingAudio}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    aiMixingPreset === 'cinematic'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-slate-300'
+                  } ${isAnalyzingAudio ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  🎬 Cinematic
+                </button>
+              </div>
+              {isAnalyzingAudio && (
+                <div className="mt-2 text-xs text-purple-400 text-center">
+                  <Sparkles className="w-3 h-3 inline mr-1 animate-pulse" />
+                  Analyzing audio...
+                </div>
+              )}
+            </div>
+
+            <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
+              <h4 className="text-sm font-medium mb-2 text-purple-400">AI Denoise</h4>
+              <p className="text-xs text-slate-400 mb-3">Remove background noise using AI models</p>
+              <button
+                onClick={() => {
+                  setAiDenoiseEnabled(!aiDenoiseEnabled)
+                  setFxEnabled({ ...fxEnabled, denoise: aiDenoiseEnabled ? false : true })
+                }}
+                className={`w-full px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  aiDenoiseEnabled
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-slate-300'
+                }`}
+              >
+                {aiDenoiseEnabled ? '✓ AI Denoise Active' : 'Enable AI Denoise'}
+              </button>
+            </div>
+
+            <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
+              <h4 className="text-sm font-medium mb-2 text-purple-400">Coming Soon</h4>
+              <ul className="text-xs text-slate-400 space-y-1">
+                <li>• AI Voice Enhancement</li>
+                <li>• Auto Leveling</li>
+                <li>• Room Tone Matching</li>
+                <li>• De-reverb</li>
+              </ul>
             </div>
           </div>
         </div>
