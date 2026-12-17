@@ -1486,14 +1486,14 @@ export default function MixingStudioPage() {
 
   // Update EQ nodes in real-time (parameter changes)
   useEffect(() => {
-    if (fxEnabled.eq && eqLowNodeRef.current) {
-      eqLowNodeRef.current.gain.value = fxParams.eq.low
-    }
-    if (fxEnabled.eq && eqMidNodeRef.current) {
-      eqMidNodeRef.current.gain.value = fxParams.eq.mid
-    }
-    if (fxEnabled.eq && eqHighNodeRef.current) {
-      eqHighNodeRef.current.gain.value = fxParams.eq.high
+    if (fxEnabled.eq && eqBandsRef.current) {
+      eqBandsRef.current.forEach((filter, index) => {
+        if (filter && fxParams.eq[index]) {
+          filter.frequency.value = fxParams.eq[index].frequency
+          filter.gain.value = fxParams.eq[index].gain
+          filter.Q.value = fxParams.eq[index].q
+        }
+      })
     }
   }, [fxParams.eq])
 
@@ -1507,11 +1507,17 @@ export default function MixingStudioPage() {
     }
   }, [fxParams.delay])
 
-  // Update compressor in real-time (parameter changes)
+  // Update compressors in real-time (parameter changes)
   useEffect(() => {
-    if (fxEnabled.compression && compressorNodeRef.current) {
-      compressorNodeRef.current.threshold.value = fxParams.compression.threshold
-      compressorNodeRef.current.ratio.value = fxParams.compression.ratio
+    if (fxEnabled.compression && compressorNodesRef.current) {
+      compressorNodesRef.current.forEach((compressor, index) => {
+        if (compressor && fxParams.compression[index]?.enabled) {
+          compressor.threshold.value = fxParams.compression[index].threshold
+          compressor.ratio.value = fxParams.compression[index].ratio
+          compressor.attack.value = fxParams.compression[index].attack / 1000
+          compressor.release.value = fxParams.compression[index].release / 1000
+        }
+      })
     }
   }, [fxParams.compression])
 
