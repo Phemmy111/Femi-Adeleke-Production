@@ -43,7 +43,7 @@ export default function MixingStudioPage() {
   const reverbNodeRef = useRef<ConvolverNode | null>(null)
   const delayNodeRef = useRef<DelayNode | null>(null)
   const delayFeedbackNodeRef = useRef<GainNode | null>(null)
-  const eqBandsRef = useRef<BiquadFilterNode[]>([])
+  const eqNodesRef = useRef<BiquadFilterNode[][]>([]) // Array of arrays (3 EQs x 3 bands each)
   const compressorNodesRef = useRef<DynamicsCompressorNode[]>([])
   const denoiseHighPassRef = useRef<BiquadFilterNode | null>(null)
   const denoiseGateRef = useRef<DynamicsCompressorNode | null>(null)
@@ -91,6 +91,7 @@ export default function MixingStudioPage() {
     saturation: false,
     gain: false,
     voiceChanger: false,
+    deesser: false,
   })
 
   // Presets
@@ -114,18 +115,13 @@ export default function MixingStudioPage() {
       const presets = {
         voice: {
           eq: [
-            { frequency: 80, gain: -3, q: 1, type: 'lowshelf' },
-            { frequency: 300, gain: -2, q: 1.5, type: 'peaking' },
-            { frequency: 1000, gain: 2, q: 1, type: 'peaking' },
-            { frequency: 3000, gain: 1, q: 1, type: 'peaking' },
-            { frequency: 6000, gain: 3, q: 1, type: 'peaking' },
-            { frequency: 12000, gain: 2, q: 1, type: 'highshelf' },
-            { frequency: 60, gain: 0, q: 1, type: 'lowshelf' },
-            { frequency: 170, gain: 0, q: 1, type: 'peaking' },
+            { low: -3, mid: 2, high: 3, enabled: true },
+            { low: 0, mid: 0, high: 0, enabled: false },
+            { low: 0, mid: 0, high: 0, enabled: false },
           ],
           compression: [
             { threshold: -18, ratio: 3, attack: 15, release: 120, enabled: true },
-            { threshold: -12, ratio: 2, attack: 20, release: 150, enabled: true },
+            { threshold: -12, ratio: 2, attack: 20, release: 150, enabled: false },
             { threshold: -8, ratio: 1.5, attack: 25, release: 200, enabled: false },
           ],
           denoise: { amount: 60 },
@@ -133,14 +129,9 @@ export default function MixingStudioPage() {
         },
         music: {
           eq: [
-            { frequency: 60, gain: 2, q: 1, type: 'lowshelf' },
-            { frequency: 300, gain: 0, q: 1, type: 'peaking' },
-            { frequency: 1000, gain: 0, q: 1, type: 'peaking' },
-            { frequency: 3000, gain: 0, q: 1, type: 'peaking' },
-            { frequency: 6000, gain: 1, q: 1, type: 'peaking' },
-            { frequency: 12000, gain: 2, q: 1, type: 'highshelf' },
-            { frequency: 80, gain: 0, q: 1, type: 'lowshelf' },
-            { frequency: 200, gain: 0, q: 1, type: 'peaking' },
+            { low: 2, mid: 0, high: 2, enabled: true },
+            { low: 0, mid: 0, high: 0, enabled: false },
+            { low: 0, mid: 0, high: 0, enabled: false },
           ],
           compression: [
             { threshold: -12, ratio: 2, attack: 20, release: 150, enabled: true },
@@ -152,18 +143,13 @@ export default function MixingStudioPage() {
         },
         podcast: {
           eq: [
-            { frequency: 100, gain: -2, q: 1, type: 'lowshelf' },
-            { frequency: 300, gain: -1, q: 1.5, type: 'peaking' },
-            { frequency: 1000, gain: 1, q: 1, type: 'peaking' },
-            { frequency: 3000, gain: 2, q: 1, type: 'peaking' },
-            { frequency: 6000, gain: 2, q: 1, type: 'peaking' },
-            { frequency: 10000, gain: 1, q: 1, type: 'highshelf' },
-            { frequency: 60, gain: 0, q: 1, type: 'lowshelf' },
-            { frequency: 170, gain: 0, q: 1, type: 'peaking' },
+            { low: -2, mid: 1, high: 2, enabled: true },
+            { low: 0, mid: 0, high: 0, enabled: false },
+            { low: 0, mid: 0, high: 0, enabled: false },
           ],
           compression: [
             { threshold: -20, ratio: 4, attack: 10, release: 100, enabled: true },
-            { threshold: -15, ratio: 2, attack: 15, release: 120, enabled: true },
+            { threshold: -15, ratio: 2, attack: 15, release: 120, enabled: false },
             { threshold: -10, ratio: 1.5, attack: 20, release: 150, enabled: false },
           ],
           denoise: { amount: 50 },
@@ -171,14 +157,9 @@ export default function MixingStudioPage() {
         },
         cinematic: {
           eq: [
-            { frequency: 60, gain: 3, q: 1, type: 'lowshelf' },
-            { frequency: 300, gain: 1, q: 1, type: 'peaking' },
-            { frequency: 1000, gain: 0, q: 1, type: 'peaking' },
-            { frequency: 3000, gain: 0, q: 1, type: 'peaking' },
-            { frequency: 6000, gain: 1, q: 1, type: 'peaking' },
-            { frequency: 12000, gain: 3, q: 1, type: 'highshelf' },
-            { frequency: 80, gain: 0, q: 1, type: 'lowshelf' },
-            { frequency: 200, gain: 0, q: 1, type: 'peaking' },
+            { low: 3, mid: 0, high: 3, enabled: true },
+            { low: 0, mid: 0, high: 0, enabled: false },
+            { low: 0, mid: 0, high: 0, enabled: false },
           ],
           compression: [
             { threshold: -15, ratio: 2.5, attack: 20, release: 150, enabled: true },
@@ -219,14 +200,12 @@ export default function MixingStudioPage() {
     reverb: { decay: 1.5, wet: 0.3, preDelay: 0.02 },
     delay: { time: 0.3, feedback: 0.4, wet: 0.3 },
     eq: [
-      { frequency: 60, gain: 0, q: 1, type: 'lowshelf' },
-      { frequency: 170, gain: 0, q: 1, type: 'peaking' },
-      { frequency: 310, gain: 0, q: 1, type: 'peaking' },
-      { frequency: 600, gain: 0, q: 1, type: 'peaking' },
-      { frequency: 1000, gain: 0, q: 1, type: 'peaking' },
-      { frequency: 3000, gain: 0, q: 1, type: 'peaking' },
-      { frequency: 6000, gain: 0, q: 1, type: 'peaking' },
-      { frequency: 12000, gain: 0, q: 1, type: 'highshelf' },
+      // EQ 1 - Low, Mid, High
+      { low: 0, mid: 0, high: 0, enabled: true },
+      // EQ 2 - Low, Mid, High
+      { low: 0, mid: 0, high: 0, enabled: false },
+      // EQ 3 - Low, Mid, High
+      { low: 0, mid: 0, high: 0, enabled: false },
     ],
     compression: [
       { threshold: -20, ratio: 4, attack: 10, release: 100, enabled: true },
@@ -239,6 +218,7 @@ export default function MixingStudioPage() {
     saturation: { drive: 1, output: 1, mix: 0.5 },
     gain: { value: 0 },
     voiceChanger: { type: 'none', subtype: 'none', pitch: 0, formant: 0, modulationRate: 0, modulationDepth: 0 },
+    deesser: { threshold: -30, ratio: 3, frequency: 5000, amount: 50 },
   })
 
   useEffect(() => {
@@ -307,12 +287,16 @@ export default function MixingStudioPage() {
   const savePreset = async () => {
     if (!presetName.trim()) return
 
+    // Clean up the data to avoid circular references and non-serializable data
+    const cleanFxParams = JSON.parse(JSON.stringify(fxParams))
+    const cleanFxEnabled = JSON.parse(JSON.stringify(fxEnabled))
+
     const { data, error } = await supabase
       .from('voice_mixing_presets')
       .insert({
         name: presetName,
-        fx_params: fxParams,
-        fx_enabled: fxEnabled,
+        fx_params: cleanFxParams,
+        fx_enabled: cleanFxEnabled,
       })
       .select()
       .single()
@@ -323,7 +307,8 @@ export default function MixingStudioPage() {
       setShowPresetDialog(false)
       alert('Preset saved successfully!')
     } else {
-      alert('Failed to save preset')
+      console.error('Preset save error:', error)
+      alert(`Failed to save preset: ${error?.message || 'Unknown error'}`)
     }
   }
 
@@ -503,21 +488,46 @@ export default function MixingStudioPage() {
       lastNode = saturationOutput
     }
 
-    // Multi-band EQ
+    // Multi-band EQ (3 instances of 3-band EQ)
     if (fxEnabled.eq) {
-      const eqBands: BiquadFilterNode[] = []
-      eqBandsRef.current = eqBands
+      const eqGroups: BiquadFilterNode[][] = []
+      eqNodesRef.current = eqGroups
 
-      for (const band of fxParams.eq) {
-        const filter = ctx.createBiquadFilter()
-        filter.type = band.type as any
-        filter.frequency.value = band.frequency
-        filter.gain.value = band.gain
-        filter.Q.value = band.q
-        eqBands.push(filter)
+      for (const eqGroup of fxParams.eq) {
+        if (eqGroup.enabled) {
+          const eqBands: BiquadFilterNode[] = []
 
-        lastNode.connect(filter)
-        lastNode = filter
+          // Low shelf
+          const eqLow = ctx.createBiquadFilter()
+          eqLow.type = 'lowshelf'
+          eqLow.frequency.value = 320
+          eqLow.gain.value = eqGroup.low
+          eqLow.Q.value = 0.5
+          eqBands.push(eqLow)
+
+          // Mid peaking
+          const eqMid = ctx.createBiquadFilter()
+          eqMid.type = 'peaking'
+          eqMid.frequency.value = 1000
+          eqMid.gain.value = eqGroup.mid
+          eqMid.Q.value = 1
+          eqBands.push(eqMid)
+
+          // High shelf
+          const eqHigh = ctx.createBiquadFilter()
+          eqHigh.type = 'highshelf'
+          eqHigh.frequency.value = 3200
+          eqHigh.gain.value = eqGroup.high
+          eqHigh.Q.value = 0.5
+          eqBands.push(eqHigh)
+
+          eqGroups.push(eqBands)
+
+          lastNode.connect(eqLow)
+          eqLow.connect(eqMid)
+          eqMid.connect(eqHigh)
+          lastNode = eqHigh
+        }
       }
     }
 
@@ -600,11 +610,53 @@ export default function MixingStudioPage() {
     // Gain
     if (fxEnabled.gain) {
       const gain = ctx.createGain()
-      gain.gain.value = Math.pow(10, fxParams.gain.value / 20) // Convert dB to linear
+      const gainValue = Math.pow(10, fxParams.gain.value / 20) // Convert dB to linear
+      if (isFinite(gainValue)) {
+        gain.gain.value = gainValue
+      } else {
+        gain.gain.value = 1
+      }
       gainNodeRef.current = gain
 
       lastNode.connect(gain)
       lastNode = gain
+    }
+
+    // De-esser
+    if (fxEnabled.deesser) {
+      const deesserLow = ctx.createBiquadFilter()
+      deesserLow.type = 'lowpass'
+      deesserLow.frequency.value = fxParams.deesser.frequency
+      deesserLowRef.current = deesserLow
+
+      const deesserHigh = ctx.createBiquadFilter()
+      deesserHigh.type = 'highpass'
+      deesserHigh.frequency.value = fxParams.deesser.frequency
+      deesserHighRef.current = deesserHigh
+
+      const deesserCompressor = ctx.createDynamicsCompressor()
+      deesserCompressor.threshold.value = fxParams.deesser.threshold
+      deesserCompressor.ratio.value = fxParams.deesser.ratio
+      deesserCompressor.attack.value = 0.001
+      deesserCompressor.release.value = 0.05
+      deesserCompressor.knee.value = 0
+      deesserCompressorRef.current = deesserCompressor
+
+      const deesserGain = ctx.createGain()
+      deesserGain.gain.value = fxParams.deesser.amount / 100
+      deesserGainRef.current = deesserGain
+
+      // Split signal: low frequencies go through, high frequencies go through de-esser
+      lastNode.connect(deesserLow)
+      lastNode.connect(deesserHigh)
+      deesserHigh.connect(deesserCompressor)
+      deesserCompressor.connect(deesserGain)
+
+      // Mix dry and wet
+      const deesserMixer = ctx.createGain()
+      deesserLow.connect(deesserMixer)
+      deesserGain.connect(deesserMixer)
+      lastNode = deesserMixer
     }
 
     // Voice Changer
@@ -1486,12 +1538,21 @@ export default function MixingStudioPage() {
 
   // Update EQ nodes in real-time (parameter changes)
   useEffect(() => {
-    if (fxEnabled.eq && eqBandsRef.current) {
-      eqBandsRef.current.forEach((filter, index) => {
-        if (filter && fxParams.eq[index]) {
-          filter.frequency.value = fxParams.eq[index].frequency
-          filter.gain.value = fxParams.eq[index].gain
-          filter.Q.value = fxParams.eq[index].q
+    if (fxEnabled.eq && eqNodesRef.current) {
+      eqNodesRef.current.forEach((eqGroup, groupIndex) => {
+        if (eqGroup && fxParams.eq[groupIndex]?.enabled) {
+          // Low
+          if (eqGroup[0]) {
+            eqGroup[0].gain.value = fxParams.eq[groupIndex].low
+          }
+          // Mid
+          if (eqGroup[1]) {
+            eqGroup[1].gain.value = fxParams.eq[groupIndex].mid
+          }
+          // High
+          if (eqGroup[2]) {
+            eqGroup[2].gain.value = fxParams.eq[groupIndex].high
+          }
         }
       })
     }
@@ -1791,41 +1852,51 @@ export default function MixingStudioPage() {
         lastNode = saturationOutput
       }
 
-      // EQ
+      // EQ (3 instances of 3-band)
       if (fxEnabled.eq) {
-        const eqLow = offlineCtx.createBiquadFilter()
-        eqLow.type = 'lowshelf'
-        eqLow.frequency.value = 320
-        eqLow.gain.value = fxParams.eq.low
+        for (const eqGroup of fxParams.eq) {
+          if (eqGroup.enabled) {
+            const eqLow = offlineCtx.createBiquadFilter()
+            eqLow.type = 'lowshelf'
+            eqLow.frequency.value = 320
+            eqLow.gain.value = eqGroup.low
+            eqLow.Q.value = 0.5
 
-        const eqMid = offlineCtx.createBiquadFilter()
-        eqMid.type = 'peaking'
-        eqMid.frequency.value = 1000
-        eqMid.Q.value = 0.5
-        eqMid.gain.value = fxParams.eq.mid
+            const eqMid = offlineCtx.createBiquadFilter()
+            eqMid.type = 'peaking'
+            eqMid.frequency.value = 1000
+            eqMid.gain.value = eqGroup.mid
+            eqMid.Q.value = 1
 
-        const eqHigh = offlineCtx.createBiquadFilter()
-        eqHigh.type = 'highshelf'
-        eqHigh.frequency.value = 3200
-        eqHigh.gain.value = fxParams.eq.high
+            const eqHigh = offlineCtx.createBiquadFilter()
+            eqHigh.type = 'highshelf'
+            eqHigh.frequency.value = 3200
+            eqHigh.gain.value = eqGroup.high
+            eqHigh.Q.value = 0.5
 
-        lastNode.connect(eqLow)
-        eqLow.connect(eqMid)
-        eqMid.connect(eqHigh)
-        lastNode = eqHigh
+            lastNode.connect(eqLow)
+            eqLow.connect(eqMid)
+            eqMid.connect(eqHigh)
+            lastNode = eqHigh
+          }
+        }
       }
 
-      // Compression
+      // Compression (3 stages)
       if (fxEnabled.compression) {
-        const compressor = offlineCtx.createDynamicsCompressor()
-        compressor.threshold.value = fxParams.compression.threshold
-        compressor.ratio.value = fxParams.compression.ratio
-        compressor.attack.value = fxParams.compression.attack / 1000
-        compressor.release.value = fxParams.compression.release / 1000
-        compressor.knee.value = 6
+        for (const comp of fxParams.compression) {
+          if (comp.enabled) {
+            const compressor = offlineCtx.createDynamicsCompressor()
+            compressor.threshold.value = comp.threshold
+            compressor.ratio.value = comp.ratio
+            compressor.attack.value = comp.attack / 1000
+            compressor.release.value = comp.release / 1000
+            compressor.knee.value = 6
 
-        lastNode.connect(compressor)
-        lastNode = compressor
+            lastNode.connect(compressor)
+            lastNode = compressor
+          }
+        }
       }
 
       // Delay
@@ -1880,9 +1951,47 @@ export default function MixingStudioPage() {
       // Gain
       if (fxEnabled.gain) {
         const gain = offlineCtx.createGain()
-        gain.gain.value = Math.pow(10, fxParams.gain.value / 20)
+        const gainValue = Math.pow(10, fxParams.gain.value / 20)
+        if (isFinite(gainValue)) {
+          gain.gain.value = gainValue
+        } else {
+          gain.gain.value = 1
+        }
         lastNode.connect(gain)
         lastNode = gain
+      }
+
+      // De-esser
+      if (fxEnabled.deesser) {
+        const deesserLow = offlineCtx.createBiquadFilter()
+        deesserLow.type = 'lowpass'
+        deesserLow.frequency.value = fxParams.deesser.frequency
+
+        const deesserHigh = offlineCtx.createBiquadFilter()
+        deesserHigh.type = 'highpass'
+        deesserHigh.frequency.value = fxParams.deesser.frequency
+
+        const deesserCompressor = offlineCtx.createDynamicsCompressor()
+        deesserCompressor.threshold.value = fxParams.deesser.threshold
+        deesserCompressor.ratio.value = fxParams.deesser.ratio
+        deesserCompressor.attack.value = 0.001
+        deesserCompressor.release.value = 0.05
+        deesserCompressor.knee.value = 0
+
+        const deesserGain = offlineCtx.createGain()
+        deesserGain.gain.value = fxParams.deesser.amount / 100
+
+        // Split signal: low frequencies go through, high frequencies go through de-esser
+        lastNode.connect(deesserLow)
+        lastNode.connect(deesserHigh)
+        deesserHigh.connect(deesserCompressor)
+        deesserCompressor.connect(deesserGain)
+
+        // Mix dry and wet
+        const deesserMixer = offlineCtx.createGain()
+        deesserLow.connect(deesserMixer)
+        deesserGain.connect(deesserMixer)
+        lastNode = deesserMixer
       }
 
       // Voice Changer
@@ -2844,10 +2953,10 @@ export default function MixingStudioPage() {
               )}
             </div>
 
-            {/* Multi-band EQ */}
+            {/* Multi-band EQ (3 instances of 3-band) */}
             <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.eq ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">Parametric EQ (8 bands)</span>
+                <span className="text-sm font-medium">EQ (3 x Low/Mid/High)</span>
                 <button
                   onClick={() => setFxEnabled({ ...fxEnabled, eq: !fxEnabled.eq })}
                   className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.eq ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
@@ -2857,62 +2966,73 @@ export default function MixingStudioPage() {
               </div>
               {fxEnabled.eq && (
                 <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {fxParams.eq.map((band, index) => (
-                    <div key={index} className="border border-[#2a2a4a] rounded p-2">
+                  {fxParams.eq.map((eqGroup, groupIndex) => (
+                    <div key={groupIndex} className={`border rounded p-2 ${eqGroup.enabled ? 'border-emerald-500/50' : 'border-[#2a2a4a]'}`}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium">Band {index + 1} ({band.frequency}Hz)</span>
-                        <span className="text-xs text-slate-400">{band.type}</span>
+                        <span className="text-xs font-medium">EQ {groupIndex + 1}</span>
+                        <button
+                          onClick={() => {
+                            const newEq = [...fxParams.eq]
+                            newEq[groupIndex].enabled = !newEq[groupIndex].enabled
+                            setFxParams({ ...fxParams, eq: newEq })
+                          }}
+                          className={`text-xs px-2 py-0.5 rounded ${eqGroup.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-[#2a2a4a] text-slate-400'}`}
+                        >
+                          {eqGroup.enabled ? 'ON' : 'OFF'}
+                        </button>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <label className="text-xs text-slate-400 block mb-1">Freq</label>
-                          <input
-                            type="range"
-                            min="20"
-                            max="20000"
-                            step="1"
-                            value={band.frequency}
-                            onChange={(e) => {
-                              const newEq = [...fxParams.eq]
-                              newEq[index].frequency = parseFloat(e.target.value)
-                              setFxParams({ ...fxParams, eq: newEq })
-                            }}
-                            className="w-full accent-emerald-500"
-                          />
+                      {eqGroup.enabled && (
+                        <div className="space-y-2">
+                          <div>
+                            <label className="text-xs text-slate-400 block mb-1">Low</label>
+                            <input
+                              type="range"
+                              min="-12"
+                              max="12"
+                              step="0.5"
+                              value={eqGroup.low}
+                              onChange={(e) => {
+                                const newEq = [...fxParams.eq]
+                                newEq[groupIndex].low = parseFloat(e.target.value)
+                                setFxParams({ ...fxParams, eq: newEq })
+                              }}
+                              className="w-full accent-emerald-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-400 block mb-1">Mid</label>
+                            <input
+                              type="range"
+                              min="-12"
+                              max="12"
+                              step="0.5"
+                              value={eqGroup.mid}
+                              onChange={(e) => {
+                                const newEq = [...fxParams.eq]
+                                newEq[groupIndex].mid = parseFloat(e.target.value)
+                                setFxParams({ ...fxParams, eq: newEq })
+                              }}
+                              className="w-full accent-emerald-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-400 block mb-1">High</label>
+                            <input
+                              type="range"
+                              min="-12"
+                              max="12"
+                              step="0.5"
+                              value={eqGroup.high}
+                              onChange={(e) => {
+                                const newEq = [...fxParams.eq]
+                                newEq[groupIndex].high = parseFloat(e.target.value)
+                                setFxParams({ ...fxParams, eq: newEq })
+                              }}
+                              className="w-full accent-emerald-500"
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <label className="text-xs text-slate-400 block mb-1">Gain</label>
-                          <input
-                            type="range"
-                            min="-12"
-                            max="12"
-                            step="0.1"
-                            value={band.gain}
-                            onChange={(e) => {
-                              const newEq = [...fxParams.eq]
-                              newEq[index].gain = parseFloat(e.target.value)
-                              setFxParams({ ...fxParams, eq: newEq })
-                            }}
-                            className="w-full accent-emerald-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs text-slate-400 block mb-1">Q</label>
-                          <input
-                            type="range"
-                            min="0.1"
-                            max="10"
-                            step="0.1"
-                            value={band.q}
-                            onChange={(e) => {
-                              const newEq = [...fxParams.eq]
-                              newEq[index].q = parseFloat(e.target.value)
-                              setFxParams({ ...fxParams, eq: newEq })
-                            }}
-                            className="w-full accent-emerald-500"
-                          />
-                        </div>
-                      </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -3098,6 +3218,56 @@ export default function MixingStudioPage() {
                       className="w-full accent-emerald-500"
                     />
                     <div className="text-xs text-slate-500 mt-1">{Math.round(fxParams.denoise.amount)}%</div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* De-esser */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.deesser ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">De-esser</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, deesser: !fxEnabled.deesser })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.deesser ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.deesser ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.deesser && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Threshold (dB)</label>
+                    <input
+                      type="range"
+                      min="-60"
+                      max="0"
+                      value={fxParams.deesser.threshold}
+                      onChange={(e) => setFxParams({ ...fxParams, deesser: { ...fxParams.deesser, threshold: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Frequency (Hz)</label>
+                    <input
+                      type="range"
+                      min="2000"
+                      max="10000"
+                      value={fxParams.deesser.frequency}
+                      onChange={(e) => setFxParams({ ...fxParams, deesser: { ...fxParams.deesser, frequency: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Amount</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={fxParams.deesser.amount}
+                      onChange={(e) => setFxParams({ ...fxParams, deesser: { ...fxParams.deesser, amount: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
                   </div>
                 </div>
               )}
