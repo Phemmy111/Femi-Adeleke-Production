@@ -6,7 +6,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { character_id, volunteer_id, request_message } = body
 
-    console.log('Character request:', { character_id, volunteer_id, request_message })
+    console.log('Character request received:', { character_id, volunteer_id, request_message })
+    console.log('Supabase Admin URL:', process.env.SUPABASE_SERVICE_ROLE_KEY ? 'Set' : 'MISSING')
 
     const { data, error } = await supabaseAdmin
       .from('voice_character_requests')
@@ -19,10 +20,12 @@ export async function POST(request: NextRequest) {
       .select()
       .single()
 
+    console.log('Insert result:', { data, error })
+
     if (error) {
       console.error('Error creating character request:', error)
       return NextResponse.json(
-        { message: 'Failed to submit request', error: error.message },
+        { message: 'Failed to submit request', error: error.message, details: error },
         { status: 500 }
       )
     }
@@ -42,6 +45,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const volunteer_id = searchParams.get('volunteer_id')
 
+    console.log('Fetching character requests for volunteer:', volunteer_id)
+
     let query = supabaseAdmin
       .from('voice_character_requests')
       .select('*, character:voice_characters(*)')
@@ -52,10 +57,12 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await query.order('requested_at', { ascending: false })
 
+    console.log('Fetch result:', { data, error })
+
     if (error) {
       console.error('Error fetching character requests:', error)
       return NextResponse.json(
-        { message: 'Failed to fetch requests' },
+        { message: 'Failed to fetch requests', error: error.message, details: error },
         { status: 500 }
       )
     }
@@ -64,7 +71,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Character requests fetch error:', error)
     return NextResponse.json(
-      { message: 'Internal server error' },
+      { message: 'Internal server error', error: String(error) },
       { status: 500 }
     )
   }
