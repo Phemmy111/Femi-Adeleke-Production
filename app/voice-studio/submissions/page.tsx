@@ -70,6 +70,7 @@ export default function VolunteerSubmissionsPage() {
       }))
       setSavedRecordings(recordingsWithAudio)
     }
+    setIsLoading(false)
   }
 
   const loadSubmissions = async (profileId: string) => {
