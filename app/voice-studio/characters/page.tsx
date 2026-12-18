@@ -63,13 +63,10 @@ export default function VolunteerCharactersPage() {
       .order('name', { ascending: true })
     setCharacters(chars || [])
 
-    // Load my requests
-    const { data: reqs } = await supabase
-      .from('voice_character_requests')
-      .select('*, character:voice_characters(*)')
-      .eq('volunteer_id', profileId)
-      .order('requested_at', { ascending: false })
-    setMyRequests(reqs || [])
+    // Load my requests via API
+    const reqRes = await fetch(`/api/voice-studio/character-requests?volunteer_id=${profileId}`)
+    const reqData = await reqRes.json()
+    setMyRequests(reqData.data || [])
 
     // Load my assignments
     const { data: assigns } = await supabase
@@ -85,26 +82,33 @@ export default function VolunteerCharactersPage() {
   const handleRequestCharacter = async () => {
     if (!profile || !selectedCharacter) return
 
-    const { error } = await supabaseAdmin
-      .from('voice_character_requests')
-      .insert({
-        character_id: selectedCharacter.id,
-        volunteer_id: profile.id,
-        status: 'pending',
-        request_message: requestMessage,
+    try {
+      const res = await fetch('/api/voice-studio/character-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          character_id: selectedCharacter.id,
+          volunteer_id: profile.id,
+          request_message: requestMessage,
+        }),
       })
 
-    if (error) {
-      console.error('Request error:', error)
-      alert('Failed to submit request: ' + error.message)
-      return
-    }
+      const data = await res.json()
 
-    setShowRequestModal(false)
-    setRequestMessage('')
-    setSelectedCharacter(null)
-    loadData(profile.id)
-    alert('Request submitted successfully!')
+      if (!res.ok) {
+        alert('Failed to submit request: ' + (data.error || data.message || 'Unknown error'))
+        return
+      }
+
+      setShowRequestModal(false)
+      setRequestMessage('')
+      setSelectedCharacter(null)
+      loadData(profile.id)
+      alert('Request submitted successfully!')
+    } catch (error) {
+      console.error('Request error:', error)
+      alert('Failed to submit request')
+    }
   }
 
   const getStatusColor = (status: string) => {

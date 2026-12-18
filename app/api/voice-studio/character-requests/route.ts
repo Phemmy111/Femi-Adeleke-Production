@@ -1,0 +1,71 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { supabaseAdmin } from '@/lib/supabase'
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { character_id, volunteer_id, request_message } = body
+
+    console.log('Character request:', { character_id, volunteer_id, request_message })
+
+    const { data, error } = await supabaseAdmin
+      .from('voice_character_requests')
+      .insert({
+        character_id,
+        volunteer_id,
+        status: 'pending',
+        request_message,
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Error creating character request:', error)
+      return NextResponse.json(
+        { message: 'Failed to submit request', error: error.message },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({ data, message: 'Request submitted successfully' })
+  } catch (error) {
+    console.error('Character request error:', error)
+    return NextResponse.json(
+      { message: 'Internal server error', error: String(error) },
+      { status: 500 }
+    )
+  }
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const volunteer_id = searchParams.get('volunteer_id')
+
+    let query = supabaseAdmin
+      .from('voice_character_requests')
+      .select('*, character:voice_characters(*)')
+
+    if (volunteer_id) {
+      query = query.eq('volunteer_id', volunteer_id)
+    }
+
+    const { data, error } = await query.order('requested_at', { ascending: false })
+
+    if (error) {
+      console.error('Error fetching character requests:', error)
+      return NextResponse.json(
+        { message: 'Failed to fetch requests' },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({ data })
+  } catch (error) {
+    console.error('Character requests fetch error:', error)
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
