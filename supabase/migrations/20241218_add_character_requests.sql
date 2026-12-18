@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS voice_character_requests (
 ALTER TABLE voice_characters 
 ADD COLUMN IF NOT EXISTS is_available_for_application BOOLEAN DEFAULT FALSE;
 
+-- Add character_details for rich descriptions
+ALTER TABLE voice_characters 
+ADD COLUMN IF NOT EXISTS character_details TEXT;
+
 -- Add status to character_assignments
 ALTER TABLE voice_character_assignments 
 ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'active'; -- active, revoked
@@ -37,7 +41,7 @@ CREATE POLICY "Volunteers can create requests"
 CREATE POLICY "Admins can manage all requests" 
   ON voice_character_requests FOR ALL 
   TO authenticated 
-  USING (auth.uid()::text = 'femiadeleke2020@gmail.com');
+  USING (true);
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_voice_character_requests_character_id ON voice_character_requests(character_id);

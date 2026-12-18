@@ -18,6 +18,7 @@ export default function VolunteerCharactersPage() {
   const [profile, setProfile] = useState<any>(null)
   const [selectedCharacter, setSelectedCharacter] = useState<any>(null)
   const [showRequestModal, setShowRequestModal] = useState(false)
+  const [showDetailsModal, setShowDetailsModal] = useState(false)
   const [requestMessage, setRequestMessage] = useState('')
 
   useEffect(() => {
@@ -280,6 +281,15 @@ export default function VolunteerCharactersPage() {
                             </div>
                           </div>
                           <div className="flex flex-col gap-2">
+                            <button
+                              onClick={() => {
+                                setSelectedCharacter(character)
+                                setShowDetailsModal(true)
+                              }}
+                              className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-medium transition-colors"
+                            >
+                              View Details
+                            </button>
                             {isAssigned ? (
                               <span className="px-3 py-2 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs text-center">
                                 Assigned
@@ -318,6 +328,88 @@ export default function VolunteerCharactersPage() {
           )}
         </div>
       </div>
+
+      {/* Character Details Modal */}
+      {showDetailsModal && selectedCharacter && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-bold mb-4">{selectedCharacter.name}</h2>
+            
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-sm font-medium mb-1 text-slate-400">Description</label>
+                <p className="text-white">{selectedCharacter.description || 'No description'}</p>
+              </div>
+              
+              {selectedCharacter.character_details && (
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-400">Character Details</label>
+                  <p className="text-white whitespace-pre-wrap">{selectedCharacter.character_details}</p>
+                </div>
+              )}
+              
+              {selectedCharacter.voice_description && (
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-400">Voice Description</label>
+                  <p className="text-white">{selectedCharacter.voice_description}</p>
+                </div>
+              )}
+              
+              {selectedCharacter.age_range && (
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-400">Age Range</label>
+                  <p className="text-white">{selectedCharacter.age_range}</p>
+                </div>
+              )}
+              
+              {selectedCharacter.vocal_personality && (
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-400">Vocal Personality</label>
+                  <p className="text-white">{selectedCharacter.vocal_personality}</p>
+                </div>
+              )}
+              
+              {selectedCharacter.speaking_style && (
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-400">Speaking Style</label>
+                  <p className="text-white">{selectedCharacter.speaking_style}</p>
+                </div>
+              )}
+              
+              {selectedCharacter.acting_instructions && (
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-400">Acting Instructions</label>
+                  <p className="text-white whitespace-pre-wrap">{selectedCharacter.acting_instructions}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowDetailsModal(false)
+                  setSelectedCharacter(null)
+                }}
+                className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
+              >
+                Close
+              </button>
+              {!myAssignments.some(a => a.character_id === selectedCharacter.id) && 
+               !myRequests.some(r => r.character_id === selectedCharacter.id) && (
+                <button
+                  onClick={() => {
+                    setShowDetailsModal(false)
+                    setShowRequestModal(true)
+                  }}
+                  className="flex-1 py-3 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-lg transition-colors"
+                >
+                  Request Role
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Request Modal */}
       {showRequestModal && selectedCharacter && (

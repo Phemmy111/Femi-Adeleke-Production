@@ -24,6 +24,7 @@ export default function CharactersPage() {
     vocal_personality: '',
     speaking_style: '',
     acting_instructions: '',
+    character_details: '',
   })
 
   useEffect(() => {
@@ -97,6 +98,7 @@ export default function CharactersPage() {
         vocal_personality: '',
         speaking_style: '',
         acting_instructions: '',
+        character_details: '',
       })
       loadData()
     } catch (error) {
@@ -117,6 +119,7 @@ export default function CharactersPage() {
       vocal_personality: character.vocal_personality || '',
       speaking_style: character.speaking_style || '',
       acting_instructions: character.acting_instructions || '',
+      character_details: character.character_details || '',
     })
     setShowModal(true)
   }
@@ -355,6 +358,16 @@ export default function CharactersPage() {
                     onChange={(e) => setFormData({ ...formData, acting_instructions: e.target.value })}
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     rows={2}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Character Details (Visible to Volunteers)</label>
+                  <textarea
+                    value={formData.character_details}
+                    onChange={(e) => setFormData({ ...formData, character_details: e.target.value })}
+                    placeholder="Add detailed information about this character that volunteers should know before applying..."
+                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    rows={4}
                   />
                 </div>
                 <div className="flex gap-3 justify-end">
