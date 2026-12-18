@@ -27,17 +27,17 @@ ALTER TABLE voice_character_requests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Volunteers can view their own requests" 
   ON voice_character_requests FOR SELECT 
   TO authenticated 
-  USING (volunteer_id IN (SELECT id FROM voice_profiles WHERE clerk_user_id = auth.uid()));
+  USING (auth.uid()::text IN (SELECT clerk_user_id FROM voice_profiles WHERE id = volunteer_id));
 
 CREATE POLICY "Volunteers can create requests" 
   ON voice_character_requests FOR INSERT 
   TO authenticated 
-  WITH CHECK (volunteer_id IN (SELECT id FROM voice_profiles WHERE clerk_user_id = auth.uid()));
+  WITH CHECK (auth.uid()::text IN (SELECT clerk_user_id FROM voice_profiles WHERE id = volunteer_id));
 
 CREATE POLICY "Admins can manage all requests" 
   ON voice_character_requests FOR ALL 
   TO authenticated 
-  USING (EXISTS (SELECT 1 FROM voice_profiles WHERE clerk_user_id = auth.uid() AND clerk_user_id IN (SELECT clerk_user_id FROM voice_profiles WHERE clerk_user_id = 'femiadeleke2020@gmail.com')));
+  USING (auth.uid()::text = 'femiadeleke2020@gmail.com');
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_voice_character_requests_character_id ON voice_character_requests(character_id);

@@ -896,15 +896,15 @@ export default function VolunteerDashboard() {
               <span className="text-[10px]">Home</span>
             </button>
 
-            <button
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            <Link
+              href="/voice-studio/characters"
               className={`flex flex-col items-center gap-0.5 px-1 py-1 rounded transition-colors ${
                 activeTab === 'characters' ? 'text-amber-400' : 'text-slate-400'
               }`}
             >
               <User className="w-5 h-5" />
               <span className="text-[10px]">Characters</span>
-            </button>
+            </Link>
 
             <Link
               href="/voice-studio/record"
