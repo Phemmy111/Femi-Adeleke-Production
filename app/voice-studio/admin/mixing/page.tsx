@@ -277,7 +277,7 @@ export default function MixingStudioPage() {
     setIsLoadingRecordings(true)
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*)), assets:voice_recording_assets(*)')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(production:voice_productions(*))), assets:voice_recording_assets(*)')
       .order('created_at', { ascending: false })
       .limit(50)
 
@@ -2265,7 +2265,7 @@ export default function MixingStudioPage() {
       // Create download link with production/episode/scene naming
       const productionName = selectedRecording?.dialogue_line?.episode?.production?.name || 'Production'
       const episodeName = selectedRecording?.dialogue_line?.episode?.title || 'Episode'
-      const sceneName = selectedRecording?.dialogue_line?.scene?.name || 'Scene'
+      const sceneName = selectedRecording?.dialogue_line?.scene?.name || selectedRecording?.dialogue_line?.scene?.scene_number || 'Scene'
       const characterName = selectedRecording?.dialogue_line?.character?.name || 'Character'
       const sanitizedName = `${productionName}_${episodeName}_${sceneName}_${characterName}`.replace(/[^a-zA-Z0-9_-]/g, '_')
       
@@ -2512,7 +2512,12 @@ export default function MixingStudioPage() {
                               <span className="text-xs text-red-400 bg-red-400/10 px-2 py-0.5 rounded">No Audio</span>
                             )}
                           </div>
-                          <p className="text-sm text-slate-400">{recording.dialogue_line?.episode?.title || 'Unknown Episode'}</p>
+                          <p className="text-sm text-slate-400 mb-1">{recording.dialogue_line?.yoruba_dialogue || recording.dialogue_line?.yoruba_text || 'Dialogue'}</p>
+                          <p className="text-xs text-slate-500">
+                            {recording.dialogue_line?.episode?.production?.name || 'Unknown'} • 
+                            {recording.dialogue_line?.episode?.title || 'Unknown Episode'} • 
+                            Scene {recording.dialogue_line?.scene?.name || recording.dialogue_line?.scene?.scene_number || '?'}
+                          </p>
                         </div>
                         <span className={`px-2 py-1 rounded text-xs font-medium capitalize ${getStatusColor(recording.status)}`}>
                           {recording.status.replace('_', ' ')}

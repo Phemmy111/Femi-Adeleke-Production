@@ -47,11 +47,11 @@ export default function VolunteerSubmissionsPage() {
       .from('voice_recording_takes')
       .select(`
         *,
-        dialogue:voice_dialogue_lines(
+        dialogue_line:voice_dialogue_lines(
           *,
           character:voice_characters(*),
           scene:voice_scenes(*),
-          episode:voice_episodes(production:voice_productions(*))
+          episode:voice_episodes(*)
         ),
         assets:voice_recording_assets(*)
       `)
@@ -63,6 +63,7 @@ export default function VolunteerSubmissionsPage() {
       console.error('Error loading saved recordings:', error)
     } else {
       console.log('Saved recordings loaded:', data?.length)
+      console.log('Sample recording:', data?.[0])
       // Map recordings to include audio URL from assets
       const recordingsWithAudio = (data || []).map(recording => ({
         ...recording,
@@ -326,7 +327,7 @@ export default function VolunteerSubmissionsPage() {
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-semibold">{recording.dialogue?.character?.name || 'Unknown Character'}</h3>
+                            <h3 className="font-semibold">{recording.dialogue_line?.character?.name || 'Unknown Character'}</h3>
                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(recording.status)}`}>
                               <span className="flex items-center gap-1">
                                 {getStatusIcon(recording.status)}
@@ -335,12 +336,11 @@ export default function VolunteerSubmissionsPage() {
                             </span>
                           </div>
                           <p className="text-sm text-slate-400 mb-1">
-                            {recording.dialogue?.yoruba_dialogue || recording.dialogue?.yoruba_text || 'Dialogue'}
+                            {recording.dialogue_line?.yoruba_dialogue || recording.dialogue_line?.yoruba_text || 'Dialogue'}
                           </p>
                           <p className="text-xs text-slate-500">
-                            Production: {recording.dialogue?.episode?.production?.name || 'Unknown'} • 
-                            Episode: {recording.dialogue?.episode?.title || 'Unknown'} • 
-                            Scene: {recording.dialogue?.scene?.name || recording.dialogue?.scene?.scene_number || '?'}
+                            Episode: {recording.dialogue_line?.episode?.title || 'Unknown Episode'} • 
+                            Scene: {recording.dialogue_line?.scene?.name || recording.dialogue_line?.scene?.scene_number || '?'}
                           </p>
                         </div>
                       </div>
