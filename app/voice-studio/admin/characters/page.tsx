@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Edit, Trash2, User } from 'lucide-react'
+import { Plus, Edit, Trash2, User, ToggleLeft, ToggleRight } from 'lucide-react'
 import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
 
@@ -138,6 +139,24 @@ export default function CharactersPage() {
     }
   }
 
+  const toggleAvailableForApplication = async (characterId: string, currentValue: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('voice_characters')
+        .update({ is_available_for_application: !currentValue })
+        .eq('id', characterId)
+
+      if (error) {
+        alert('Failed to update character availability')
+        return
+      }
+      loadData()
+    } catch (error) {
+      console.error('Failed to toggle availability:', error)
+      alert('Failed to update character availability')
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-navy-900 to-emerald-950 text-white flex items-center justify-center">
@@ -204,6 +223,13 @@ export default function CharactersPage() {
                 </div>
                 <div className="flex gap-2">
                   <button
+                    onClick={() => toggleAvailableForApplication(character.id, character.is_available_for_application || false)}
+                    className={`px-3 py-2 rounded-lg text-sm transition-colors ${character.is_available_for_application ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-600 hover:bg-slate-500'}`}
+                    title={character.is_available_for_application ? 'Disable applications' : 'Enable applications'}
+                  >
+                    {character.is_available_for_application ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                  </button>
+                  <button
                     onClick={() => handleEdit(character)}
                     className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
                     title="Edit character"
@@ -223,6 +249,12 @@ export default function CharactersPage() {
               <p className="text-sm text-slate-400 mb-2">
                 {productions.find((p: any) => p.id === character.production_id)?.title}
               </p>
+              {character.is_available_for_application && (
+                <div className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-xs mb-2">
+                  <ToggleRight className="w-3 h-3" />
+                  Available for Application
+                </div>
+              )}
               <p className="text-sm text-slate-500 mb-4">{character.description}</p>
               
               <div className="space-y-2 text-sm">
