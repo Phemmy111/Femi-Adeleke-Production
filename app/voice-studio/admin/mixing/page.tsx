@@ -55,6 +55,12 @@ export default function MixingStudioPage() {
   const voiceChangerFormantRef = useRef<BiquadFilterNode | null>(null)
   const voiceChangerModulatorRef = useRef<OscillatorNode | null>(null)
   const voiceChangerModGainRef = useRef<GainNode | null>(null)
+  const deesserLowRef = useRef<BiquadFilterNode | null>(null)
+  const deesserHighRef = useRef<BiquadFilterNode | null>(null)
+  const deesserCompressorRef = useRef<DynamicsCompressorNode | null>(null)
+  const deesserGainRef = useRef<GainNode | null>(null)
+  const autoLevelerRef = useRef<DynamicsCompressorNode | null>(null)
+  const dereverbFilterRef = useRef<BiquadFilterNode | null>(null)
 
   // Trim/Fade
   const [selectionStart, setSelectionStart] = useState<number | null>(null)
@@ -92,6 +98,8 @@ export default function MixingStudioPage() {
     gain: false,
     voiceChanger: false,
     deesser: false,
+    autoLeveling: false,
+    dereverb: false,
   })
 
   // Presets
@@ -115,7 +123,7 @@ export default function MixingStudioPage() {
       const presets = {
         voice: {
           eq: [
-            { low: -3, mid: 2, high: 3, enabled: true },
+            { low: -5, mid: 3, high: 5, enabled: true },
             { low: 0, mid: 0, high: 0, enabled: false },
             { low: 0, mid: 0, high: 0, enabled: false },
           ],
@@ -126,10 +134,13 @@ export default function MixingStudioPage() {
           ],
           denoise: { amount: 60 },
           freshAir: { frequency: 8000, gain: 4, q: 1 },
+          deesser: { threshold: -30, ratio: 3, frequency: 5000, amount: 50 },
+          autoLeveling: { targetLevel: -18, threshold: -24, ratio: 2 },
+          dereverb: { amount: 30, frequency: 500 },
         },
         music: {
           eq: [
-            { low: 2, mid: 0, high: 2, enabled: true },
+            { low: 3, mid: 0, high: 3, enabled: true },
             { low: 0, mid: 0, high: 0, enabled: false },
             { low: 0, mid: 0, high: 0, enabled: false },
           ],
@@ -140,10 +151,13 @@ export default function MixingStudioPage() {
           ],
           denoise: { amount: 20 },
           freshAir: { frequency: 10000, gain: 3, q: 1 },
+          deesser: { threshold: -40, ratio: 2, frequency: 6000, amount: 30 },
+          autoLeveling: { targetLevel: -12, threshold: -18, ratio: 1.5 },
+          dereverb: { amount: 20, frequency: 300 },
         },
         podcast: {
           eq: [
-            { low: -2, mid: 1, high: 2, enabled: true },
+            { low: -3, mid: 2, high: 3, enabled: true },
             { low: 0, mid: 0, high: 0, enabled: false },
             { low: 0, mid: 0, high: 0, enabled: false },
           ],
@@ -154,10 +168,13 @@ export default function MixingStudioPage() {
           ],
           denoise: { amount: 50 },
           freshAir: { frequency: 8000, gain: 3, q: 1 },
+          deesser: { threshold: -35, ratio: 2.5, frequency: 5500, amount: 40 },
+          autoLeveling: { targetLevel: -16, threshold: -22, ratio: 2 },
+          dereverb: { amount: 25, frequency: 400 },
         },
         cinematic: {
           eq: [
-            { low: 3, mid: 0, high: 3, enabled: true },
+            { low: 4, mid: 0, high: 4, enabled: true },
             { low: 0, mid: 0, high: 0, enabled: false },
             { low: 0, mid: 0, high: 0, enabled: false },
           ],
@@ -168,6 +185,9 @@ export default function MixingStudioPage() {
           ],
           denoise: { amount: 30 },
           freshAir: { frequency: 10000, gain: 5, q: 1 },
+          deesser: { threshold: -25, ratio: 2, frequency: 4000, amount: 35 },
+          autoLeveling: { targetLevel: -14, threshold: -20, ratio: 1.8 },
+          dereverb: { amount: 20, frequency: 350 },
         },
       }
 
@@ -178,6 +198,9 @@ export default function MixingStudioPage() {
         compression: preset.compression,
         denoise: preset.denoise,
         freshAir: preset.freshAir,
+        deesser: preset.deesser,
+        autoLeveling: preset.autoLeveling,
+        dereverb: preset.dereverb,
       })
       setFxEnabled({
         ...fxEnabled,
@@ -185,6 +208,9 @@ export default function MixingStudioPage() {
         compression: true,
         denoise: true,
         freshAir: true,
+        deesser: true,
+        autoLeveling: true,
+        dereverb: true,
       })
 
       setAiMixingPreset(presetType)
@@ -200,7 +226,7 @@ export default function MixingStudioPage() {
     reverb: { decay: 1.5, wet: 0.3, preDelay: 0.02 },
     delay: { time: 0.3, feedback: 0.4, wet: 0.3 },
     eq: [
-      // EQ 1 - Low, Mid, High
+      // EQ 1 - Low, Mid, High (increased range for more power)
       { low: 0, mid: 0, high: 0, enabled: true },
       // EQ 2 - Low, Mid, High
       { low: 0, mid: 0, high: 0, enabled: false },
@@ -219,6 +245,8 @@ export default function MixingStudioPage() {
     gain: { value: 0 },
     voiceChanger: { type: 'none', subtype: 'none', pitch: 0, formant: 0, modulationRate: 0, modulationDepth: 0 },
     deesser: { threshold: -30, ratio: 3, frequency: 5000, amount: 50 },
+    autoLeveling: { targetLevel: -18, threshold: -24, ratio: 2 },
+    dereverb: { amount: 50, frequency: 500 },
   })
 
   useEffect(() => {
@@ -488,7 +516,7 @@ export default function MixingStudioPage() {
       lastNode = saturationOutput
     }
 
-    // Multi-band EQ (3 instances of 3-band EQ)
+    // Multi-band EQ (3 instances of 3-band EQ) - More powerful
     if (fxEnabled.eq) {
       const eqGroups: BiquadFilterNode[][] = []
       eqNodesRef.current = eqGroups
@@ -497,28 +525,28 @@ export default function MixingStudioPage() {
         if (eqGroup.enabled) {
           const eqBands: BiquadFilterNode[] = []
 
-          // Low shelf
+          // Low shelf - wider frequency range, more Q
           const eqLow = ctx.createBiquadFilter()
           eqLow.type = 'lowshelf'
-          eqLow.frequency.value = 320
+          eqLow.frequency.value = 200
           eqLow.gain.value = eqGroup.low
-          eqLow.Q.value = 0.5
+          eqLow.Q.value = 0.7
           eqBands.push(eqLow)
 
-          // Mid peaking
+          // Mid peaking - more aggressive Q for stronger effect
           const eqMid = ctx.createBiquadFilter()
           eqMid.type = 'peaking'
-          eqMid.frequency.value = 1000
+          eqMid.frequency.value = 1500
           eqMid.gain.value = eqGroup.mid
-          eqMid.Q.value = 1
+          eqMid.Q.value = 1.5
           eqBands.push(eqMid)
 
-          // High shelf
+          // High shelf - higher frequency, more Q
           const eqHigh = ctx.createBiquadFilter()
           eqHigh.type = 'highshelf'
-          eqHigh.frequency.value = 3200
+          eqHigh.frequency.value = 5000
           eqHigh.gain.value = eqGroup.high
-          eqHigh.Q.value = 0.5
+          eqHigh.Q.value = 0.7
           eqBands.push(eqHigh)
 
           eqGroups.push(eqBands)
@@ -657,6 +685,36 @@ export default function MixingStudioPage() {
       deesserLow.connect(deesserMixer)
       deesserGain.connect(deesserMixer)
       lastNode = deesserMixer
+    }
+
+    // Auto Leveling
+    if (fxEnabled.autoLeveling) {
+      const autoLeveler = ctx.createDynamicsCompressor()
+      autoLeveler.threshold.value = fxParams.autoLeveling.threshold
+      autoLeveler.ratio.value = fxParams.autoLeveling.ratio
+      autoLeveler.attack.value = 0.01
+      autoLeveler.release.value = 0.1
+      autoLeveler.knee.value = 6
+      autoLevelerRef.current = autoLeveler
+
+      lastNode.connect(autoLeveler)
+      lastNode = autoLeveler
+    }
+
+    // De-reverb
+    if (fxEnabled.dereverb) {
+      const dereverbFilter = ctx.createBiquadFilter()
+      dereverbFilter.type = 'highpass'
+      dereverbFilter.frequency.value = fxParams.dereverb.frequency
+      dereverbFilter.Q.value = 1
+      dereverbFilterRef.current = dereverbFilter
+
+      const dereverbGain = ctx.createGain()
+      dereverbGain.gain.value = fxParams.dereverb.amount / 100
+
+      lastNode.connect(dereverbFilter)
+      dereverbFilter.connect(dereverbGain)
+      lastNode = dereverbGain
     }
 
     // Voice Changer
@@ -1852,27 +1910,27 @@ export default function MixingStudioPage() {
         lastNode = saturationOutput
       }
 
-      // EQ (3 instances of 3-band)
+      // EQ (3 instances of 3-band) - More powerful
       if (fxEnabled.eq) {
         for (const eqGroup of fxParams.eq) {
           if (eqGroup.enabled) {
             const eqLow = offlineCtx.createBiquadFilter()
             eqLow.type = 'lowshelf'
-            eqLow.frequency.value = 320
+            eqLow.frequency.value = 200
             eqLow.gain.value = eqGroup.low
-            eqLow.Q.value = 0.5
+            eqLow.Q.value = 0.7
 
             const eqMid = offlineCtx.createBiquadFilter()
             eqMid.type = 'peaking'
-            eqMid.frequency.value = 1000
+            eqMid.frequency.value = 1500
             eqMid.gain.value = eqGroup.mid
-            eqMid.Q.value = 1
+            eqMid.Q.value = 1.5
 
             const eqHigh = offlineCtx.createBiquadFilter()
             eqHigh.type = 'highshelf'
-            eqHigh.frequency.value = 3200
+            eqHigh.frequency.value = 5000
             eqHigh.gain.value = eqGroup.high
-            eqHigh.Q.value = 0.5
+            eqHigh.Q.value = 0.7
 
             lastNode.connect(eqLow)
             eqLow.connect(eqMid)
@@ -1992,6 +2050,34 @@ export default function MixingStudioPage() {
         deesserLow.connect(deesserMixer)
         deesserGain.connect(deesserMixer)
         lastNode = deesserMixer
+      }
+
+      // Auto Leveling
+      if (fxEnabled.autoLeveling) {
+        const autoLeveler = offlineCtx.createDynamicsCompressor()
+        autoLeveler.threshold.value = -24
+        autoLeveler.ratio.value = 2
+        autoLeveler.attack.value = 0.01
+        autoLeveler.release.value = 0.1
+        autoLeveler.knee.value = 6
+
+        lastNode.connect(autoLeveler)
+        lastNode = autoLeveler
+      }
+
+      // De-reverb
+      if (fxEnabled.dereverb) {
+        const dereverbFilter = offlineCtx.createBiquadFilter()
+        dereverbFilter.type = 'highpass'
+        dereverbFilter.frequency.value = 500
+        dereverbFilter.Q.value = 1
+
+        const dereverbGain = offlineCtx.createGain()
+        dereverbGain.gain.value = 0.7
+
+        lastNode.connect(dereverbFilter)
+        dereverbFilter.connect(dereverbGain)
+        lastNode = dereverbGain
       }
 
       // Voice Changer
@@ -2987,8 +3073,8 @@ export default function MixingStudioPage() {
                             <label className="text-xs text-slate-400 block mb-1">Low</label>
                             <input
                               type="range"
-                              min="-12"
-                              max="12"
+                              min="-20"
+                              max="20"
                               step="0.5"
                               value={eqGroup.low}
                               onChange={(e) => {
@@ -3003,8 +3089,8 @@ export default function MixingStudioPage() {
                             <label className="text-xs text-slate-400 block mb-1">Mid</label>
                             <input
                               type="range"
-                              min="-12"
-                              max="12"
+                              min="-20"
+                              max="20"
                               step="0.5"
                               value={eqGroup.mid}
                               onChange={(e) => {
@@ -3019,8 +3105,8 @@ export default function MixingStudioPage() {
                             <label className="text-xs text-slate-400 block mb-1">High</label>
                             <input
                               type="range"
-                              min="-12"
-                              max="12"
+                              min="-20"
+                              max="20"
                               step="0.5"
                               value={eqGroup.high}
                               onChange={(e) => {
@@ -3266,6 +3352,84 @@ export default function MixingStudioPage() {
                       max="100"
                       value={fxParams.deesser.amount}
                       onChange={(e) => setFxParams({ ...fxParams, deesser: { ...fxParams.deesser, amount: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Auto Leveling */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.autoLeveling ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Auto Leveling</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, autoLeveling: !fxEnabled.autoLeveling })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.autoLeveling ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.autoLeveling ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.autoLeveling && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Target Level (dB)</label>
+                    <input
+                      type="range"
+                      min="-30"
+                      max="-6"
+                      value={fxParams.autoLeveling.targetLevel}
+                      onChange={(e) => setFxParams({ ...fxParams, autoLeveling: { ...fxParams.autoLeveling, targetLevel: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Threshold (dB)</label>
+                    <input
+                      type="range"
+                      min="-40"
+                      max="-12"
+                      value={fxParams.autoLeveling.threshold}
+                      onChange={(e) => setFxParams({ ...fxParams, autoLeveling: { ...fxParams.autoLeveling, threshold: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* De-reverb */}
+            <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.dereverb ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">De-reverb</span>
+                <button
+                  onClick={() => setFxEnabled({ ...fxEnabled, dereverb: !fxEnabled.dereverb })}
+                  className={`w-8 h-4 rounded-full transition-colors ${fxEnabled.dereverb ? 'bg-emerald-500' : 'bg-[#2a2a4a]'}`}
+                >
+                  <div className={`w-3 h-3 bg-white rounded-full transition-transform ${fxEnabled.dereverb ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+              {fxEnabled.dereverb && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Amount</label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={fxParams.dereverb.amount}
+                      onChange={(e) => setFxParams({ ...fxParams, dereverb: { ...fxParams.dereverb, amount: parseFloat(e.target.value) } })}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Frequency (Hz)</label>
+                    <input
+                      type="range"
+                      min="200"
+                      max="2000"
+                      value={fxParams.dereverb.frequency}
+                      onChange={(e) => setFxParams({ ...fxParams, dereverb: { ...fxParams.dereverb, frequency: parseFloat(e.target.value) } })}
                       className="w-full accent-emerald-500"
                     />
                   </div>
@@ -3593,12 +3757,44 @@ export default function MixingStudioPage() {
             </div>
 
             <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
+              <h4 className="text-sm font-medium mb-2 text-purple-400">Auto Leveling</h4>
+              <p className="text-xs text-slate-400 mb-3">Automatically adjust audio levels for consistency</p>
+              <button
+                onClick={() => {
+                  setFxEnabled({ ...fxEnabled, autoLeveling: !fxEnabled.autoLeveling })
+                }}
+                className={`w-full px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  fxEnabled.autoLeveling
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-slate-300'
+                }`}
+              >
+                {fxEnabled.autoLeveling ? '✓ Auto Leveling Active' : 'Enable Auto Leveling'}
+              </button>
+            </div>
+
+            <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
+              <h4 className="text-sm font-medium mb-2 text-purple-400">De-reverb</h4>
+              <p className="text-xs text-slate-400 mb-3">Reduce room reverb and echo</p>
+              <button
+                onClick={() => {
+                  setFxEnabled({ ...fxEnabled, dereverb: !fxEnabled.dereverb })
+                }}
+                className={`w-full px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  fxEnabled.dereverb
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-[#2a2a4a] hover:bg-[#3a3a5a] text-slate-300'
+                }`}
+              >
+                {fxEnabled.dereverb ? '✓ De-reverb Active' : 'Enable De-reverb'}
+              </button>
+            </div>
+
+            <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
               <h4 className="text-sm font-medium mb-2 text-purple-400">Coming Soon</h4>
               <ul className="text-xs text-slate-400 space-y-1">
                 <li>• AI Voice Enhancement</li>
-                <li>• Auto Leveling</li>
                 <li>• Room Tone Matching</li>
-                <li>• De-reverb</li>
               </ul>
             </div>
           </div>
