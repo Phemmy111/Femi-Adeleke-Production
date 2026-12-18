@@ -2262,11 +2262,17 @@ export default function MixingStudioPage() {
       // Convert to WAV
       const wavBlob = audioBufferToWav(renderedBuffer)
       
-      // Create download link
+      // Create download link with production/episode/scene naming
+      const productionName = selectedRecording?.dialogue_line?.episode?.production?.name || 'Production'
+      const episodeName = selectedRecording?.dialogue_line?.episode?.title || 'Episode'
+      const sceneName = selectedRecording?.dialogue_line?.scene?.name || 'Scene'
+      const characterName = selectedRecording?.dialogue_line?.character?.name || 'Character'
+      const sanitizedName = `${productionName}_${episodeName}_${sceneName}_${characterName}`.replace(/[^a-zA-Z0-9_-]/g, '_')
+      
       const url = URL.createObjectURL(wavBlob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `mix_${selectedRecording?.dialogue_line?.character?.name || 'audio'}_${Date.now()}.wav`
+      a.download = `${sanitizedName}_${Date.now()}.wav`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)

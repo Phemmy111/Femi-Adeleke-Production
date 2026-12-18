@@ -46,6 +46,7 @@ export default function SubmissionsPage() {
       .from('voice_recording_takes')
       .update({
         status: reviewForm.action === 'approve' ? 'approved' : reviewForm.action === 'retake' ? 'draft' : 'rejected',
+        admin_review_comments: reviewForm.comments,
       })
       .eq('id', selectedSubmission.id)
 

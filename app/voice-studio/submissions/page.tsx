@@ -14,7 +14,7 @@ export default function VolunteerSubmissionsPage() {
   const [savedRecordings, setSavedRecordings] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [profile, setProfile] = useState<any>(null)
-  const [activeTab, setActiveTab] = useState('submissions')
+  const [activeTab, setActiveTab] = useState('recordings')
 
   useEffect(() => {
     if (user) {
@@ -35,7 +35,6 @@ export default function VolunteerSubmissionsPage() {
     } else if (data) {
       console.log('Profile loaded:', data.id)
       setProfile(data)
-      loadSubmissions(data.id)
       loadSavedRecordings(data.id)
     } else {
       console.log('No profile found')
@@ -52,12 +51,12 @@ export default function VolunteerSubmissionsPage() {
           *,
           character:voice_characters(*),
           scene:voice_scenes(*),
-          episode:voice_episodes(*)
+          episode:voice_episodes(production:voice_productions(*))
         ),
         assets:voice_recording_assets(*)
       `)
       .eq('volunteer_id', profileId)
-      .in('status', ['saved', 'draft'])
+      .in('status', ['saved', 'draft', 'submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -89,6 +88,25 @@ export default function VolunteerSubmissionsPage() {
       console.error('Error loading submissions:', error)
     } else {
       console.log('Submissions loaded:', data?.length)
+      setSubmissions(data || [])
+    }
+    setIsLoading(false)
+  }
+
+  const loadRecordingsForReview = async () => {
+    const { data, error } = await supabase
+      .from('voice_recording_takes')
+      .select(`
+        *,
+        dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*)),
+        production:voice_episodes(production:voice_productions(*))
+      `)
+      .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error loading recordings for review:', error)
+    } else {
       setSubmissions(data || [])
     }
     setIsLoading(false)
@@ -277,12 +295,12 @@ export default function VolunteerSubmissionsPage() {
       {/* Submissions List */}
       <div className="px-4 py-6">
         <div className="w-full lg:max-w-4xl lg:mx-auto">
-          {submissions.length === 0 && savedRecordings.length === 0 ? (
+          {savedRecordings.length === 0 ? (
             <div className="bg-[#12122a] border border-[#2a2a4a] rounded-2xl p-8 text-center">
               <div className="w-20 h-20 bg-slate-500/20 rounded-full flex items-center justify-center text-slate-400 mx-auto mb-6">
                 <Send className="w-10 h-10" />
               </div>
-              <h2 className="text-xl font-semibold mb-3">No Submissions Yet</h2>
+              <h2 className="text-xl font-semibold mb-3">No Recordings Yet</h2>
               <p className="text-slate-400 mb-6 text-sm">
                 Complete your assigned dialogue recordings and submit them for review.
               </p>
@@ -295,120 +313,82 @@ export default function VolunteerSubmissionsPage() {
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Submitted Submissions */}
-              {submissions.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold mb-4 text-amber-400">Submitted for Review</h2>
-                  <div className="space-y-4">
-                    {submissions.map((submission) => (
-                      <div
-                        key={submission.id}
-                        className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4"
-                      >
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-2">
-                              <h3 className="font-semibold text-lg">{submission.character?.name}</h3>
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(submission.status)}`}>
-                                <span className="flex items-center gap-1">
-                                  {getStatusIcon(submission.status)}
-                                  {submission.status}
-                                </span>
+              {/* All Recordings */}
+              <div>
+                <h2 className="text-lg font-semibold mb-4 text-emerald-400">My Recordings ({savedRecordings.length})</h2>
+                <div className="space-y-3">
+                  {savedRecordings.map((recording) => (
+                    <div
+                      key={recording.id}
+                      className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4"
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="font-semibold">{recording.dialogue?.character?.name || 'Unknown Character'}</h3>
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(recording.status)}`}>
+                              <span className="flex items-center gap-1">
+                                {getStatusIcon(recording.status)}
+                                {recording.status}
                               </span>
-                            </div>
-                            <div className="text-sm text-slate-400 space-y-1">
-                              <p>Episode: {submission.episode?.title}</p>
-                              <p>Submitted: {new Date(submission.submitted_at).toLocaleDateString()}</p>
-                              <p>Progress: {submission.completed_lines} / {submission.total_lines} lines</p>
-                            </div>
+                            </span>
                           </div>
+                          <p className="text-sm text-slate-400 mb-1">
+                            {recording.dialogue?.yoruba_dialogue || recording.dialogue?.yoruba_text || 'Dialogue'}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Production: {recording.dialogue?.episode?.production?.name || 'Unknown'} • 
+                            Episode: {recording.dialogue?.episode?.title || 'Unknown'} • 
+                            Scene: {recording.dialogue?.scene?.name || recording.dialogue?.scene?.scene_number || '?'}
+                          </p>
                         </div>
-
-                        {submission.admin_review_comments && (
-                          <div className="bg-[#0a0a1a] rounded-lg p-3 mb-3">
-                            <p className="text-sm font-medium mb-1 flex items-center gap-2 text-amber-400">
-                              <MessageSquare className="w-4 h-4" />
-                              Admin Review Comments:
-                            </p>
-                            <p className="text-sm text-slate-400">{submission.admin_review_comments}</p>
-                          </div>
-                        )}
-
-                        {submission.status === 'rejected' && (
-                          <button
-                            onClick={() => handleCreateSubmission(submission.character_id, submission.episode_id)}
-                            className="w-full py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
-                          >
-                            <Send className="w-4 h-4" />
-                            Resubmit
-                          </button>
-                        )}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
 
-              {/* Saved Recordings (Ready to Submit) */}
-              {savedRecordings.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold mb-4 text-emerald-400">Saved Recordings ({savedRecordings.length})</h2>
-                  <div className="space-y-3">
-                    {savedRecordings.map((recording) => (
-                      <div
-                        key={recording.id}
-                        className="bg-[#12122a] border border-[#2a2a4a] rounded-xl p-4"
-                      >
-                        <div className="flex items-start justify-between mb-2">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <h3 className="font-semibold">{recording.dialogue?.character?.name || 'Unknown Character'}</h3>
-                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400">
-                                Saved
-                              </span>
-                            </div>
-                            <p className="text-sm text-slate-400 mb-1">
-                              {recording.dialogue?.yoruba_dialogue || recording.dialogue?.yoruba_text || 'Dialogue'}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {recording.dialogue?.episode?.title || 'Unknown Episode'} • Scene {recording.dialogue?.scene?.scene_number || '?'}
-                            </p>
-                          </div>
+                      {recording.admin_review_comments && (
+                        <div className="bg-[#0a0a1a] rounded-lg p-3 mb-2">
+                          <p className="text-sm font-medium mb-1 flex items-center gap-2 text-amber-400">
+                            <MessageSquare className="w-4 h-4" />
+                            Admin Review Comments:
+                          </p>
+                          <p className="text-sm text-slate-400">{recording.admin_review_comments}</p>
                         </div>
-                        {recording.audio_url ? (
-                          <div className="bg-[#0a0a1a] rounded-lg p-3 mb-2">
-                            <audio
-                              controls
-                              src={recording.audio_url}
-                              className="w-full"
-                              style={{ height: '40px' }}
-                            />
-                          </div>
-                        ) : (
-                          <div className="w-full h-10 bg-[#0a0a1a] rounded-lg mb-2 flex items-center justify-center text-slate-500 text-sm gap-2">
-                            <AlertCircle className="w-4 h-4" />
-                            No audio file available
-                          </div>
-                        )}
-                        <div className="flex gap-2">
-                          <Link
-                            href="/voice-studio/record"
-                            className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium rounded-lg transition-colors text-center"
-                          >
-                            Retake
-                          </Link>
+                      )}
+
+                      {recording.audio_url ? (
+                        <div className="bg-[#0a0a1a] rounded-lg p-3 mb-2">
+                          <audio
+                            controls
+                            src={recording.audio_url}
+                            className="w-full"
+                            style={{ height: '40px' }}
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full h-10 bg-[#0a0a1a] rounded-lg mb-2 flex items-center justify-center text-slate-500 text-sm gap-2">
+                          <AlertCircle className="w-4 h-4" />
+                          No audio file available
+                        </div>
+                      )}
+                      <div className="flex gap-2">
+                        <Link
+                          href="/voice-studio/record"
+                          className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium rounded-lg transition-colors text-center"
+                        >
+                          Retake
+                        </Link>
+                        {(recording.status === 'saved' || recording.status === 'draft') && (
                           <button
                             onClick={() => handleSubmitRecording(recording.id)}
                             className="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-black text-sm font-medium rounded-lg transition-colors"
                           >
                             Submit
                           </button>
-                        </div>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
-              )}
+              </div>
             </div>
           )}
         </div>
