@@ -153,6 +153,7 @@ export default function AdminDashboard() {
     { icon: Shield, label: 'Admin Management', href: '/voice-studio/admin/admins' },
     { icon: PlayCircle, label: 'Productions', href: '/voice-studio/admin/productions' },
     { icon: Users, label: 'Characters', href: '/voice-studio/admin/characters' },
+    { icon: Bell, label: 'Character Requests', href: '/voice-studio/admin/character-requests' },
     { icon: Mic, label: 'Dialogue', href: '/voice-studio/admin/dialogue' },
     { icon: Users, label: 'Volunteers', href: '/voice-studio/admin/volunteers' },
     { icon: FileAudio, label: 'Mixing Studio', href: '/voice-studio/admin/mixing' },
@@ -174,6 +175,7 @@ export default function AdminDashboard() {
       modules: [
         { icon: PlayCircle, title: 'Productions', description: 'Manage productions, episodes, scenes', href: '/voice-studio/admin/productions', color: 'emerald' },
         { icon: Users, title: 'Characters', description: 'Create character profiles', href: '/voice-studio/admin/characters', color: 'blue' },
+        { icon: Bell, title: 'Character Requests', description: 'Review volunteer character applications', href: '/voice-studio/admin/character-requests', color: 'amber' },
         { icon: Mic, title: 'Dialogue', description: 'Add dialogue lines and instructions', href: '/voice-studio/admin/dialogue', color: 'purple' },
         { icon: Users, title: 'Volunteers', description: 'Register and assign volunteers', href: '/voice-studio/admin/volunteers', color: 'yellow' },
       ],

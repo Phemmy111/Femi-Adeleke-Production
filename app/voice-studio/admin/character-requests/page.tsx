@@ -70,20 +70,15 @@ export default function CharacterRequestsPage() {
 
   const loadRequests = async () => {
     try {
-      const { data, error } = await supabase
-        .from('voice_character_requests')
-        .select(`
-          *,
-          character:voice_characters(*, production:voice_productions(*)),
-          volunteer:voice_profiles(*)
-        `)
-        .in('status', ['pending'])
-        .order('requested_at', { ascending: false })
+      const res = await fetch('/api/voice-studio/character-requests')
+      const data = await res.json()
 
-      if (error) {
-        console.error('Error loading requests:', error)
+      if (res.ok) {
+        // Filter for pending requests
+        const pendingRequests = (data.data || []).filter((r: any) => r.status === 'pending')
+        setRequests(pendingRequests)
       } else {
-        setRequests(data || [])
+        console.error('Error loading requests:', data)
       }
     } catch (error) {
       console.error('Failed to load requests:', error)
@@ -93,44 +88,53 @@ export default function CharacterRequestsPage() {
   const handleReview = async () => {
     if (!selectedRequest) return
 
-    const { error: updateError } = await supabase
-      .from('voice_character_requests')
-      .update({
-        status: reviewForm.action === 'approve' ? 'approved' : 'rejected',
-        reviewed_at: new Date().toISOString(),
-        reviewed_by_admin_id: user?.emailAddresses?.[0]?.emailAddress,
-        admin_review_comments: reviewForm.comments,
+    try {
+      // Update request status
+      const updateRes = await fetch(`/api/voice-studio/character-requests/${selectedRequest.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: reviewForm.action === 'approve' ? 'approved' : 'rejected',
+          reviewed_at: new Date().toISOString(),
+          reviewed_by_admin_id: user?.emailAddresses?.[0]?.emailAddress,
+          admin_review_comments: reviewForm.comments,
+        }),
       })
-      .eq('id', selectedRequest.id)
 
-    if (updateError) {
-      console.error('Error updating request:', updateError)
-      alert('Failed to update request')
-      return
-    }
+      if (!updateRes.ok) {
+        const errorData = await updateRes.json()
+        alert('Failed to update request: ' + (errorData.error || errorData.message || 'Unknown error'))
+        return
+      }
 
-    // If approved, create assignment
-    if (reviewForm.action === 'approve') {
-      const { error: assignError } = await supabase
-        .from('voice_character_assignments')
-        .insert({
-          character_id: selectedRequest.character_id,
-          volunteer_id: selectedRequest.volunteer_id,
-          assigned_by_admin_id: user?.emailAddresses?.[0]?.emailAddress,
-          status: 'active',
+      // If approved, create assignment
+      if (reviewForm.action === 'approve') {
+        const assignRes = await fetch('/api/voice-studio/assignments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            character_id: selectedRequest.character_id,
+            volunteer_id: selectedRequest.volunteer_id,
+            assigned_by_admin_id: user?.emailAddresses?.[0]?.emailAddress,
+            status: 'active',
+          }),
         })
 
-      if (assignError) {
-        console.error('Error creating assignment:', assignError)
-        alert('Request approved but failed to create assignment')
+        if (!assignRes.ok) {
+          const errorData = await assignRes.json()
+          alert('Request approved but failed to create assignment: ' + (errorData.error || errorData.message || 'Unknown error'))
+        }
       }
-    }
 
-    alert(`Request ${reviewForm.action === 'approve' ? 'approved' : 'rejected'} successfully!`)
-    setShowReviewModal(false)
-    setReviewForm({ action: 'approve', comments: '' })
-    setSelectedRequest(null)
-    loadRequests()
+      alert(`Request ${reviewForm.action === 'approve' ? 'approved' : 'rejected'} successfully!`)
+      setShowReviewModal(false)
+      setReviewForm({ action: 'approve', comments: '' })
+      setSelectedRequest(null)
+      loadRequests()
+    } catch (error) {
+      console.error('Review error:', error)
+      alert('Failed to update request')
+    }
   }
 
   const getStatusColor = (status: string) => {

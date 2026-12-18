@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabaseAdmin
       .from('voice_character_requests')
-      .select('*, character:voice_characters(*)')
+      .select('*, character:voice_characters(*, production:voice_productions(*)), volunteer:voice_profiles(*)')
 
     if (volunteer_id) {
       query = query.eq('volunteer_id', volunteer_id)
