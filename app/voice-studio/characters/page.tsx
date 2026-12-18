@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
-import { supabase } from '@/lib/supabase'
+import { supabase, supabaseAdmin } from '@/lib/supabase'
 import { User, Send, Clock, CheckCircle, XCircle, ArrowLeft, Home, AudioLines, FileText } from 'lucide-react'
 import Link from 'next/link'
 
@@ -85,7 +85,7 @@ export default function VolunteerCharactersPage() {
   const handleRequestCharacter = async () => {
     if (!profile || !selectedCharacter) return
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('voice_character_requests')
       .insert({
         character_id: selectedCharacter.id,
@@ -95,7 +95,8 @@ export default function VolunteerCharactersPage() {
       })
 
     if (error) {
-      alert('Failed to submit request')
+      console.error('Request error:', error)
+      alert('Failed to submit request: ' + error.message)
       return
     }
 
