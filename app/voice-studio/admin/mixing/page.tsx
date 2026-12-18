@@ -277,7 +277,7 @@ export default function MixingStudioPage() {
     setIsLoadingRecordings(true)
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*, production:voice_productions(*))), assets:voice_recording_assets(*)')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), production:voice_productions(*)), assets:voice_recording_assets(*)')
       .order('created_at', { ascending: false })
       .limit(50)
 
@@ -2266,7 +2266,7 @@ export default function MixingStudioPage() {
       const wavBlob = audioBufferToWav(renderedBuffer)
       
       // Create download link with production/episode/scene naming
-      const productionName = selectedRecording?.dialogue_line?.episode?.production?.name || 'Production'
+      const productionName = selectedRecording?.dialogue_line?.production?.title || 'Production'
       const episodeName = selectedRecording?.dialogue_line?.episode?.title || 'Episode'
       const sceneName = selectedRecording?.dialogue_line?.scene?.name || selectedRecording?.dialogue_line?.scene?.scene_number || 'Scene'
       const characterName = selectedRecording?.dialogue_line?.character?.name || 'Character'
@@ -2517,7 +2517,7 @@ export default function MixingStudioPage() {
                           </div>
                           <p className="text-sm text-slate-400 mb-1">{recording.dialogue_line?.yoruba_dialogue || recording.dialogue_line?.yoruba_text || 'Dialogue'}</p>
                           <p className="text-xs text-slate-500">
-                            {recording.dialogue_line?.episode?.production?.name || recording.dialogue_line?.production?.name || 'Unknown'} • 
+                            {recording.dialogue_line?.production?.title || 'Unknown'} • 
                             {recording.dialogue_line?.episode?.title || 'Unknown Episode'} • 
                             Scene {recording.dialogue_line?.scene?.name || recording.dialogue_line?.scene?.scene_number || '?'}
                           </p>

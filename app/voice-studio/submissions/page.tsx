@@ -51,7 +51,8 @@ export default function VolunteerSubmissionsPage() {
           *,
           character:voice_characters(*),
           scene:voice_scenes(*),
-          episode:voice_episodes(*)
+          episode:voice_episodes(*),
+          production:voice_productions(*)
         ),
         assets:voice_recording_assets(*)
       `)
@@ -339,6 +340,7 @@ export default function VolunteerSubmissionsPage() {
                             {recording.dialogue_line?.yoruba_dialogue || recording.dialogue_line?.yoruba_text || 'Dialogue'}
                           </p>
                           <p className="text-xs text-slate-500">
+                            {recording.dialogue_line?.production?.title || 'Unknown'} • 
                             Episode: {recording.dialogue_line?.episode?.title || 'Unknown Episode'} • 
                             Scene: {recording.dialogue_line?.scene?.name || recording.dialogue_line?.scene?.scene_number || '?'}
                           </p>

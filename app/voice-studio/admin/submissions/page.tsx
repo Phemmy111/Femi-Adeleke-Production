@@ -26,7 +26,7 @@ export default function SubmissionsPage() {
       .from('voice_recording_takes')
       .select(`
         *,
-        dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(production:voice_productions(*)))
+        dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), production:voice_productions(*))
       `)
       .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
