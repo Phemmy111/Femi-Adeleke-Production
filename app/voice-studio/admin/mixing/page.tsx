@@ -414,6 +414,15 @@ export default function MixingStudioPage() {
     setExpandedVideos(newExpanded)
   }
 
+  const isYouTubeUrl = (url: string) => {
+    return url.includes('youtube.com') || url.includes('youtu.be')
+  }
+
+  const getYouTubeEmbedUrl = (url: string) => {
+    const videoId = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/)?.[1]
+    return videoId ? `https://www.youtube.com/embed/${videoId}` : null
+  }
+
   const loadPresets = async () => {
     const { data, error } = await supabase
       .from('voice_mixing_presets')
@@ -2711,12 +2720,23 @@ export default function MixingStudioPage() {
                                                 </button>
                                                 {expandedVideos.has(recording.id) && recording.dialogue_line?.video_clip?.video_url && (
                                                   <div className="px-2 pb-2 sm:px-3 sm:pb-3">
-                                                    <video
-                                                      src={recording.dialogue_line.video_clip.video_url}
-                                                      className="w-full rounded"
-                                                      controls
-                                                      style={{ maxHeight: '120px' }}
-                                                    />
+                                                    {isYouTubeUrl(recording.dialogue_line.video_clip.video_url) ? (
+                                                      <div className="aspect-video w-full rounded overflow-hidden">
+                                                        <iframe
+                                                          src={getYouTubeEmbedUrl(recording.dialogue_line.video_clip.video_url) || ''}
+                                                          className="w-full h-full"
+                                                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                          allowFullScreen
+                                                        />
+                                                      </div>
+                                                    ) : (
+                                                      <video
+                                                        src={recording.dialogue_line.video_clip.video_url}
+                                                        className="w-full rounded"
+                                                        controls
+                                                        style={{ maxHeight: '120px' }}
+                                                      />
+                                                    )}
                                                   </div>
                                                 )}
                                               </div>
