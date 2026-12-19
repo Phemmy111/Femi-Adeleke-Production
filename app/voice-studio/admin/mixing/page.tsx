@@ -3113,7 +3113,7 @@ export default function MixingStudioPage() {
 
       {/* FX Panel (Overlay) */}
       {selectedTab === 'fx' && (
-        <div className="fixed bottom-16 left-2 right-2 md:left-4 md:right-4 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 max-h-[70vh] overflow-y-auto shadow-2xl z-30">
+        <div className="fixed bottom-16 left-2 right-2 md:left-4 md:right-4 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 shadow-2xl z-30">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">FX Effects</h3>
             <div className="flex items-center gap-2">
