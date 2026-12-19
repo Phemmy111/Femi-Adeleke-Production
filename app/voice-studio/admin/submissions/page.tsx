@@ -210,10 +210,15 @@ export default function SubmissionsPage() {
     }
   }
 
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = Math.floor(seconds % 60)
-    return `${mins}:${secs.toString().padStart(2, '0')}`
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
   }
 
   return (
@@ -317,9 +322,9 @@ export default function SubmissionsPage() {
                                             <span className="text-xs text-slate-500">
                                               Role: {submission.dialogue_line?.character?.name}
                                             </span>
-                                            <span className="text-xs text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">
+                                            <span className="text-xs text-slate-400 bg-slate-400/10 px-2 py-0.5 rounded">
                                               <Clock className="w-3 h-3 inline mr-1" />
-                                              {formatDuration(submission.recording_end_offset || 0)}
+                                              {formatDateTime(submission.submitted_at || submission.created_at)}
                                             </span>
                                           </div>
                                           <p className="text-xs md:text-sm text-slate-300 mb-1 line-clamp-2">
