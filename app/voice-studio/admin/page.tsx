@@ -41,7 +41,6 @@ export default function AdminDashboard() {
   const router = useRouter()
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [sidebarOpen, setSidebarOpen] = useState(true) // Will be set by useEffect based on screen size
   const [stats, setStats] = useState({
     productions: 0,
     volunteers: 0,

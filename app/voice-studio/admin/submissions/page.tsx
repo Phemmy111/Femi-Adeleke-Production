@@ -289,11 +289,10 @@ export default function SubmissionsPage() {
       if (res.ok) {
         loadData() // Reload to show updated quality metrics
       } else {
-        alert('Failed to analyze: ' + data.error)
+        console.error('Failed to analyze:', data.error)
       }
     } catch (error) {
       console.error('Analysis error:', error)
-      alert('Failed to analyze audio quality')
     } finally {
       setAnalyzingAudio(null)
     }
