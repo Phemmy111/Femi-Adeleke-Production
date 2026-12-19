@@ -150,6 +150,7 @@ export default function AdminDashboard() {
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', href: '/voice-studio/admin', active: true },
+    { icon: TrendingUp, label: 'Analytics', href: '/voice-studio/admin/analytics' },
     { icon: Shield, label: 'Admin Management', href: '/voice-studio/admin/admins' },
     { icon: PlayCircle, label: 'Productions', href: '/voice-studio/admin/productions' },
     { icon: Users, label: 'Characters', href: '/voice-studio/admin/characters' },
@@ -209,6 +210,7 @@ export default function AdminDashboard() {
   ]
 
   const quickActions = [
+    { icon: TrendingUp, title: 'Analytics Dashboard', description: 'View recording statistics and progress', href: '/voice-studio/admin/analytics' },
     { icon: Mic, title: 'Review Submissions', description: 'Review pending recording submissions', href: '/voice-studio/admin/submissions' },
     { icon: Users, title: 'Manage Assignments', description: 'Assign characters to volunteers', href: '/voice-studio/admin/assignments' },
     { icon: FileAudio, title: 'Review Recordings', description: 'Review and approve recordings', href: '/voice-studio/admin/reviews' },
