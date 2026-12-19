@@ -2682,34 +2682,40 @@ export default function MixingStudioPage() {
                                                   {recording.status.replace('_', ' ')}
                                                 </span>
                                               </div>
-                                              {recording.video_clip?.file_path && (
-                                                <div className="mt-2 bg-[#1a1a2e] rounded overflow-hidden">
-                                                  <button
-                                                    onClick={() => toggleVideo(recording.id)}
-                                                    className="w-full px-2 py-1 sm:px-3 sm:py-2 flex items-center justify-between hover:bg-[#2a2a4a] transition-colors"
-                                                  >
-                                                    <div className="flex items-center gap-2">
-                                                      <Video className="w-3 h-3 sm:w-4 sm:h-4 text-emerald-400" />
-                                                      <span className="text-xs sm:text-sm font-medium">Reference Video</span>
-                                                    </div>
-                                                    {expandedVideos.has(recording.id) ? (
-                                                      <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
-                                                    ) : (
-                                                      <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
-                                                    )}
-                                                  </button>
-                                                  {expandedVideos.has(recording.id) && (
-                                                    <div className="px-2 pb-2 sm:px-3 sm:pb-3">
-                                                      <video
-                                                        src={recording.video_clip.file_path}
-                                                        className="w-full rounded"
-                                                        controls
-                                                        style={{ maxHeight: '120px' }}
-                                                      />
-                                                    </div>
+                                              <div className="mt-2 bg-[#1a1a2e] rounded overflow-hidden">
+                                                <button
+                                                  onClick={() => recording.video_clip?.file_path && toggleVideo(recording.id)}
+                                                  className="w-full px-2 py-1 sm:px-3 sm:py-2 flex items-center justify-between hover:bg-[#2a2a4a] transition-colors"
+                                                  disabled={!recording.video_clip?.file_path}
+                                                >
+                                                  <div className="flex items-center gap-2">
+                                                    <Video className={`w-3 h-3 sm:w-4 sm:h-4 ${recording.video_clip?.file_path ? 'text-emerald-400' : 'text-slate-500'}`} />
+                                                    <span className={`text-xs sm:text-sm font-medium ${recording.video_clip?.file_path ? '' : 'text-slate-500'}`}>
+                                                      Reference Video
+                                                      {!recording.video_clip?.file_path && ' (Not Available)'}
+                                                    </span>
+                                                  </div>
+                                                  {recording.video_clip?.file_path && (
+                                                    <>
+                                                      {expandedVideos.has(recording.id) ? (
+                                                        <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
+                                                      ) : (
+                                                        <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
+                                                      )}
+                                                    </>
                                                   )}
-                                                </div>
-                                              )}
+                                                </button>
+                                                {expandedVideos.has(recording.id) && recording.video_clip?.file_path && (
+                                                  <div className="px-2 pb-2 sm:px-3 sm:pb-3">
+                                                    <video
+                                                      src={recording.video_clip.file_path}
+                                                      className="w-full rounded"
+                                                      controls
+                                                      style={{ maxHeight: '120px' }}
+                                                    />
+                                                  </div>
+                                                )}
+                                              </div>
                                             </div>
                                           )
                                         })}
