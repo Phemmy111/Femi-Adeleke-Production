@@ -43,11 +43,11 @@ export default function SubmissionsPage() {
         dialogue_line:voice_dialogue_lines(
           *,
           character:voice_characters(*),
-          scene:voice_scenes(*, video_clips:voice_video_clips(*)),
-          episode:voice_episodes(*),
-          video_clip:voice_video_clips(*)
+          scene:voice_scenes(*),
+          episode:voice_episodes(*)
         ),
-        volunteer:voice_profiles(*)
+        volunteer:voice_profiles(*),
+        reference_video_clip:voice_video_clips(*)
       `)
       .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
@@ -66,7 +66,8 @@ export default function SubmissionsPage() {
     // Merge production data into submissions and handle video clips
     const submissionsWithProduction = (data || []).map(s => {
       const dialogueLine = s.dialogue_line
-      const videoClip = dialogueLine?.video_clip || dialogueLine?.scene?.video_clips?.[0]
+      // Use reference_video_clip from recording take first, then fallback to dialogue line
+      const videoClip = s.reference_video_clip || dialogueLine?.video_clip
       
       return {
         ...s,
@@ -366,25 +367,12 @@ export default function SubmissionsPage() {
                                                 />
                                               </div>
                                             ) : (
-                                              <>
-                                                <div className="mb-2 p-2 bg-black/30 rounded">
-                                                  <p className="text-xs text-slate-400 mb-1">Video URL:</p>
-                                                  <p className="text-xs text-slate-500 break-all">{submission.dialogue_line.video_clip.video_url}</p>
-                                                </div>
-                                                <video
-                                                  src={submission.dialogue_line.video_clip.video_url}
-                                                  className="w-full rounded"
-                                                  controls
-                                                  style={{ maxHeight: '200px' }}
-                                                  onError={(e) => {
-                                                    console.error('Video load error:', e)
-                                                    console.error('Video URL:', submission.dialogue_line.video_clip.video_url)
-                                                  }}
-                                                  onLoadStart={() => {
-                                                    console.log('Video loading:', submission.dialogue_line.video_clip.video_url)
-                                                  }}
-                                                />
-                                              </>
+                                              <video
+                                                src={submission.dialogue_line.video_clip.video_url}
+                                                className="w-full rounded"
+                                                controls
+                                                style={{ maxHeight: '200px' }}
+                                              />
                                             )}
                                           </div>
                                         )}

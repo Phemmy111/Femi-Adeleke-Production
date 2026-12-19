@@ -291,7 +291,7 @@ export default function MixingStudioPage() {
 
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*, video_clips:voice_video_clips(*)), episode:voice_episodes(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*)')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*), reference_video_clip:voice_video_clips(*)')
       .order('created_at', { ascending: false })
 
     if (statusFilter !== 'all') {
@@ -318,7 +318,8 @@ export default function MixingStudioPage() {
       const recordingsWithAudio = (data || []).map(recording => {
         const asset = recording.assets?.find((a: any) => a.asset_type === 'original' || a.asset_type === 'extracted')
         const dialogueLine = recording.dialogue_line
-        const videoClip = dialogueLine?.video_clip || dialogueLine?.scene?.video_clips?.[0]
+        // Use reference_video_clip from recording take first, then fallback to dialogue line
+        const videoClip = recording.reference_video_clip || dialogueLine?.video_clip
         
         return {
           ...recording,

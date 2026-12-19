@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
     const dialogueLineId = formData.get('dialogue_line_id') as string
     const clerkUserId = formData.get('volunteer_id') as string
     const duration = parseFloat(formData.get('duration') as string)
+    const referenceVideoClipId = formData.get('reference_video_clip_id') as string | null
 
     if (!audio) {
       return NextResponse.json({ error: 'Audio file required' }, { status: 400 })
@@ -104,7 +105,7 @@ export async function POST(req: NextRequest) {
 
     const audioUrl = urlData.publicUrl
 
-    // Save recording metadata with audio URL
+    // Save recording metadata with audio URL and reference video
     const { data, error } = await supabaseAdmin
       .from('voice_recording_takes')
       .insert({
@@ -115,6 +116,7 @@ export async function POST(req: NextRequest) {
         recording_start_offset: 0,
         recording_end_offset: duration,
         original_file_path: audioUrl,
+        reference_video_clip_id: referenceVideoClipId || null,
         submitted_at: new Date().toISOString(),
       })
       .select()

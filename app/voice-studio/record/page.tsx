@@ -219,6 +219,7 @@ export default function RecordingPage() {
       formData.append('dialogue_line_id', selectedLine.id)
       formData.append('volunteer_id', userId!)
       formData.append('duration', recordingTime.toString())
+      formData.append('reference_video_clip_id', selectedLine.video_clip?.id || '')
 
       const res = await fetch('/api/voice-studio/recordings', {
         method: 'POST',
