@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film, CheckSquare, Square } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film, CheckSquare, Square, Download } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -232,6 +232,38 @@ export default function SubmissionsPage() {
     setSelectedSubmissions(newSelected)
   }
 
+  const handleBulkExport = async () => {
+    try {
+      const res = await fetch('/api/admin/batch-export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recordingIds: Array.from(selectedSubmissions),
+          format: 'json'
+        })
+      })
+      const data = await res.json()
+      if (res.ok) {
+        // Create and download JSON file
+        const blob = new Blob([JSON.stringify(data.exportData, null, 2)], { type: 'application/json' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `recordings_export_${new Date().toISOString().split('T')[0]}.json`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+        alert(`Exported ${data.count} recordings successfully!`)
+      } else {
+        alert('Failed to export: ' + data.error)
+      }
+    } catch (error) {
+      console.error('Export error:', error)
+      alert('Failed to export recordings')
+    }
+  }
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
@@ -304,6 +336,13 @@ export default function SubmissionsPage() {
                 className="px-3 py-2 bg-orange-600 hover:bg-orange-500 rounded-lg text-white text-sm font-medium"
               >
                 Retake ({selectedSubmissions.size})
+              </button>
+              <button
+                onClick={handleBulkExport}
+                className="px-3 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-white text-sm font-medium flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Export
               </button>
               <button
                 onClick={() => setSelectedSubmissions(new Set())}
@@ -405,9 +444,19 @@ export default function SubmissionsPage() {
                                   {scene.submissions.map((submission: any) => (
                                     <div
                                       key={submission.id}
-                                      className="bg-white/5 border border-white/10 rounded-lg p-3 md:p-4 mb-2 md:mb-3 hover:border-emerald-500/30 transition-all"
+                                      className={`bg-white/5 border rounded-lg p-3 md:p-4 mb-2 md:mb-3 hover:border-emerald-500/30 transition-all ${selectedSubmissions.has(submission.id) ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-white/10'}`}
                                     >
-                                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2 mb-3">
+                                      <div className="flex items-start gap-3 mb-3">
+                                        <button
+                                          onClick={() => toggleSubmissionSelection(submission.id)}
+                                          className="p-1 hover:bg-white/10 rounded transition-colors"
+                                        >
+                                          {selectedSubmissions.has(submission.id) ? (
+                                            <CheckSquare className="w-5 h-5 text-emerald-400" />
+                                          ) : (
+                                            <Square className="w-5 h-5 text-slate-400" />
+                                          )}
+                                        </button>
                                         <div className="flex-1">
                                           <div className="flex flex-wrap items-center gap-2 mb-2">
                                             <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(submission.status)}`}>
@@ -587,6 +636,44 @@ export default function SubmissionsPage() {
                   className="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all"
                 >
                   {reviewForm.action === 'approve' ? 'Approve' : reviewForm.action === 'reject' ? 'Reject' : 'Request Retake'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Action Modal */}
+      {showBulkModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-lg w-full">
+            <h2 className="text-2xl font-bold mb-6">
+              {bulkAction === 'approve' ? 'Approve' : bulkAction === 'reject' ? 'Reject' : 'Request Retake'} {selectedSubmissions.size} Recordings
+            </h2>
+
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium mb-2">Review Comments (Optional)</label>
+                <textarea
+                  value={bulkComments}
+                  onChange={(e) => setBulkComments(e.target.value)}
+                  placeholder={bulkAction === 'approve' ? 'Optional approval notes...' : 'Please explain your decision...'}
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[100px]"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowBulkModal(false)}
+                  className="flex-1 px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleBulkAction}
+                  className="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all"
+                >
+                  {bulkAction === 'approve' ? 'Approve' : bulkAction === 'reject' ? 'Reject' : 'Request Retake'}
                 </button>
               </div>
             </div>
