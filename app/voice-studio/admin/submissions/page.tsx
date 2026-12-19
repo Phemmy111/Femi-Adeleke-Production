@@ -43,7 +43,7 @@ export default function SubmissionsPage() {
         dialogue_line:voice_dialogue_lines(
           *,
           character:voice_characters(*),
-          scene:voice_scenes(*),
+          scene:voice_scenes(*, video_clips:voice_video_clips(*)),
           episode:voice_episodes(*),
           video_clip:voice_video_clips(*)
         ),
@@ -63,17 +63,23 @@ export default function SubmissionsPage() {
       productionsMap = (prods || []).reduce((acc: any, p: any) => ({ ...acc, [p.id]: p }), {})
     }
 
-    // Merge production data into submissions
-    const submissionsWithProduction = (data || []).map(s => ({
-      ...s,
-      dialogue_line: {
-        ...s.dialogue_line,
-        episode: {
-          ...s.dialogue_line?.episode,
-          production: productionsMap[s.dialogue_line?.episode?.production_id] || null
+    // Merge production data into submissions and handle video clips
+    const submissionsWithProduction = (data || []).map(s => {
+      const dialogueLine = s.dialogue_line
+      const videoClip = dialogueLine?.video_clip || dialogueLine?.scene?.video_clips?.[0]
+      
+      return {
+        ...s,
+        dialogue_line: {
+          ...dialogueLine,
+          episode: {
+            ...dialogueLine?.episode,
+            production: productionsMap[dialogueLine?.episode?.production_id] || null
+          },
+          video_clip: videoClip || null
         }
       }
-    }))
+    })
 
     if (error) {
       console.error('Error loading submissions:', error)
@@ -318,18 +324,18 @@ export default function SubmissionsPage() {
 
                                       <div className="bg-slate-800/50 rounded-lg mb-2 md:mb-3 overflow-hidden">
                                         <button
-                                          onClick={() => submission.video_clip?.file_path && toggleVideo(submission.id)}
+                                          onClick={() => submission.dialogue_line?.video_clip?.video_url && toggleVideo(submission.id)}
                                           className="w-full px-3 py-2 md:px-4 md:py-3 flex items-center justify-between hover:bg-slate-700/50 transition-colors"
-                                          disabled={!submission.video_clip?.file_path}
+                                          disabled={!submission.dialogue_line?.video_clip?.video_url}
                                         >
                                           <div className="flex items-center gap-2">
-                                            <Video className={`w-3 h-3 md:w-4 md:h-4 ${submission.video_clip?.file_path ? 'text-emerald-400' : 'text-slate-500'}`} />
-                                            <span className={`text-xs md:text-sm font-medium ${submission.video_clip?.file_path ? '' : 'text-slate-500'}`}>
+                                            <Video className={`w-3 h-3 md:w-4 md:h-4 ${submission.dialogue_line?.video_clip?.video_url ? 'text-emerald-400' : 'text-slate-500'}`} />
+                                            <span className={`text-xs md:text-sm font-medium ${submission.dialogue_line?.video_clip?.video_url ? '' : 'text-slate-500'}`}>
                                               Reference Video
-                                              {!submission.video_clip?.file_path && ' (Not Available)'}
+                                              {!submission.dialogue_line?.video_clip?.video_url && ' (Not Available)'}
                                             </span>
                                           </div>
-                                          {submission.video_clip?.file_path && (
+                                          {submission.dialogue_line?.video_clip?.video_url && (
                                             <>
                                               {expandedVideos.has(submission.id) ? (
                                                 <ChevronDown className="w-3 h-3 md:w-4 md:h-4 text-slate-400" />
@@ -339,10 +345,10 @@ export default function SubmissionsPage() {
                                             </>
                                           )}
                                         </button>
-                                        {expandedVideos.has(submission.id) && submission.video_clip?.file_path && (
+                                        {expandedVideos.has(submission.id) && submission.dialogue_line?.video_clip?.video_url && (
                                           <div className="px-3 pb-3 md:px-4 md:pb-4">
                                             <video
-                                              src={submission.video_clip.file_path}
+                                              src={submission.dialogue_line.video_clip.video_url}
                                               className="w-full rounded"
                                               controls
                                               style={{ maxHeight: '200px' }}

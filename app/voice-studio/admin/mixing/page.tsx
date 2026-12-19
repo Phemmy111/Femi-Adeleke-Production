@@ -291,7 +291,7 @@ export default function MixingStudioPage() {
 
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*)')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*, video_clips:voice_video_clips(*)), episode:voice_episodes(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*)')
       .order('created_at', { ascending: false })
 
     if (statusFilter !== 'all') {
@@ -317,14 +317,18 @@ export default function MixingStudioPage() {
       // Add audio_url from assets or extracted_file_path and merge production data
       const recordingsWithAudio = (data || []).map(recording => {
         const asset = recording.assets?.find((a: any) => a.asset_type === 'original' || a.asset_type === 'extracted')
+        const dialogueLine = recording.dialogue_line
+        const videoClip = dialogueLine?.video_clip || dialogueLine?.scene?.video_clips?.[0]
+        
         return {
           ...recording,
           dialogue_line: {
-            ...recording.dialogue_line,
+            ...dialogueLine,
             episode: {
-              ...recording.dialogue_line?.episode,
-              production: productionsMap[recording.dialogue_line?.episode?.production_id] || null
-            }
+              ...dialogueLine?.episode,
+              production: productionsMap[dialogueLine?.episode?.production_id] || null
+            },
+            video_clip: videoClip || null
           },
           audio_url: asset?.file_path || recording.extracted_file_path || recording.original_file_path
         }
@@ -2684,18 +2688,18 @@ export default function MixingStudioPage() {
                                               </div>
                                               <div className="mt-2 bg-[#1a1a2e] rounded overflow-hidden">
                                                 <button
-                                                  onClick={() => recording.video_clip?.file_path && toggleVideo(recording.id)}
+                                                  onClick={() => recording.dialogue_line?.video_clip?.video_url && toggleVideo(recording.id)}
                                                   className="w-full px-2 py-1 sm:px-3 sm:py-2 flex items-center justify-between hover:bg-[#2a2a4a] transition-colors"
-                                                  disabled={!recording.video_clip?.file_path}
+                                                  disabled={!recording.dialogue_line?.video_clip?.video_url}
                                                 >
                                                   <div className="flex items-center gap-2">
-                                                    <Video className={`w-3 h-3 sm:w-4 sm:h-4 ${recording.video_clip?.file_path ? 'text-emerald-400' : 'text-slate-500'}`} />
-                                                    <span className={`text-xs sm:text-sm font-medium ${recording.video_clip?.file_path ? '' : 'text-slate-500'}`}>
+                                                    <Video className={`w-3 h-3 sm:w-4 sm:h-4 ${recording.dialogue_line?.video_clip?.video_url ? 'text-emerald-400' : 'text-slate-500'}`} />
+                                                    <span className={`text-xs sm:text-sm font-medium ${recording.dialogue_line?.video_clip?.video_url ? '' : 'text-slate-500'}`}>
                                                       Reference Video
-                                                      {!recording.video_clip?.file_path && ' (Not Available)'}
+                                                      {!recording.dialogue_line?.video_clip?.video_url && ' (Not Available)'}
                                                     </span>
                                                   </div>
-                                                  {recording.video_clip?.file_path && (
+                                                  {recording.dialogue_line?.video_clip?.video_url && (
                                                     <>
                                                       {expandedVideos.has(recording.id) ? (
                                                         <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
@@ -2705,10 +2709,10 @@ export default function MixingStudioPage() {
                                                     </>
                                                   )}
                                                 </button>
-                                                {expandedVideos.has(recording.id) && recording.video_clip?.file_path && (
+                                                {expandedVideos.has(recording.id) && recording.dialogue_line?.video_clip?.video_url && (
                                                   <div className="px-2 pb-2 sm:px-3 sm:pb-3">
                                                     <video
-                                                      src={recording.video_clip.file_path}
+                                                      src={recording.dialogue_line.video_clip.video_url}
                                                       className="w-full rounded"
                                                       controls
                                                       style={{ maxHeight: '120px' }}
