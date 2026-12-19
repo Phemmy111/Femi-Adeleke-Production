@@ -132,7 +132,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Sidebar */}
       <aside
         ref={sidebarRef}
-        style={{ width: isMobile ? (sidebarOpen ? sidebarWidth : 0) : sidebarWidth }}
+        style={{ width: isMobile ? (sidebarOpen ? sidebarWidth : 0) : sidebarWidth, minWidth: 200, maxWidth: 500 }}
         className={`
           fixed inset-y-0 left-0 z-40
           bg-[#0d121d] border-r border-white/5
@@ -234,9 +234,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       )}
 
       {/* Desktop spacer for fixed sidebar */}
-      <div 
+      <div
         className="hidden lg:block flex-shrink-0"
-        style={{ width: sidebarWidth }}
+        style={{ width: sidebarWidth, minWidth: 200, maxWidth: 500 }}
       />
 
       {/* Main Content */}
