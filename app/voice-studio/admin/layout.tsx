@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAuth, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import {
   LayoutDashboard, TrendingUp, Shield, PlayCircle, Users, Bell, Mic,
   FileAudio, Settings, Music, Download, Sparkles, Bot, Video,
-  HardDrive, Film, Menu, X, Home, LogOut, ChevronRight
+  HardDrive, Film, Menu, X, Home, LogOut, ChevronRight, GripVertical
 } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
@@ -17,8 +17,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [sidebarWidth, setSidebarWidth] = useState(288) // Default 72 * 4 = 288px
+  const [isResizing, setIsResizing] = useState(false)
+  const sidebarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    // Load saved width from localStorage
+    const savedWidth = localStorage.getItem('adminSidebarWidth')
+    if (savedWidth) {
+      setSidebarWidth(parseInt(savedWidth))
+    }
+
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 1024)
       setSidebarOpen(window.innerWidth >= 1024)
@@ -28,6 +37,42 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsResizing(true)
+    e.preventDefault()
+  }
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (!isResizing) return
+    const newWidth = e.clientX
+    const minWidth = 200
+    const maxWidth = 500
+    if (newWidth >= minWidth && newWidth <= maxWidth) {
+      setSidebarWidth(newWidth)
+    }
+  }
+
+  const handleMouseUp = () => {
+    if (isResizing) {
+      setIsResizing(false)
+      localStorage.setItem('adminSidebarWidth', sidebarWidth.toString())
+    }
+  }
+
+  useEffect(() => {
+    if (isResizing) {
+      document.addEventListener('mousemove', handleMouseMove)
+      document.addEventListener('mouseup', handleMouseUp)
+    } else {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+  }, [isResizing, sidebarWidth])
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', href: '/voice-studio/admin' },
@@ -84,12 +129,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Sidebar */}
       <aside
+        ref={sidebarRef}
+        style={{ width: isMobile ? (sidebarOpen ? sidebarWidth : 0) : sidebarWidth }}
         className={`
           fixed inset-y-0 left-0 z-40
-          w-72 bg-[#0d121d] border-r border-white/5
+          bg-[#0d121d] border-r border-white/5
           transform transition-transform duration-300 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:translate-x-0
+          ${isResizing ? 'select-none' : ''}
         `}
       >
         <div className="flex flex-col h-full pt-16 lg:pt-0">
@@ -163,6 +211,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </div>
         </div>
+
+        {/* Resize Handle */}
+        {!isMobile && (
+          <div
+            onMouseDown={handleMouseDown}
+            className="absolute right-0 top-0 bottom-0 w-1 hover:w-2 bg-slate-600 hover:bg-amber-500 cursor-col-resize transition-colors"
+          >
+            <GripVertical className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          </div>
+        )}
       </aside>
 
       {/* Overlay for mobile */}
@@ -174,7 +232,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       )}
 
       {/* Desktop spacer for fixed sidebar */}
-      <div className="hidden lg:block w-72 flex-shrink-0" />
+      <div 
+        className="hidden lg:block flex-shrink-0"
+        style={{ width: sidebarWidth }}
+      />
 
       {/* Main Content */}
       <main className="flex-1 min-h-screen overflow-x-hidden pt-16 lg:pt-0">

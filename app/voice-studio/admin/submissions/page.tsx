@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film, CheckSquare, Square } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +15,10 @@ export default function SubmissionsPage() {
   const [expandedEpisodes, setExpandedEpisodes] = useState<Set<string>>(new Set())
   const [expandedVideos, setExpandedVideos] = useState<Set<string>>(new Set())
   const [selectedSubmission, setSelectedSubmission] = useState<any>(null)
+  const [selectedSubmissions, setSelectedSubmissions] = useState<Set<string>>(new Set())
+  const [showBulkModal, setShowBulkModal] = useState(false)
+  const [bulkAction, setBulkAction] = useState<'approve' | 'reject' | 'retake'>('approve')
+  const [bulkComments, setBulkComments] = useState('')
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [reviewForm, setReviewForm] = useState({
     action: 'approve',
@@ -186,6 +190,48 @@ export default function SubmissionsPage() {
     }
   }
 
+  const handleBulkAction = async () => {
+    if (selectedSubmissions.size === 0) return
+
+    const status = bulkAction === 'approve' ? 'approved' : bulkAction === 'retake' ? 'draft' : 'rejected'
+    const { error } = await supabase
+      .from('voice_recording_takes')
+      .update({
+        status,
+        admin_review_comments: bulkComments,
+      })
+      .in('id', Array.from(selectedSubmissions))
+
+    if (error) {
+      console.error('Error updating recordings:', error)
+      alert('Failed to update recordings')
+    } else {
+      alert(`${selectedSubmissions.size} recordings ${bulkAction === 'approve' ? 'approved' : bulkAction === 'retake' ? 'sent back for retake' : 'rejected'} successfully!`)
+      setShowBulkModal(false)
+      setSelectedSubmissions(new Set())
+      setBulkComments('')
+      loadData()
+    }
+  }
+
+  const toggleSelectAll = () => {
+    if (selectedSubmissions.size === submissions.length) {
+      setSelectedSubmissions(new Set())
+    } else {
+      setSelectedSubmissions(new Set(submissions.map(s => s.id)))
+    }
+  }
+
+  const toggleSubmissionSelection = (id: string) => {
+    const newSelected = new Set(selectedSubmissions)
+    if (newSelected.has(id)) {
+      newSelected.delete(id)
+    } else {
+      newSelected.add(id)
+    }
+    setSelectedSubmissions(newSelected)
+  }
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
@@ -228,17 +274,68 @@ export default function SubmissionsPage() {
           <h1 className="text-2xl md:text-3xl font-bold mb-1 md:mb-2">Submissions Review</h1>
           <p className="text-sm md:text-base text-slate-400">Review and approve volunteer dialogue submissions</p>
         </div>
-        <select
-          value={selectedProduction}
-          onChange={(e) => setSelectedProduction(e.target.value)}
-          className="px-3 py-2 md:px-4 md:py-2 bg-slate-800 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm md:text-base w-full sm:w-auto"
-        >
-          <option value="all">All Productions</option>
-          {productions.map((prod) => (
-            <option key={prod.id} value={prod.id}>{prod.title}</option>
-          ))}
-        </select>
+        <div className="flex flex-wrap gap-2">
+          <select
+            value={selectedProduction}
+            onChange={(e) => setSelectedProduction(e.target.value)}
+            className="px-3 py-2 md:px-4 md:py-2 bg-slate-800 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm md:text-base w-full sm:w-auto"
+          >
+            <option value="all">All Productions</option>
+            {productions.map((prod) => (
+              <option key={prod.id} value={prod.id}>{prod.title}</option>
+            ))}
+          </select>
+          {selectedSubmissions.size > 0 && (
+            <div className="flex gap-2">
+              <button
+                onClick={() => { setBulkAction('approve'); setShowBulkModal(true) }}
+                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white text-sm font-medium"
+              >
+                Approve ({selectedSubmissions.size})
+              </button>
+              <button
+                onClick={() => { setBulkAction('reject'); setShowBulkModal(true) }}
+                className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-white text-sm font-medium"
+              >
+                Reject ({selectedSubmissions.size})
+              </button>
+              <button
+                onClick={() => { setBulkAction('retake'); setShowBulkModal(true) }}
+                className="px-3 py-2 bg-orange-600 hover:bg-orange-500 rounded-lg text-white text-sm font-medium"
+              >
+                Retake ({selectedSubmissions.size})
+              </button>
+              <button
+                onClick={() => setSelectedSubmissions(new Set())}
+                className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-white text-sm font-medium"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Bulk Selection Header */}
+      {submissions.length > 0 && (
+        <div className="bg-white/5 border border-white/10 rounded-lg p-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={toggleSelectAll}
+              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+            >
+              {selectedSubmissions.size === submissions.length ? (
+                <CheckSquare className="w-5 h-5 text-emerald-400" />
+              ) : (
+                <Square className="w-5 h-5 text-slate-400" />
+              )}
+            </button>
+            <span className="text-sm text-slate-400">
+              {selectedSubmissions.size > 0 ? `${selectedSubmissions.size} selected` : 'Select all'}
+            </span>
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="text-center py-12 text-slate-400">Loading submissions...</div>
