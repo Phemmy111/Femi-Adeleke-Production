@@ -287,7 +287,6 @@ export default function SubmissionsPage() {
       })
       const data = await res.json()
       if (res.ok) {
-        alert('Audio quality analysis complete!')
         loadData() // Reload to show updated quality metrics
       } else {
         alert('Failed to analyze: ' + data.error)
@@ -523,6 +522,42 @@ export default function SubmissionsPage() {
                                           </p>
                                         </div>
                                       </div>
+
+                                      {/* Audio Quality Metrics */}
+                                      {submission.audio_quality_score && (
+                                        <div className="bg-slate-800/50 rounded-lg p-2 md:p-3 mb-2 md:mb-3">
+                                          <p className="text-xs md:text-sm font-medium mb-2 flex items-center gap-2 text-emerald-400">
+                                            <Activity className="w-3 h-3 md:w-4 md:h-4" />
+                                            Audio Quality Analysis
+                                          </p>
+                                          <div className="grid grid-cols-2 gap-2 text-xs">
+                                            <div>
+                                              <span className="text-slate-400">Quality Score:</span>
+                                              <span className={`ml-1 font-medium ${getQualityColor(submission.audio_quality_score)}`}>
+                                                {submission.audio_quality_score.toFixed(1)}%
+                                              </span>
+                                            </div>
+                                            <div>
+                                              <span className="text-slate-400">SNR:</span>
+                                              <span className="ml-1 font-medium text-white">
+                                                {submission.audio_snr_db?.toFixed(1) || 'N/A'} dB
+                                              </span>
+                                            </div>
+                                            <div>
+                                              <span className="text-slate-400">Noise Level:</span>
+                                              <span className="ml-1 font-medium text-white">
+                                                {submission.audio_noise_level?.toFixed(1) || 'N/A'} dB
+                                              </span>
+                                            </div>
+                                            <div>
+                                              <span className="text-slate-400">Clipping:</span>
+                                              <span className={`ml-1 font-medium ${submission.audio_clipping_detected ? 'text-red-400' : 'text-emerald-400'}`}>
+                                                {submission.audio_clipping_detected ? 'Detected' : 'None'}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      )}
 
                                       {submission.admin_review_comments && (
                                         <div className="bg-slate-800/50 rounded-lg p-2 md:p-3 mb-2 md:mb-3">
