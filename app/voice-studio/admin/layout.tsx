@@ -88,10 +88,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <aside
         className={`
           fixed inset-y-0 left-0 z-40
-          w-72 bg-[#0d121d] border-r border-white/5
+          w-64 bg-[#0d121d] border-r border-white/5
           transform transition-transform duration-300 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0 lg:static lg:w-72
+          lg:translate-x-0 lg:static lg:w-64
         `}
       >
         <div className="flex flex-col h-full pt-16 lg:pt-0">
