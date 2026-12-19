@@ -7,7 +7,8 @@ import {
   Volume2, Layers, Plus, Waves, Settings2, Scissors,
   Maximize2, Undo, Redo, Mic, Music, MessageSquare,
   Save, Upload, Download, Trash2, X, Layout, ChevronRight,
-  Filter, Search, CheckCircle, Clock, XCircle, Music2, Sparkles
+  Filter, Search, CheckCircle, Clock, XCircle, Music2, Sparkles,
+  ChevronDown, User, Film, Video
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -29,6 +30,10 @@ export default function MixingStudioPage() {
   const [recordings, setRecordings] = useState<any[]>([])
   const [selectedRecording, setSelectedRecording] = useState<any>(null)
   const [isLoadingRecordings, setIsLoadingRecordings] = useState(false)
+  const [productions, setProductions] = useState<any[]>([])
+  const [selectedProduction, setSelectedProduction] = useState<string>('all')
+  const [expandedVolunteers, setExpandedVolunteers] = useState<Set<string>>(new Set())
+  const [expandedEpisodes, setExpandedEpisodes] = useState<Set<string>>(new Set())
 
   // Web Audio API
   const audioContextRef = useRef<AudioContext | null>(null)
@@ -275,11 +280,18 @@ export default function MixingStudioPage() {
 
   const loadRecordings = async () => {
     setIsLoadingRecordings(true)
+    
+    // Load productions
+    const { data: prods } = await supabase
+      .from('voice_productions')
+      .select('*')
+      .order('created_at', { ascending: false })
+    setProductions(prods || [])
+
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), production:voice_productions(*)), assets:voice_recording_assets(*)')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), production:voice_productions(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*)')
       .order('created_at', { ascending: false })
-      .limit(50)
 
     if (statusFilter !== 'all') {
       query = query.eq('status', statusFilter)
@@ -288,7 +300,7 @@ export default function MixingStudioPage() {
     const { data, error } = await query
 
     if (!error) {
-      console.log('Recordings loaded:', data?.[0])
+      console.log('Recordings loaded:', data?.length)
       // Add audio_url from assets or extracted_file_path
       const recordingsWithAudio = (data || []).map(recording => {
         const asset = recording.assets?.find((a: any) => a.asset_type === 'original' || a.asset_type === 'extracted')
@@ -302,6 +314,70 @@ export default function MixingStudioPage() {
       console.error('Error loading recordings:', error)
     }
     setIsLoadingRecordings(false)
+  }
+
+  // Group recordings hierarchically
+  const groupedRecordings = () => {
+    const filtered = selectedProduction === 'all' 
+      ? recordings 
+      : recordings.filter(r => r.dialogue_line?.episode?.production_id === selectedProduction)
+
+    const searchFiltered = searchQuery 
+      ? filtered.filter(r => 
+          r.dialogue_line?.character?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          r.dialogue_line?.episode?.title?.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      : filtered
+
+    const grouped: any = {}
+
+    searchFiltered.forEach(recording => {
+      const volunteerId = recording.volunteer_id
+      const volunteerName = recording.volunteer?.full_name || 'Unknown'
+      const productionId = recording.dialogue_line?.episode?.production_id
+      const productionName = recording.dialogue_line?.episode?.production?.title || 'Unknown'
+      const episodeId = recording.dialogue_line?.episode_id
+      const episodeName = recording.dialogue_line?.episode?.title || 'Unknown'
+      const sceneId = recording.dialogue_line?.scene_id
+      const sceneName = recording.dialogue_line?.scene?.name || recording.dialogue_line?.scene?.scene_number || 'Unknown'
+
+      if (!grouped[productionId]) {
+        grouped[productionId] = { name: productionName, volunteers: {} }
+      }
+      if (!grouped[productionId].volunteers[volunteerId]) {
+        grouped[productionId].volunteers[volunteerId] = { name: volunteerName, episodes: {} }
+      }
+      if (!grouped[productionId].volunteers[volunteerId].episodes[episodeId]) {
+        grouped[productionId].volunteers[volunteerId].episodes[episodeId] = { name: episodeName, scenes: {} }
+      }
+      if (!grouped[productionId].volunteers[volunteerId].episodes[episodeId].scenes[sceneId]) {
+        grouped[productionId].volunteers[volunteerId].episodes[episodeId].scenes[sceneId] = { name: sceneName, recordings: [] }
+      }
+
+      grouped[productionId].volunteers[volunteerId].episodes[episodeId].scenes[sceneId].recordings.push(recording)
+    })
+
+    return grouped
+  }
+
+  const toggleVolunteer = (volunteerId: string) => {
+    const newExpanded = new Set(expandedVolunteers)
+    if (newExpanded.has(volunteerId)) {
+      newExpanded.delete(volunteerId)
+    } else {
+      newExpanded.add(volunteerId)
+    }
+    setExpandedVolunteers(newExpanded)
+  }
+
+  const toggleEpisode = (episodeId: string) => {
+    const newExpanded = new Set(expandedEpisodes)
+    if (newExpanded.has(episodeId)) {
+      newExpanded.delete(episodeId)
+    } else {
+      newExpanded.add(episodeId)
+    }
+    setExpandedEpisodes(newExpanded)
   }
 
   const loadPresets = async () => {
@@ -2370,16 +2446,6 @@ export default function MixingStudioPage() {
     }
   }
 
-  const filteredRecordings = recordings.filter(r => {
-    if (searchQuery) {
-      const search = searchQuery.toLowerCase()
-      const characterName = r.dialogue_line?.character?.name?.toLowerCase() || ''
-      const episodeName = r.dialogue_line?.episode?.title?.toLowerCase() || ''
-      return characterName.includes(search) || episodeName.includes(search)
-    }
-    return true
-  })
-
   return (
     <div className="h-screen bg-[#0d0d1a] text-white flex flex-col select-none overflow-hidden">
       {/* Mobile Header */}
@@ -2487,52 +2553,130 @@ export default function MixingStudioPage() {
                   Rejected
                 </button>
               </div>
+
+              {/* Production Filter */}
+              <select
+                value={selectedProduction}
+                onChange={(e) => setSelectedProduction(e.target.value)}
+                className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm"
+              >
+                <option value="all">All Productions</option>
+                {productions.map((prod) => (
+                  <option key={prod.id} value={prod.id}>{prod.title}</option>
+                ))}
+              </select>
             </div>
 
             {/* Recording List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {isLoadingRecordings ? (
                 <div className="text-center text-slate-400 py-8">Loading recordings...</div>
-              ) : filteredRecordings.length === 0 ? (
+              ) : Object.keys(groupedRecordings()).length === 0 ? (
                 <div className="text-center text-slate-400 py-8">No recordings found</div>
               ) : (
-                filteredRecordings.map((recording) => {
-                  const hasAudio = recording.audio_url || recording.extracted_file_path || recording.original_file_path
-                  return (
-                    <div
-                      key={recording.id}
-                      onClick={() => addTrack(recording)}
-                      className={`bg-[#1a1a2e] border rounded-lg p-4 transition-colors cursor-pointer ${
-                        hasAudio ? 'border-[#2a2a4a] hover:border-emerald-500' : 'border-slate-700 opacity-60'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            {getStatusIcon(recording.status)}
-                            <span className="font-medium">{recording.dialogue_line?.character?.name || 'Unknown'}</span>
-                            {!hasAudio && (
-                              <span className="text-xs text-red-400 bg-red-400/10 px-2 py-0.5 rounded">No Audio</span>
-                            )}
-                          </div>
-                          <p className="text-sm text-slate-400 mb-1">{recording.dialogue_line?.yoruba_dialogue || recording.dialogue_line?.yoruba_text || 'Dialogue'}</p>
-                          <p className="text-xs text-slate-500">
-                            {recording.dialogue_line?.production?.title || 'Unknown'} • 
-                            {recording.dialogue_line?.episode?.title || 'Unknown Episode'} • 
-                            Scene {recording.dialogue_line?.scene?.name || recording.dialogue_line?.scene?.scene_number || '?'}
-                          </p>
-                        </div>
-                        <span className={`px-2 py-1 rounded text-xs font-medium capitalize ${getStatusColor(recording.status)}`}>
-                          {recording.status.replace('_', ' ')}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <Clock className="w-3 h-3" />
-                        {new Date(recording.created_at).toLocaleDateString()}
-                      </div>
+                Object.entries(groupedRecordings()).map(([productionId, production]: any) => (
+                  <div key={productionId} className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg overflow-hidden">
+                    <div className="bg-[#2a2a4a] px-4 py-3 flex items-center gap-2">
+                      <Film className="w-4 h-4 text-emerald-400" />
+                      <span className="font-semibold">{production.name}</span>
                     </div>
-                  )
-                })
+                    
+                    {Object.entries(production.volunteers).map(([volunteerId, volunteer]: any) => (
+                      <div key={volunteerId} className="border-t border-[#2a2a4a]">
+                        <button
+                          onClick={() => toggleVolunteer(volunteerId)}
+                          className="w-full px-4 py-3 flex items-center justify-between hover:bg-[#252540] transition-colors"
+                        >
+                          <div className="flex items-center gap-2">
+                            <User className="w-4 h-4 text-blue-400" />
+                            <span className="font-medium">{volunteer.name}</span>
+                            <span className="text-xs text-slate-500">
+                              ({Object.values(volunteer.episodes).reduce((acc: number, ep: any) => 
+                                acc + Object.values(ep.scenes).reduce((acc2: number, sc: any) => 
+                                  acc2 + sc.recordings.length, 0), 0)} recordings)
+                            </span>
+                          </div>
+                          {expandedVolunteers.has(volunteerId) ? (
+                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 text-slate-400" />
+                          )}
+                        </button>
+
+                        {expandedVolunteers.has(volunteerId) && (
+                          <div className="px-4 pb-4 space-y-3">
+                            {Object.entries(volunteer.episodes).map(([episodeId, episode]: any) => (
+                              <div key={episodeId} className="bg-[#0d0d1a] rounded-lg p-3">
+                                <button
+                                  onClick={() => toggleEpisode(episodeId)}
+                                  className="w-full flex items-center justify-between mb-2 hover:bg-[#1a1a2e] transition-colors"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <Video className="w-4 h-4 text-purple-400" />
+                                    <span className="font-medium text-sm">{episode.name}</span>
+                                  </div>
+                                  {expandedEpisodes.has(episodeId) ? (
+                                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                                  )}
+                                </button>
+
+                                {expandedEpisodes.has(episodeId) && (
+                                  <div className="space-y-2 pl-4">
+                                    {Object.entries(episode.scenes).map(([sceneId, scene]: any) => (
+                                      <div key={sceneId} className="bg-[#1a1a2e] rounded p-2">
+                                        <div className="text-xs text-slate-400 mb-2 font-medium">{scene.name}</div>
+                                        {scene.recordings.map((recording: any) => {
+                                          const hasAudio = recording.audio_url || recording.extracted_file_path || recording.original_file_path
+                                          return (
+                                            <div
+                                              key={recording.id}
+                                              onClick={() => addTrack(recording)}
+                                              className={`bg-[#0d0d1a] border rounded p-3 mb-2 transition-colors cursor-pointer ${
+                                                hasAudio ? 'border-[#2a2a4a] hover:border-emerald-500' : 'border-slate-700 opacity-60'
+                                              }`}
+                                            >
+                                              <div className="flex items-start justify-between mb-2">
+                                                <div className="flex-1">
+                                                  <div className="flex items-center gap-2 mb-1">
+                                                    {getStatusIcon(recording.status)}
+                                                    <span className="font-medium text-sm">{recording.dialogue_line?.character?.name || 'Unknown'}</span>
+                                                    {!hasAudio && (
+                                                      <span className="text-xs text-red-400 bg-red-400/10 px-2 py-0.5 rounded">No Audio</span>
+                                                    )}
+                                                  </div>
+                                                  <p className="text-xs text-slate-400 mb-1 line-clamp-2">{recording.dialogue_line?.yoruba_dialogue || 'Dialogue'}</p>
+                                                </div>
+                                                <span className={`px-2 py-1 rounded text-xs font-medium capitalize ${getStatusColor(recording.status)}`}>
+                                                  {recording.status.replace('_', ' ')}
+                                                </span>
+                                              </div>
+                                              {recording.video_clip?.file_path && (
+                                                <div className="mt-2">
+                                                  <video
+                                                    src={recording.video_clip.file_path}
+                                                    className="w-full rounded"
+                                                    controls
+                                                    style={{ maxHeight: '100px' }}
+                                                  />
+                                                </div>
+                                              )}
+                                            </div>
+                                          )
+                                        })}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))
               )}
             </div>
           </div>
