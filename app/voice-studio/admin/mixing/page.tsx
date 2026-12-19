@@ -424,6 +424,12 @@ export default function MixingStudioPage() {
     return videoId ? `https://www.youtube.com/embed/${videoId}` : null
   }
 
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.floor(seconds % 60)
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
+
   const loadPresets = async () => {
     const { data, error } = await supabase
       .from('voice_mixing_presets')
@@ -2689,6 +2695,10 @@ export default function MixingStudioPage() {
                                                     {!hasAudio && (
                                                       <span className="text-xs text-red-400 bg-red-400/10 px-2 py-0.5 rounded">No Audio</span>
                                                     )}
+                                                    <span className="text-xs text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">
+                                                      <Clock className="w-3 h-3 inline mr-1" />
+                                                      {formatDuration(recording.recording_end_offset || 0)}
+                                                    </span>
                                                   </div>
                                                   <p className="text-xs text-slate-400 mb-1 line-clamp-2">{recording.dialogue_line?.yoruba_dialogue || 'Dialogue'}</p>
                                                 </div>
