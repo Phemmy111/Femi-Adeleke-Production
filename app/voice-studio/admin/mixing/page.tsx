@@ -3113,7 +3113,7 @@ export default function MixingStudioPage() {
 
       {/* FX Panel (Overlay) */}
       {selectedTab === 'fx' && (
-        <div className="fixed bottom-16 left-2 right-2 lg:left-72 lg:right-4 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 shadow-2xl z-30">
+        <div className="fixed bottom-16 left-2 right-2 lg:left-72 lg:right-4 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 max-h-[70vh] overflow-y-auto shadow-2xl z-30">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">FX Effects</h3>
             <div className="flex items-center gap-2">
@@ -3208,7 +3208,7 @@ export default function MixingStudioPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          <div className="space-y-3">
             {/* Reverb */}
             <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.reverb ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
               <div className="flex items-center justify-between mb-2">
