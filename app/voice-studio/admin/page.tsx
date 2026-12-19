@@ -245,16 +245,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] text-white flex">
-      {/* Sidebar */}
-      <aside
-        className={`
-          fixed inset-y-0 left-0 z-50
-          w-72 bg-[#0d121d] border-r border-white/5
-          transform transition-transform duration-300 ease-in-out
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-        `}
-      >
+    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="p-6 border-b border-white/5">
@@ -324,55 +315,9 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
-      </aside>
 
-      {/* Overlay for mobile */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Desktop spacer for fixed sidebar */}
-      <div className="hidden lg:block w-72 flex-shrink-0" />
-
-      {/* Main Content */}
-      <main className="flex-1 min-h-screen overflow-x-hidden">
-        {/* Mobile Header */}
-        <div className="lg:hidden flex items-center justify-between p-4 border-b border-white/5 bg-[#0d121d]">
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2 hover:bg-white/5 rounded-lg transition-colors"
-          >
-            {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-          <div className="flex items-center gap-2">
-            <img
-              src="/images/logo.png"
-              alt="Femi Adeleke Production"
-              className="w-8 h-8 object-contain"
-            />
-            <span className="font-semibold text-sm">Femi Adeleke Production</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/voice-studio"
-              className="p-2 hover:bg-white/5 rounded-lg transition-colors"
-            >
-              <Home className="w-5 h-5 text-slate-400" />
-            </Link>
-            <SignOutButton>
-              <button className="p-2 hover:bg-white/5 rounded-lg transition-colors">
-                <LogOut className="w-5 h-5 text-slate-400" />
-              </button>
-            </SignOutButton>
-          </div>
-        </div>
-
-        <div className="p-6 lg:p-8 max-w-7xl mx-auto">
-          {/* Welcome Section */}
-          <div className="mb-8 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      {/* Welcome Section */}
+      <div className="mb-8 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div>
               <h1 className="text-3xl lg:text-4xl font-serif font-bold mb-2">
                 Welcome, {user?.firstName || 'Administrator'}
@@ -539,8 +484,5 @@ export default function AdminDashboard() {
               </p>
             </div>
           </footer>
-        </div>
-      </main>
-    </div>
   )
 }
