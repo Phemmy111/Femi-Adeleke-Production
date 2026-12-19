@@ -236,14 +236,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         />
       )}
 
-      {/* Desktop spacer for fixed sidebar */}
-      <div
-        className="hidden lg:block flex-shrink-0"
-        style={{ width: `${clampedWidth}px` }}
-      />
-
       {/* Main Content */}
-      <main className="flex-1 min-h-screen overflow-x-hidden pt-16 lg:pt-0">
+      <main
+        className="flex-1 min-h-screen overflow-x-hidden pt-16 lg:pt-0"
+        style={{ marginLeft: isMobile ? '0' : `${clampedWidth}px` }}
+      >
         {children}
       </main>
     </div>
