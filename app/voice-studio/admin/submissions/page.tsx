@@ -668,7 +668,12 @@ export default function SubmissionsPage() {
                                           Request Retake
                                         </button>
                                         <button
-                                          onClick={() => analyzeAudioQuality(submission.id)}
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.preventDefault()
+                                            e.stopPropagation()
+                                            analyzeAudioQuality(submission.id)
+                                          }}
                                           disabled={analyzingAudio === submission.id}
                                           className="flex-1 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 text-xs md:text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                                         >
