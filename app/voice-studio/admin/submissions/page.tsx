@@ -347,11 +347,22 @@ export default function SubmissionsPage() {
                                         </button>
                                         {expandedVideos.has(submission.id) && submission.dialogue_line?.video_clip?.video_url && (
                                           <div className="px-3 pb-3 md:px-4 md:pb-4">
+                                            <div className="mb-2 p-2 bg-black/30 rounded">
+                                              <p className="text-xs text-slate-400 mb-1">Video URL:</p>
+                                              <p className="text-xs text-slate-500 break-all">{submission.dialogue_line.video_clip.video_url}</p>
+                                            </div>
                                             <video
                                               src={submission.dialogue_line.video_clip.video_url}
                                               className="w-full rounded"
                                               controls
                                               style={{ maxHeight: '200px' }}
+                                              onError={(e) => {
+                                                console.error('Video load error:', e)
+                                                console.error('Video URL:', submission.dialogue_line.video_clip.video_url)
+                                              }}
+                                              onLoadStart={() => {
+                                                console.log('Video loading:', submission.dialogue_line.video_clip.video_url)
+                                              }}
                                             />
                                           </div>
                                         )}
