@@ -60,6 +60,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }
 
+  // Ensure sidebarWidth is within bounds
+  const clampedWidth = Math.max(200, Math.min(500, sidebarWidth))
+
   useEffect(() => {
     if (isResizing) {
       document.addEventListener('mousemove', handleMouseMove)
@@ -132,7 +135,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Sidebar */}
       <aside
         ref={sidebarRef}
-        style={{ width: isMobile ? (sidebarOpen ? sidebarWidth : 0) : sidebarWidth, minWidth: 200, maxWidth: 500 }}
+        style={{ width: isMobile ? (sidebarOpen ? `${clampedWidth}px` : '0px') : `${clampedWidth}px` }}
         className={`
           fixed inset-y-0 left-0 z-40
           bg-[#0d121d] border-r border-white/5
@@ -236,7 +239,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Desktop spacer for fixed sidebar */}
       <div
         className="hidden lg:block flex-shrink-0"
-        style={{ width: sidebarWidth, minWidth: 200, maxWidth: 500 }}
+        style={{ width: `${clampedWidth}px` }}
       />
 
       {/* Main Content */}
