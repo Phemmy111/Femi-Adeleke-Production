@@ -287,7 +287,12 @@ export default function SubmissionsPage() {
       })
       const data = await res.json()
       if (res.ok) {
-        loadData() // Reload to show updated quality metrics
+        // Update local state with analysis results
+        setSubmissions(prev => prev.map(sub =>
+          sub.id === recordingId
+            ? { ...sub, ...data.analysis }
+            : sub
+        ))
       } else {
         console.error('Failed to analyze:', data.error)
       }
