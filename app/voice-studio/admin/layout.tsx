@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   LayoutDashboard, TrendingUp, Shield, PlayCircle, Users, Bell, Mic,
   FileAudio, Settings, Music, Download, Sparkles, Bot, Video,
-  HardDrive, Film, Menu, X, Home, LogOut, ChevronRight, GripVertical
+  HardDrive, Film, Menu, X, Home, LogOut, ChevronRight, GripVertical, Calendar
 } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
@@ -95,6 +95,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { icon: Video, label: 'Live Rehearsals', href: '/voice-studio/admin/rehearsals' },
     { icon: HardDrive, label: 'Storage Management', href: '/voice-studio/admin/storage' },
     { icon: Film, label: 'Featured Productions', href: '/voice-studio/admin/featured-productions' },
+    { icon: Calendar, label: 'Project Timeline', href: '/voice-studio/admin/timeline' },
   ]
 
   const isActive = (href: string) => {
