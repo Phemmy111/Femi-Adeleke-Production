@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film, CheckSquare, Square, Download } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film, CheckSquare, Square, Download, AlertTriangle, Activity } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +20,7 @@ export default function SubmissionsPage() {
   const [bulkAction, setBulkAction] = useState<'approve' | 'reject' | 'retake'>('approve')
   const [bulkComments, setBulkComments] = useState('')
   const [showReviewModal, setShowReviewModal] = useState(false)
+  const [analyzingAudio, setAnalyzingAudio] = useState<string | null>(null)
   const [reviewForm, setReviewForm] = useState({
     action: 'approve',
     comments: '',
@@ -264,6 +265,41 @@ export default function SubmissionsPage() {
     }
   }
 
+  const getQualityColor = (score: number) => {
+    if (score >= 80) return 'text-emerald-400 bg-emerald-400/10'
+    if (score >= 60) return 'text-yellow-400 bg-yellow-400/10'
+    return 'text-red-400 bg-red-400/10'
+  }
+
+  const getQualityIcon = (quality: any) => {
+    if (quality?.audio_clipping_detected) return <AlertTriangle className="w-4 h-4 text-red-400" />
+    if (quality?.audio_quality_score >= 80) return <Activity className="w-4 h-4 text-emerald-400" />
+    return <Activity className="w-4 h-4 text-yellow-400" />
+  }
+
+  const analyzeAudioQuality = async (recordingId: string) => {
+    setAnalyzingAudio(recordingId)
+    try {
+      const res = await fetch('/api/admin/audio-quality', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recordingId })
+      })
+      const data = await res.json()
+      if (res.ok) {
+        alert('Audio quality analysis complete!')
+        loadData() // Reload to show updated quality metrics
+      } else {
+        alert('Failed to analyze: ' + data.error)
+      }
+    } catch (error) {
+      console.error('Analysis error:', error)
+      alert('Failed to analyze audio quality')
+    } finally {
+      setAnalyzingAudio(null)
+    }
+  }
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
@@ -465,6 +501,12 @@ export default function SubmissionsPage() {
                                                 {submission.status}
                                               </span>
                                             </span>
+                                            {submission.audio_quality_score && (
+                                              <span className={`px-2 py-0.5 rounded text-xs font-medium ${getQualityColor(submission.audio_quality_score)}`}>
+                                                {getQualityIcon(submission)}
+                                                {submission.audio_quality_score.toFixed(0)}%
+                                              </span>
+                                            )}
                                             <span className="text-xs text-slate-500">
                                               Role: {submission.dialogue_line?.character?.name}
                                             </span>
@@ -585,6 +627,14 @@ export default function SubmissionsPage() {
                                         >
                                           <MessageSquare className="w-3 h-3 md:w-4 md:h-4" />
                                           Request Retake
+                                        </button>
+                                        <button
+                                          onClick={() => analyzeAudioQuality(submission.id)}
+                                          disabled={analyzingAudio === submission.id}
+                                          className="flex-1 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 text-xs md:text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                                        >
+                                          <Activity className="w-3 h-3 md:w-4 md:h-4" />
+                                          {analyzingAudio === submission.id ? 'Analyzing...' : 'Analyze'}
                                         </button>
                                       </div>
                                     </div>
