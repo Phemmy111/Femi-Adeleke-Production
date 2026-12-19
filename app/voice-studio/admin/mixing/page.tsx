@@ -2502,7 +2502,7 @@ export default function MixingStudioPage() {
   }
 
   return (
-    <div className="h-screen bg-[#0d0d1a] text-white flex flex-col select-none overflow-hidden">
+    <div className="min-h-screen bg-[#0d0d1a] text-white flex flex-col select-none">
       {/* Mobile Header */}
       <div className="h-14 bg-[#1a1a2e] border-b border-[#2a2a4a] flex items-center justify-between px-4">
         <div className="flex items-center gap-2">
@@ -3062,7 +3062,7 @@ export default function MixingStudioPage() {
       </div>
 
       {/* Bottom Bar */}
-      <div className="h-16 bg-[#1a1a2e] border-t border-[#2a2a4a] flex items-center px-2 gap-1 overflow-x-auto">
+      <div className="h-14 bg-[#1a1a2e] border-t border-[#2a2a4a] flex items-center px-2 gap-1 overflow-x-auto sticky bottom-0">
         <button
           onClick={() => setSelectedTab('autopitch')}
           className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
@@ -3113,7 +3113,7 @@ export default function MixingStudioPage() {
 
       {/* FX Panel (Overlay) */}
       {selectedTab === 'fx' && (
-        <div className="fixed bottom-20 left-2 right-2 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 max-h-96 overflow-y-auto shadow-2xl z-30">
+        <div className="fixed bottom-16 left-2 right-2 md:left-4 md:right-4 bg-[#1a1a2e] border border-[#2a2a4a] rounded-xl p-4 max-h-[70vh] overflow-y-auto shadow-2xl z-30">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">FX Effects</h3>
             <div className="flex items-center gap-2">
