@@ -20,6 +20,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [sidebarWidth, setSidebarWidth] = useState(288) // Default 72 * 4 = 288px
   const [isResizing, setIsResizing] = useState(false)
   const sidebarRef = useRef<HTMLDivElement>(null)
+  const [clampedWidth, setClampedWidth] = useState(288)
 
   useEffect(() => {
     // Load saved width from localStorage
@@ -60,9 +61,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }
 
-  // Ensure sidebarWidth is within bounds
-  const clampedWidth = Math.max(200, Math.min(500, sidebarWidth))
-
   useEffect(() => {
     if (isResizing) {
       document.addEventListener('mousemove', handleMouseMove)
@@ -76,6 +74,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       document.removeEventListener('mouseup', handleMouseUp)
     }
   }, [isResizing, sidebarWidth])
+
+  // Update clampedWidth when sidebarWidth changes
+  useEffect(() => {
+    setClampedWidth(Math.max(200, Math.min(500, sidebarWidth)))
+  }, [sidebarWidth])
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', href: '/voice-studio/admin' },
@@ -141,7 +144,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           bg-[#0d121d] border-r border-white/5
           transform transition-transform duration-300 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0
+          lg:translate-x-0 lg:static
           ${isResizing ? 'select-none' : ''}
         `}
       >
@@ -237,10 +240,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       )}
 
       {/* Main Content */}
-      <main
-        className="flex-1 min-h-screen overflow-x-hidden pt-16 lg:pt-0"
-        style={{ marginLeft: isMobile ? '0' : `${clampedWidth}px` }}
-      >
+      <main className="flex-1 min-h-screen overflow-x-hidden pt-16 lg:pt-0">
         {children}
       </main>
     </div>
