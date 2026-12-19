@@ -83,6 +83,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { icon: Bell, label: 'Character Requests', href: '/voice-studio/admin/character-requests' },
     { icon: Mic, label: 'Dialogue', href: '/voice-studio/admin/dialogue' },
     { icon: Users, label: 'Volunteers', href: '/voice-studio/admin/volunteers' },
+    { icon: TrendingUp, label: 'Volunteer Performance', href: '/voice-studio/admin/volunteer-performance' },
     { icon: FileAudio, label: 'Mixing Studio', href: '/voice-studio/admin/mixing' },
     { icon: Settings, label: 'Mixing Presets', href: '/voice-studio/admin/presets' },
     { icon: Music, label: 'Audio Profiles', href: '/voice-studio/admin/audio-profiles' },
