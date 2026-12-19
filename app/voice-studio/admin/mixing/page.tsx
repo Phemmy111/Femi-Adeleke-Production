@@ -3208,7 +3208,7 @@ export default function MixingStudioPage() {
             </div>
           )}
 
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {/* Reverb */}
             <div className={`bg-[#0d0d1a] border rounded-lg p-3 ${fxEnabled.reverb ? 'border-emerald-500' : 'border-[#2a2a4a]'}`}>
               <div className="flex items-center justify-between mb-2">

@@ -1,11 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { supabase } from '@/lib/supabase'
 import { Trophy, Star, Award, TrendingUp, Users, Target, Zap, Crown, Medal } from 'lucide-react'
 
 export default function VolunteerPerformancePage() {
-  const supabase = createClient()
   const [leaderboard, setLeaderboard] = useState<any[]>([])
   const [achievements, setAchievements] = useState<any[]>([])
   const [loading, setLoading] = useState(true)

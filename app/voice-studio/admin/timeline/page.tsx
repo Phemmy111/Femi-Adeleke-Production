@@ -1,11 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { supabase } from '@/lib/supabase'
 import { Calendar, Clock, AlertTriangle, CheckCircle, Plus, Edit, Target, PlayCircle, BarChart3, FileText, Upload, Truck } from 'lucide-react'
 
 export default function ProjectTimelinePage() {
-  const supabase = createClient()
   const [productions, setProductions] = useState<any[]>([])
   const [selectedProduction, setSelectedProduction] = useState<string>('all')
   const [milestones, setMilestones] = useState<any[]>([])
