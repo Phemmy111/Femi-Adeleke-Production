@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const dialogueLineId = formData.get('dialogue_line_id') as string
     const clerkUserId = formData.get('volunteer_id') as string
     const duration = parseFloat(formData.get('duration') as string)
-    const referenceVideoClipId = formData.get('reference_video_clip_id') as string | null
+    const referenceVideoUrl = formData.get('reference_video_url') as string | null
 
     if (!audio) {
       return NextResponse.json({ error: 'Audio file required' }, { status: 400 })
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
         recording_start_offset: 0,
         recording_end_offset: duration,
         original_file_path: audioUrl,
-        reference_video_clip_id: referenceVideoClipId || null,
+        reference_video_url: referenceVideoUrl || null,
         submitted_at: new Date().toISOString(),
       })
       .select()

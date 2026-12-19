@@ -46,8 +46,7 @@ export default function SubmissionsPage() {
           scene:voice_scenes(*),
           episode:voice_episodes(*)
         ),
-        volunteer:voice_profiles(*),
-        reference_video_clip:voice_video_clips(*)
+        volunteer:voice_profiles(*)
       `)
       .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
@@ -66,8 +65,8 @@ export default function SubmissionsPage() {
     // Merge production data into submissions and handle video clips
     const submissionsWithProduction = (data || []).map(s => {
       const dialogueLine = s.dialogue_line
-      // Use reference_video_clip from recording take first, then fallback to dialogue line
-      const videoClip = s.reference_video_clip || dialogueLine?.video_clip
+      // Use reference_video_url from recording take, then fallback to scene video_url
+      const videoUrl = s.reference_video_url || dialogueLine?.scene?.video_url
       
       return {
         ...s,
@@ -77,7 +76,7 @@ export default function SubmissionsPage() {
             ...dialogueLine?.episode,
             production: productionsMap[dialogueLine?.episode?.production_id] || null
           },
-          video_clip: videoClip || null
+          video_clip: videoUrl ? { video_url: videoUrl } : null
         }
       }
     })

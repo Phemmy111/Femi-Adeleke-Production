@@ -291,7 +291,7 @@ export default function MixingStudioPage() {
 
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*), reference_video_clip:voice_video_clips(*)')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*)')
       .order('created_at', { ascending: false })
 
     if (statusFilter !== 'all') {
@@ -318,8 +318,8 @@ export default function MixingStudioPage() {
       const recordingsWithAudio = (data || []).map(recording => {
         const asset = recording.assets?.find((a: any) => a.asset_type === 'original' || a.asset_type === 'extracted')
         const dialogueLine = recording.dialogue_line
-        // Use reference_video_clip from recording take first, then fallback to dialogue line
-        const videoClip = recording.reference_video_clip || dialogueLine?.video_clip
+        // Use reference_video_url from recording take, then fallback to scene video_url
+        const videoUrl = recording.reference_video_url || dialogueLine?.scene?.video_url
         
         return {
           ...recording,
@@ -329,7 +329,7 @@ export default function MixingStudioPage() {
               ...dialogueLine?.episode,
               production: productionsMap[dialogueLine?.episode?.production_id] || null
             },
-            video_clip: videoClip || null
+            video_clip: videoUrl ? { video_url: videoUrl } : null
           },
           audio_url: asset?.file_path || recording.extracted_file_path || recording.original_file_path
         }
