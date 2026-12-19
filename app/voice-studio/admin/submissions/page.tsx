@@ -39,16 +39,45 @@ export default function SubmissionsPage() {
       .from('voice_recording_takes')
       .select(`
         *,
-        dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), production:voice_productions(*), video_clip:voice_video_clips(*)),
+        dialogue_line:voice_dialogue_lines(
+          *,
+          character:voice_characters(*),
+          scene:voice_scenes(*),
+          episode:voice_episodes(*),
+          video_clip:voice_video_clips(*)
+        ),
         volunteer:voice_profiles(*)
       `)
       .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
 
+    // Fetch production data separately and merge
+    const productionIds = [...new Set((data || []).map(s => s.dialogue_line?.episode?.production_id).filter(Boolean))]
+    let productionsMap: any = {}
+    if (productionIds.length > 0) {
+      const { data: prods } = await supabase
+        .from('voice_productions')
+        .select('*')
+        .in('id', productionIds)
+      productionsMap = (prods || []).reduce((acc: any, p: any) => ({ ...acc, [p.id]: p }), {})
+    }
+
+    // Merge production data into submissions
+    const submissionsWithProduction = (data || []).map(s => ({
+      ...s,
+      dialogue_line: {
+        ...s.dialogue_line,
+        episode: {
+          ...s.dialogue_line?.episode,
+          production: productionsMap[s.dialogue_line?.episode?.production_id] || null
+        }
+      }
+    }))
+
     if (error) {
       console.error('Error loading submissions:', error)
     } else {
-      setSubmissions(data || [])
+      setSubmissions(submissionsWithProduction)
     }
     setIsLoading(false)
   }
@@ -156,16 +185,16 @@ export default function SubmissionsPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 md:mb-6">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Submissions Review</h1>
-          <p className="text-slate-400">Review and approve volunteer dialogue submissions</p>
+          <h1 className="text-2xl md:text-3xl font-bold mb-1 md:mb-2">Submissions Review</h1>
+          <p className="text-sm md:text-base text-slate-400">Review and approve volunteer dialogue submissions</p>
         </div>
         <select
           value={selectedProduction}
           onChange={(e) => setSelectedProduction(e.target.value)}
-          className="px-4 py-2 bg-slate-800 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="px-3 py-2 md:px-4 md:py-2 bg-slate-800 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm md:text-base w-full sm:w-auto"
         >
           <option value="all">All Productions</option>
           {productions.map((prod) => (
@@ -188,44 +217,44 @@ export default function SubmissionsPage() {
         <div className="space-y-6">
           {Object.entries(groupedSubmissions()).map(([productionId, production]: any) => (
             <div key={productionId} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-              <div className="bg-slate-800/50 px-6 py-4 flex items-center gap-3">
-                <Film className="w-5 h-5 text-emerald-400" />
-                <h2 className="text-xl font-semibold">{production.name}</h2>
+              <div className="bg-slate-800/50 px-4 py-3 md:px-6 md:py-4 flex items-center gap-2 md:gap-3">
+                <Film className="w-4 h-4 md:w-5 md:h-5 text-emerald-400" />
+                <h2 className="text-lg md:text-xl font-semibold">{production.name}</h2>
               </div>
               
               {Object.entries(production.volunteers).map(([volunteerId, volunteer]: any) => (
                 <div key={volunteerId} className="border-t border-white/10">
                   <button
                     onClick={() => toggleVolunteer(volunteerId)}
-                    className="w-full px-6 py-4 flex items-center justify-between hover:bg-white/5 transition-colors"
+                    className="w-full px-4 py-3 md:px-6 md:py-4 flex items-center justify-between hover:bg-white/5 transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <User className="w-5 h-5 text-blue-400" />
-                      <span className="font-semibold">{volunteer.name}</span>
-                      <span className="text-sm text-slate-400">
+                    <div className="flex items-center gap-2 md:gap-3">
+                      <User className="w-4 h-4 md:w-5 md:h-5 text-blue-400" />
+                      <span className="font-semibold text-sm md:text-base">{volunteer.name}</span>
+                      <span className="text-xs md:text-sm text-slate-400">
                         ({Object.values(volunteer.episodes).reduce((acc: number, ep: any) => 
                           acc + Object.values(ep.scenes).reduce((acc2: number, sc: any) => 
                             acc2 + sc.submissions.length, 0), 0)} submissions)
                       </span>
                     </div>
                     {expandedVolunteers.has(volunteerId) ? (
-                      <ChevronDown className="w-5 h-5 text-slate-400" />
+                      <ChevronDown className="w-4 h-4 md:w-5 md:h-5 text-slate-400" />
                     ) : (
-                      <ChevronRight className="w-5 h-5 text-slate-400" />
+                      <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-slate-400" />
                     )}
                   </button>
 
                   {expandedVolunteers.has(volunteerId) && (
-                    <div className="px-6 pb-4 space-y-4">
+                    <div className="px-4 pb-4 md:px-6 md:pb-4 space-y-3 md:space-y-4">
                       {Object.entries(volunteer.episodes).map(([episodeId, episode]: any) => (
-                        <div key={episodeId} className="bg-slate-900/50 rounded-lg p-4">
+                        <div key={episodeId} className="bg-slate-900/50 rounded-lg p-3 md:p-4">
                           <button
                             onClick={() => toggleEpisode(episodeId)}
-                            className="w-full flex items-center justify-between mb-3 hover:bg-slate-800 transition-colors"
+                            className="w-full flex items-center justify-between mb-2 md:mb-3 hover:bg-slate-800 transition-colors"
                           >
                             <div className="flex items-center gap-2">
                               <Video className="w-4 h-4 text-purple-400" />
-                              <span className="font-medium">{episode.name}</span>
+                              <span className="font-medium text-sm md:text-base">{episode.name}</span>
                             </div>
                             {expandedEpisodes.has(episodeId) ? (
                               <ChevronDown className="w-4 h-4 text-slate-400" />
@@ -235,29 +264,29 @@ export default function SubmissionsPage() {
                           </button>
 
                           {expandedEpisodes.has(episodeId) && (
-                            <div className="space-y-3 pl-4">
+                            <div className="space-y-2 md:space-y-3 pl-3 md:pl-4">
                               {Object.entries(episode.scenes).map(([sceneId, scene]: any) => (
-                                <div key={sceneId} className="bg-black/30 rounded-lg p-3">
-                                  <div className="text-sm text-slate-400 mb-2 font-medium">{scene.name}</div>
+                                <div key={sceneId} className="bg-black/30 rounded-lg p-2 md:p-3">
+                                  <div className="text-xs md:text-sm text-slate-400 mb-2 font-medium">{scene.name}</div>
                                   {scene.submissions.map((submission: any) => (
                                     <div
                                       key={submission.id}
-                                      className="bg-white/5 border border-white/10 rounded-lg p-4 mb-3 hover:border-emerald-500/30 transition-all"
+                                      className="bg-white/5 border border-white/10 rounded-lg p-3 md:p-4 mb-2 md:mb-3 hover:border-emerald-500/30 transition-all"
                                     >
-                                      <div className="flex items-start justify-between mb-3">
+                                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2 mb-3">
                                         <div className="flex-1">
-                                          <div className="flex items-center gap-2 mb-2">
+                                          <div className="flex flex-wrap items-center gap-2 mb-2">
                                             <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(submission.status)}`}>
                                               <span className="flex items-center gap-1">
                                                 {getStatusIcon(submission.status)}
                                                 {submission.status}
                                               </span>
                                             </span>
-                                            <span className="text-xs text-slate-500 ml-2">
+                                            <span className="text-xs text-slate-500">
                                               Role: {submission.dialogue_line?.character?.name}
                                             </span>
                                           </div>
-                                          <p className="text-sm text-slate-300 mb-1 line-clamp-2">
+                                          <p className="text-xs md:text-sm text-slate-300 mb-1 line-clamp-2">
                                             {submission.dialogue_line?.yoruba_dialogue}
                                           </p>
                                           <p className="text-xs text-slate-500">
@@ -267,35 +296,35 @@ export default function SubmissionsPage() {
                                       </div>
 
                                       {submission.admin_review_comments && (
-                                        <div className="bg-slate-800/50 rounded-lg p-3 mb-3">
-                                          <p className="text-sm font-medium mb-1 flex items-center gap-2 text-amber-400">
-                                            <MessageSquare className="w-4 h-4" />
+                                        <div className="bg-slate-800/50 rounded-lg p-2 md:p-3 mb-2 md:mb-3">
+                                          <p className="text-xs md:text-sm font-medium mb-1 flex items-center gap-2 text-amber-400">
+                                            <MessageSquare className="w-3 h-3 md:w-4 md:h-4" />
                                             Admin Review Comments:
                                           </p>
-                                          <p className="text-sm text-slate-400">{submission.admin_review_comments}</p>
+                                          <p className="text-xs md:text-sm text-slate-400">{submission.admin_review_comments}</p>
                                         </div>
                                       )}
 
                                       {submission.video_clip?.file_path && (
-                                        <div className="bg-slate-800/50 rounded-lg p-3 mb-3">
+                                        <div className="bg-slate-800/50 rounded-lg p-2 md:p-3 mb-2 md:mb-3">
                                           <div className="flex items-center gap-2 mb-2">
-                                            <Video className="w-4 h-4 text-emerald-400" />
-                                            <span className="text-sm font-medium">Reference Video</span>
+                                            <Video className="w-3 h-3 md:w-4 md:h-4 text-emerald-400" />
+                                            <span className="text-xs md:text-sm font-medium">Reference Video</span>
                                           </div>
                                           <video
                                             src={submission.video_clip.file_path}
                                             className="w-full rounded"
                                             controls
-                                            style={{ maxHeight: '200px' }}
+                                            style={{ maxHeight: '150px' }}
                                           />
                                         </div>
                                       )}
 
                                       {submission.original_file_path && (
-                                        <div className="bg-slate-800/50 rounded-lg p-3 mb-3">
+                                        <div className="bg-slate-800/50 rounded-lg p-2 md:p-3 mb-2 md:mb-3">
                                           <div className="flex items-center gap-2 mb-2">
-                                            <AudioLines className="w-4 h-4 text-blue-400" />
-                                            <span className="text-sm font-medium">Audio Submission</span>
+                                            <AudioLines className="w-3 h-3 md:w-4 md:h-4 text-blue-400" />
+                                            <span className="text-xs md:text-sm font-medium">Audio Submission</span>
                                           </div>
                                           <audio
                                             src={submission.original_file_path}
@@ -305,16 +334,16 @@ export default function SubmissionsPage() {
                                         </div>
                                       )}
 
-                                      <div className="flex gap-2">
+                                      <div className="flex flex-col sm:flex-row gap-2">
                                         <button
                                           onClick={() => {
                                             setSelectedSubmission(submission)
                                             setReviewForm({ action: 'approve', comments: '' })
                                             setShowReviewModal(true)
                                           }}
-                                          className="flex-1 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                                          className="flex-1 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 text-xs md:text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
                                         >
-                                          <CheckCircle className="w-4 h-4" />
+                                          <CheckCircle className="w-3 h-3 md:w-4 md:h-4" />
                                           Approve
                                         </button>
                                         <button
@@ -323,9 +352,9 @@ export default function SubmissionsPage() {
                                             setReviewForm({ action: 'reject', comments: '' })
                                             setShowReviewModal(true)
                                           }}
-                                          className="flex-1 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                                          className="flex-1 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 text-xs md:text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
                                         >
-                                          <XCircle className="w-4 h-4" />
+                                          <XCircle className="w-3 h-3 md:w-4 md:h-4" />
                                           Reject
                                         </button>
                                         <button
@@ -334,9 +363,9 @@ export default function SubmissionsPage() {
                                             setReviewForm({ action: 'retake', comments: '' })
                                             setShowReviewModal(true)
                                           }}
-                                          className="flex-1 py-2 bg-orange-600/20 hover:bg-orange-600/30 text-orange-400 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                                          className="flex-1 py-2 bg-orange-600/20 hover:bg-orange-600/30 text-orange-400 text-xs md:text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
                                         >
-                                          <MessageSquare className="w-4 h-4" />
+                                          <MessageSquare className="w-3 h-3 md:w-4 md:h-4" />
                                           Request Retake
                                         </button>
                                       </div>

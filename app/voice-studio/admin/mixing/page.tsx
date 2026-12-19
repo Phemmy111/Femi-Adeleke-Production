@@ -290,7 +290,7 @@ export default function MixingStudioPage() {
 
     let query = supabase
       .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), production:voice_productions(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*)')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), scene:voice_scenes(*), episode:voice_episodes(*), video_clip:voice_video_clips(*)), volunteer:voice_profiles(*), assets:voice_recording_assets(*)')
       .order('created_at', { ascending: false })
 
     if (statusFilter !== 'all') {
@@ -301,11 +301,30 @@ export default function MixingStudioPage() {
 
     if (!error) {
       console.log('Recordings loaded:', data?.length)
-      // Add audio_url from assets or extracted_file_path
+      
+      // Fetch production data separately and merge
+      const productionIds = [...new Set((data || []).map(r => r.dialogue_line?.episode?.production_id).filter(Boolean))]
+      let productionsMap: any = {}
+      if (productionIds.length > 0) {
+        const { data: prods } = await supabase
+          .from('voice_productions')
+          .select('*')
+          .in('id', productionIds)
+        productionsMap = (prods || []).reduce((acc: any, p: any) => ({ ...acc, [p.id]: p }), {})
+      }
+
+      // Add audio_url from assets or extracted_file_path and merge production data
       const recordingsWithAudio = (data || []).map(recording => {
         const asset = recording.assets?.find((a: any) => a.asset_type === 'original' || a.asset_type === 'extracted')
         return {
           ...recording,
+          dialogue_line: {
+            ...recording.dialogue_line,
+            episode: {
+              ...recording.dialogue_line?.episode,
+              production: productionsMap[recording.dialogue_line?.episode?.production_id] || null
+            }
+          },
           audio_url: asset?.file_path || recording.extracted_file_path || recording.original_file_path
         }
       })
@@ -2558,7 +2577,7 @@ export default function MixingStudioPage() {
               <select
                 value={selectedProduction}
                 onChange={(e) => setSelectedProduction(e.target.value)}
-                className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-sm"
+                className="w-full bg-[#0d0d1a] border border-[#2a2a4a] rounded-lg px-3 py-2 text-xs sm:text-sm"
               >
                 <option value="all">All Productions</option>
                 {productions.map((prod) => (
@@ -2576,20 +2595,20 @@ export default function MixingStudioPage() {
               ) : (
                 Object.entries(groupedRecordings()).map(([productionId, production]: any) => (
                   <div key={productionId} className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg overflow-hidden">
-                    <div className="bg-[#2a2a4a] px-4 py-3 flex items-center gap-2">
-                      <Film className="w-4 h-4 text-emerald-400" />
-                      <span className="font-semibold">{production.name}</span>
+                    <div className="bg-[#2a2a4a] px-3 py-2 sm:px-4 sm:py-3 flex items-center gap-2">
+                      <Film className="w-3 h-3 sm:w-4 sm:h-4 text-emerald-400" />
+                      <span className="font-semibold text-xs sm:text-sm">{production.name}</span>
                     </div>
                     
                     {Object.entries(production.volunteers).map(([volunteerId, volunteer]: any) => (
                       <div key={volunteerId} className="border-t border-[#2a2a4a]">
                         <button
                           onClick={() => toggleVolunteer(volunteerId)}
-                          className="w-full px-4 py-3 flex items-center justify-between hover:bg-[#252540] transition-colors"
+                          className="w-full px-3 py-2 sm:px-4 sm:py-3 flex items-center justify-between hover:bg-[#252540] transition-colors"
                         >
                           <div className="flex items-center gap-2">
-                            <User className="w-4 h-4 text-blue-400" />
-                            <span className="font-medium">{volunteer.name}</span>
+                            <User className="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" />
+                            <span className="font-medium text-xs sm:text-sm">{volunteer.name}</span>
                             <span className="text-xs text-slate-500">
                               ({Object.values(volunteer.episodes).reduce((acc: number, ep: any) => 
                                 acc + Object.values(ep.scenes).reduce((acc2: number, sc: any) => 
@@ -2597,33 +2616,33 @@ export default function MixingStudioPage() {
                             </span>
                           </div>
                           {expandedVolunteers.has(volunteerId) ? (
-                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                            <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
                           ) : (
-                            <ChevronRight className="w-4 h-4 text-slate-400" />
+                            <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
                           )}
                         </button>
 
                         {expandedVolunteers.has(volunteerId) && (
-                          <div className="px-4 pb-4 space-y-3">
+                          <div className="px-3 pb-3 sm:px-4 sm:pb-4 space-y-2 sm:space-y-3">
                             {Object.entries(volunteer.episodes).map(([episodeId, episode]: any) => (
-                              <div key={episodeId} className="bg-[#0d0d1a] rounded-lg p-3">
+                              <div key={episodeId} className="bg-[#0d0d1a] rounded-lg p-2 sm:p-3">
                                 <button
                                   onClick={() => toggleEpisode(episodeId)}
                                   className="w-full flex items-center justify-between mb-2 hover:bg-[#1a1a2e] transition-colors"
                                 >
                                   <div className="flex items-center gap-2">
-                                    <Video className="w-4 h-4 text-purple-400" />
-                                    <span className="font-medium text-sm">{episode.name}</span>
+                                    <Video className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400" />
+                                    <span className="font-medium text-xs sm:text-sm">{episode.name}</span>
                                   </div>
                                   {expandedEpisodes.has(episodeId) ? (
-                                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                                    <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
                                   ) : (
-                                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                                    <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
                                   )}
                                 </button>
 
                                 {expandedEpisodes.has(episodeId) && (
-                                  <div className="space-y-2 pl-4">
+                                  <div className="space-y-2 pl-3 sm:pl-4">
                                     {Object.entries(episode.scenes).map(([sceneId, scene]: any) => (
                                       <div key={sceneId} className="bg-[#1a1a2e] rounded p-2">
                                         <div className="text-xs text-slate-400 mb-2 font-medium">{scene.name}</div>
@@ -2633,15 +2652,15 @@ export default function MixingStudioPage() {
                                             <div
                                               key={recording.id}
                                               onClick={() => addTrack(recording)}
-                                              className={`bg-[#0d0d1a] border rounded p-3 mb-2 transition-colors cursor-pointer ${
+                                              className={`bg-[#0d0d1a] border rounded p-2 sm:p-3 mb-2 transition-colors cursor-pointer ${
                                                 hasAudio ? 'border-[#2a2a4a] hover:border-emerald-500' : 'border-slate-700 opacity-60'
                                               }`}
                                             >
-                                              <div className="flex items-start justify-between mb-2">
+                                              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-2 mb-2">
                                                 <div className="flex-1">
-                                                  <div className="flex items-center gap-2 mb-1">
+                                                  <div className="flex flex-wrap items-center gap-1 sm:gap-2 mb-1">
                                                     {getStatusIcon(recording.status)}
-                                                    <span className="font-medium text-sm">{recording.dialogue_line?.character?.name || 'Unknown'}</span>
+                                                    <span className="font-medium text-xs sm:text-sm">{recording.dialogue_line?.character?.name || 'Unknown'}</span>
                                                     {!hasAudio && (
                                                       <span className="text-xs text-red-400 bg-red-400/10 px-2 py-0.5 rounded">No Audio</span>
                                                     )}
@@ -2658,7 +2677,7 @@ export default function MixingStudioPage() {
                                                     src={recording.video_clip.file_path}
                                                     className="w-full rounded"
                                                     controls
-                                                    style={{ maxHeight: '100px' }}
+                                                    style={{ maxHeight: '80px' }}
                                                   />
                                                 </div>
                                               )}
