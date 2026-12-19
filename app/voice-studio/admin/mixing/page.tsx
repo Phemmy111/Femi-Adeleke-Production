@@ -34,6 +34,7 @@ export default function MixingStudioPage() {
   const [selectedProduction, setSelectedProduction] = useState<string>('all')
   const [expandedVolunteers, setExpandedVolunteers] = useState<Set<string>>(new Set())
   const [expandedEpisodes, setExpandedEpisodes] = useState<Set<string>>(new Set())
+  const [expandedVideos, setExpandedVideos] = useState<Set<string>>(new Set())
 
   // Web Audio API
   const audioContextRef = useRef<AudioContext | null>(null)
@@ -397,6 +398,16 @@ export default function MixingStudioPage() {
       newExpanded.add(episodeId)
     }
     setExpandedEpisodes(newExpanded)
+  }
+
+  const toggleVideo = (recordingId: string) => {
+    const newExpanded = new Set(expandedVideos)
+    if (newExpanded.has(recordingId)) {
+      newExpanded.delete(recordingId)
+    } else {
+      newExpanded.add(recordingId)
+    }
+    setExpandedVideos(newExpanded)
   }
 
   const loadPresets = async () => {
@@ -2672,13 +2683,31 @@ export default function MixingStudioPage() {
                                                 </span>
                                               </div>
                                               {recording.video_clip?.file_path && (
-                                                <div className="mt-2">
-                                                  <video
-                                                    src={recording.video_clip.file_path}
-                                                    className="w-full rounded"
-                                                    controls
-                                                    style={{ maxHeight: '80px' }}
-                                                  />
+                                                <div className="mt-2 bg-[#1a1a2e] rounded overflow-hidden">
+                                                  <button
+                                                    onClick={() => toggleVideo(recording.id)}
+                                                    className="w-full px-2 py-1 sm:px-3 sm:py-2 flex items-center justify-between hover:bg-[#2a2a4a] transition-colors"
+                                                  >
+                                                    <div className="flex items-center gap-2">
+                                                      <Video className="w-3 h-3 sm:w-4 sm:h-4 text-emerald-400" />
+                                                      <span className="text-xs sm:text-sm font-medium">Reference Video</span>
+                                                    </div>
+                                                    {expandedVideos.has(recording.id) ? (
+                                                      <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
+                                                    ) : (
+                                                      <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
+                                                    )}
+                                                  </button>
+                                                  {expandedVideos.has(recording.id) && (
+                                                    <div className="px-2 pb-2 sm:px-3 sm:pb-3">
+                                                      <video
+                                                        src={recording.video_clip.file_path}
+                                                        className="w-full rounded"
+                                                        controls
+                                                        style={{ maxHeight: '120px' }}
+                                                      />
+                                                    </div>
+                                                  )}
                                                 </div>
                                               )}
                                             </div>
