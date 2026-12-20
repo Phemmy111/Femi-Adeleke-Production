@@ -52,7 +52,10 @@ export default function MixingStudioPage() {
   const eqNodesRef = useRef<BiquadFilterNode[][]>([]) // Array of arrays (3 EQs x 3 bands each)
   const compressorNodesRef = useRef<DynamicsCompressorNode[]>([])
   const denoiseHighPassRef = useRef<BiquadFilterNode | null>(null)
+  const denoiseLowPassRef = useRef<BiquadFilterNode | null>(null)
   const denoiseGateRef = useRef<DynamicsCompressorNode | null>(null)
+  const denoiseNotchRef = useRef<BiquadFilterNode | null>(null)
+  const denoiseBandPassRef = useRef<BiquadFilterNode | null>(null)
   const freshAirNodeRef = useRef<BiquadFilterNode | null>(null)
   const saturationNodeRef = useRef<WaveShaperNode | null>(null)
   const saturationMixNodeRef = useRef<GainNode | null>(null)
@@ -582,27 +585,53 @@ export default function MixingStudioPage() {
       lastNode = panner
     }
 
-    // Denoise (Noise gate + High-pass filter)
+    // Denoise (Advanced multi-stage noise reduction)
     if (fxEnabled.denoise) {
-      // High-pass filter for low-frequency rumble
+      const amount = fxParams.denoise.amount / 100
+
+      // Stage 1: High-pass filter for low-frequency rumble
       const highPass = ctx.createBiquadFilter()
       highPass.type = 'highpass'
-      const frequency = 20 + (fxParams.denoise.amount / 100) * 480
-      highPass.frequency.value = frequency
-      highPass.Q.value = 0.7
+      highPass.frequency.value = 80 + amount * 120 // 80-200Hz
+      highPass.Q.value = 0.5
       denoiseHighPassRef.current = highPass
 
-      // Noise gate (compressor with high threshold)
+      // Stage 2: Low-pass filter for high-frequency hiss
+      const lowPass = ctx.createBiquadFilter()
+      lowPass.type = 'lowpass'
+      lowPass.frequency.value = 8000 + amount * 4000 // 8000-12000Hz
+      lowPass.Q.value = 0.5
+      denoiseLowPassRef.current = lowPass
+
+      // Stage 3: Notch filter for electrical hum (50/60Hz)
+      const notch = ctx.createBiquadFilter()
+      notch.type = 'notch'
+      notch.frequency.value = 60 // 60Hz hum (common in US)
+      notch.Q.value = 5 + amount * 10 // 5-15 Q
+      denoiseNotchRef.current = notch
+
+      // Stage 4: Band-pass filter to focus on voice frequencies
+      const bandPass = ctx.createBiquadFilter()
+      bandPass.type = 'bandpass'
+      bandPass.frequency.value = 1000 // Center frequency
+      bandPass.Q.value = 0.7
+      denoiseBandPassRef.current = bandPass
+
+      // Stage 5: Noise gate (compressor with high threshold)
       const gate = ctx.createDynamicsCompressor()
-      gate.threshold.value = -50 + (fxParams.denoise.amount / 100) * 40 // -50 to -10
-      gate.ratio.value = 12
-      gate.attack.value = 0.005
-      gate.release.value = 0.1
-      gate.knee.value = 6
+      gate.threshold.value = -40 + amount * 30 // -40 to -10
+      gate.ratio.value = 8 + amount * 12 // 8-20
+      gate.attack.value = 0.003
+      gate.release.value = 0.08
+      gate.knee.value = 4
       denoiseGateRef.current = gate
 
+      // Connect in series
       lastNode.connect(highPass)
-      highPass.connect(gate)
+      highPass.connect(lowPass)
+      lowPass.connect(notch)
+      notch.connect(bandPass)
+      bandPass.connect(gate)
       lastNode = gate
     }
 
@@ -1783,13 +1812,25 @@ export default function MixingStudioPage() {
 
   // Update denoise in real-time
   useEffect(() => {
+    const amount = fxParams.denoise.amount / 100
+
     if (denoiseHighPassRef.current) {
-      const frequency = 20 + (fxParams.denoise.amount / 100) * 480
-      denoiseHighPassRef.current.frequency.value = frequency
+      denoiseHighPassRef.current.frequency.value = 80 + amount * 120
+    }
+    if (denoiseLowPassRef.current) {
+      denoiseLowPassRef.current.frequency.value = 8000 + amount * 4000
+    }
+    if (denoiseNotchRef.current) {
+      denoiseNotchRef.current.frequency.value = 60
+      denoiseNotchRef.current.Q.value = 5 + amount * 10
+    }
+    if (denoiseBandPassRef.current) {
+      denoiseBandPassRef.current.frequency.value = 1000
+      denoiseBandPassRef.current.Q.value = 0.7
     }
     if (denoiseGateRef.current) {
-      const threshold = -50 + (fxParams.denoise.amount / 100) * 40
-      denoiseGateRef.current.threshold.value = threshold
+      denoiseGateRef.current.threshold.value = -40 + amount * 30
+      denoiseGateRef.current.ratio.value = 8 + amount * 12
     }
   }, [fxParams.denoise.amount])
 
@@ -3530,21 +3571,10 @@ export default function MixingStudioPage() {
               </div>
               {fxEnabled.denoise && (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-400">AI-Powered Denoise</span>
-                    <button
-                      onClick={() => setAiDenoiseEnabled(!aiDenoiseEnabled)}
-                      className={`w-6 h-3 rounded-full transition-colors ${aiDenoiseEnabled ? 'bg-purple-500' : 'bg-[#2a2a4a]'}`}
-                    >
-                      <div className={`w-2 h-2 bg-white rounded-full transition-transform ${aiDenoiseEnabled ? 'translate-x-3' : 'translate-x-0.5'}`} />
-                    </button>
+                  <div className="text-xs text-emerald-400 bg-emerald-500/10 p-2 rounded">
+                    <Sparkles className="w-3 h-3 inline mr-1" />
+                    Real-time 5-stage noise reduction: High-pass, Low-pass, Notch, Band-pass, Gate
                   </div>
-                  {aiDenoiseEnabled && (
-                    <div className="text-xs text-purple-400 bg-purple-500/10 p-2 rounded">
-                      <Sparkles className="w-3 h-3 inline mr-1" />
-                      AI denoise will analyze audio and remove background noise using AI models
-                    </div>
-                  )}
                   <div>
                     <label className="text-xs text-slate-400 block mb-1">Amount</label>
                     <input
