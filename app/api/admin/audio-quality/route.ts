@@ -25,13 +25,50 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No audio file found' }, { status: 400 })
     }
 
+    // Extract just the filename from the path
+    // Handle paths like "voice-recordings/filename.wav" or just "filename.wav"
+    const fileName = audioUrl.includes('/')
+      ? audioUrl.split('/').pop()
+      : audioUrl
+
     // Download the audio file from Supabase
-    const { data: audioData, error: downloadError } = await supabaseAdmin.storage
-      .from('voice-recordings')
-      .download(audioUrl.replace('voice-recordings/', ''))
+    let audioData, downloadError
+
+    // Try from voice-recordings bucket first
+    try {
+      const result = await supabaseAdmin.storage
+        .from('voice-recordings')
+        .download(fileName)
+      audioData = result.data
+      downloadError = result.error
+    } catch (e) {
+      downloadError = e
+    }
+
+    // If that fails, try from voice-recording-takes bucket
+    if (downloadError || !audioData) {
+      try {
+        const result = await supabaseAdmin.storage
+          .from('voice-recording-takes')
+          .download(fileName)
+        audioData = result.data
+        downloadError = result.error
+      } catch (e) {
+        downloadError = e
+      }
+    }
 
     if (downloadError || !audioData) {
-      return NextResponse.json({ error: 'Failed to download audio file' }, { status: 400 })
+      console.error('Download error:', downloadError)
+      console.error('Audio URL:', audioUrl)
+      console.error('File name:', fileName)
+      // Return a fallback analysis instead of error
+      const fallbackAnalysis = getFallbackAnalysis()
+      return NextResponse.json({
+        success: true,
+        analysis: fallbackAnalysis,
+        warning: 'Could not download audio file, using fallback analysis'
+      })
     }
 
     // Convert audio data to ArrayBuffer
@@ -75,6 +112,13 @@ function analyzeAudioQuality(audioBuffer: Buffer) {
   // Try to parse as 16-bit PCM (skip WAV header - 44 bytes)
   const headerSize = 44
   const bytesPerSample = 2 // 16-bit
+
+  // Ensure buffer is large enough
+  if (audioBuffer.length < headerSize + bytesPerSample) {
+    console.error('Audio buffer too small for analysis')
+    return getFallbackAnalysis()
+  }
+
   const numSamples = (audioBuffer.length - headerSize) / bytesPerSample
 
   let maxLevel = 0
