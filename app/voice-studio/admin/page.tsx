@@ -250,7 +250,7 @@ export default function AdminDashboard() {
       <aside
         className={`
           fixed inset-y-0 left-0 z-50
-          w-72 bg-[#0d121d] border-r border-white/5
+          w-64 bg-[#0d121d] border-r border-white/5
           transform transition-transform duration-300 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
@@ -333,9 +333,6 @@ export default function AdminDashboard() {
           onClick={() => setSidebarOpen(false)}
         />
       )}
-
-      {/* Desktop spacer for fixed sidebar */}
-      <div className="hidden lg:block w-72 flex-shrink-0" />
 
       {/* Main Content */}
       <main className="flex-1 min-h-screen overflow-x-hidden">
