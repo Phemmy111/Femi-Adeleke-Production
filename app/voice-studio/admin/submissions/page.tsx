@@ -277,14 +277,15 @@ export default function SubmissionsPage() {
     return <Activity className="w-4 h-4 text-yellow-400" />
   }
 
-  const analyzeAudioQuality = async (recordingId: string) => {
+  const analyzeAudioQuality = async (recordingId: string, audioUrl?: string) => {
     console.log('Starting audio analysis for recording:', recordingId)
+    console.log('Audio URL:', audioUrl)
     setAnalyzingAudio(recordingId)
     try {
       const res = await fetch('/api/admin/audio-quality', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recordingId })
+        body: JSON.stringify({ recordingId, audioUrl })
       })
       const data = await res.json()
       console.log('Analysis response:', data)
@@ -674,7 +675,7 @@ export default function SubmissionsPage() {
                                           onClick={(e) => {
                                             e.preventDefault()
                                             e.stopPropagation()
-                                            analyzeAudioQuality(submission.id)
+                                            analyzeAudioQuality(submission.id, submission.extracted_file_path || submission.original_file_path)
                                           }}
                                           disabled={analyzingAudio === submission.id}
                                           className="flex-1 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 text-xs md:text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"

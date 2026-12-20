@@ -4,15 +4,49 @@ import { supabaseAdmin } from '@/lib/supabase'
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { recordingId } = body
+    const { recordingId, audioUrl } = body
 
     console.log('Audio quality analysis request received')
     console.log('Recording ID:', recordingId)
+    console.log('Audio URL:', audioUrl)
     console.log('Full body:', body)
 
+    // If audioUrl is provided directly and it's a public URL, use it
+    if (audioUrl && (audioUrl.startsWith('http://') || audioUrl.startsWith('https://'))) {
+      console.log('Downloading from public URL')
+      const response = await fetch(audioUrl)
+      if (!response.ok) {
+        console.error('Failed to fetch from public URL:', response.status)
+        return NextResponse.json({ error: 'Failed to download audio from public URL' }, { status: 400 })
+      }
+      const audioData = await response.blob()
+      const arrayBuffer = await audioData.arrayBuffer()
+      const audioBuffer = Buffer.from(arrayBuffer)
+
+      // Perform audio analysis
+      const analysis = analyzeAudioQuality(audioBuffer, recordingId)
+
+      // Update recording with quality metrics if recordingId is provided
+      if (recordingId) {
+        const { error: updateError } = await supabaseAdmin
+          .from('voice_recording_takes')
+          .update(analysis)
+          .eq('id', recordingId)
+
+        if (updateError) {
+          console.error('Failed to update quality metrics:', updateError)
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        analysis
+      })
+    }
+
+    // If no public URL, try to fetch from database
     if (!recordingId) {
-      console.error('No recording ID provided')
-      return NextResponse.json({ error: 'Recording ID required' }, { status: 400 })
+      return NextResponse.json({ error: 'Recording ID required for storage URLs' }, { status: 400 })
     }
 
     // Fetch recording with audio URL
@@ -47,18 +81,18 @@ export async function POST(req: NextRequest) {
     console.log('Extracted path:', recording.extracted_file_path)
     console.log('File name:', recording.file_name)
 
-    const audioUrl = recording.extracted_file_path || recording.original_file_path
-    if (!audioUrl) {
+    const audioUrlFromDb = recording.extracted_file_path || recording.original_file_path
+    if (!audioUrlFromDb) {
       return NextResponse.json({ error: 'No audio file found' }, { status: 400 })
     }
 
-    console.log('Audio URL:', audioUrl)
+    console.log('Audio URL from DB:', audioUrlFromDb)
 
     // Check if it's a full URL (public URL) or just a path
-    if (audioUrl.startsWith('http://') || audioUrl.startsWith('https://')) {
+    if (audioUrlFromDb.startsWith('http://') || audioUrlFromDb.startsWith('https://')) {
       // It's a public URL, download it directly
       console.log('Downloading from public URL')
-      const response = await fetch(audioUrl)
+      const response = await fetch(audioUrlFromDb)
       if (!response.ok) {
         console.error('Failed to fetch from public URL:', response.status)
         return NextResponse.json({ error: 'Failed to download audio from public URL' }, { status: 400 })
@@ -87,7 +121,7 @@ export async function POST(req: NextRequest) {
     }
 
     // It's a storage path, download from Supabase
-    const fileName = recording.file_name || (audioUrl.includes('/') ? audioUrl.split('/').pop() : audioUrl)
+    const fileName = recording.file_name || (audioUrlFromDb.includes('/') ? audioUrlFromDb.split('/').pop() : audioUrlFromDb)
     console.log('File name:', fileName)
 
     let audioData, downloadError
@@ -122,7 +156,7 @@ export async function POST(req: NextRequest) {
 
     if (downloadError || !audioData) {
       console.error('Download error:', downloadError)
-      console.error('Audio URL:', audioUrl)
+      console.error('Audio URL:', audioUrlFromDb)
       console.error('File name:', fileName)
       return NextResponse.json({ error: 'Failed to download audio file' }, { status: 400 })
     }
