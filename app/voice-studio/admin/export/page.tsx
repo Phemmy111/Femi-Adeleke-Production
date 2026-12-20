@@ -144,7 +144,6 @@ export default function ExportPage() {
       setExportProgress(0)
     }
   }
-  }
 
   const downloadRecording = async (recording: any) => {
     if (!recording.original_file_path) {
