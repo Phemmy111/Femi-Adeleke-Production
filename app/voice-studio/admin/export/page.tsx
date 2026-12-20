@@ -626,27 +626,3 @@ function IndividualRecordingsDownload({
     </div>
   )
 }
-        <div
-          key={recording.id}
-          className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
-        >
-          <div className="flex-1">
-            <div className="font-medium text-sm">
-              {recording.dialogue_line?.character?.name}
-            </div>
-            <div className="text-xs text-slate-400">
-              {recording.dialogue_line?.episode?.title} • Version {recording.version_number}
-            </div>
-          </div>
-          <button
-            onClick={() => onDownload(recording)}
-            className="p-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 rounded-lg transition-colors"
-            title="Download"
-          >
-            <Download className="w-4 h-4" />
-          </button>
-        </div>
-      ))}
-    </div>
-  )
-}
