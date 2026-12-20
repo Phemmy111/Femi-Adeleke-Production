@@ -278,6 +278,7 @@ export default function SubmissionsPage() {
   }
 
   const analyzeAudioQuality = async (recordingId: string) => {
+    console.log('Starting audio analysis for recording:', recordingId)
     setAnalyzingAudio(recordingId)
     try {
       const res = await fetch('/api/admin/audio-quality', {
@@ -286,6 +287,7 @@ export default function SubmissionsPage() {
         body: JSON.stringify({ recordingId })
       })
       const data = await res.json()
+      console.log('Analysis response:', data)
       if (res.ok) {
         // Update local state with analysis results
         setSubmissions(prev => prev.map(sub =>

@@ -3,9 +3,15 @@ import { supabaseAdmin } from '@/lib/supabase'
 
 export async function POST(req: NextRequest) {
   try {
-    const { recordingId } = await req.json()
+    const body = await req.json()
+    const { recordingId } = body
+
+    console.log('Audio quality analysis request received')
+    console.log('Recording ID:', recordingId)
+    console.log('Full body:', body)
 
     if (!recordingId) {
+      console.error('No recording ID provided')
       return NextResponse.json({ error: 'Recording ID required' }, { status: 400 })
     }
 
@@ -16,8 +22,11 @@ export async function POST(req: NextRequest) {
       .eq('id', recordingId)
       .single()
 
+    console.log('Database query result:', { error, recording: recording ? 'found' : 'not found' })
+
     if (error || !recording) {
       console.error('Recording not found:', error)
+      console.error('Recording ID that was searched:', recordingId)
       return NextResponse.json({ error: 'Recording not found' }, { status: 404 })
     }
 
