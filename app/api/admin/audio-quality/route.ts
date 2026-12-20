@@ -25,26 +25,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No audio file found' }, { status: 400 })
     }
 
-    // For now, return a placeholder analysis
-    // In production, this would use audio processing libraries
-    const qualityAnalysis = {
-      audio_quality_score: 85.5,
-      audio_snr_db: 25.3,
-      audio_clipping_detected: false,
-      audio_clipping_count: 0,
-      audio_noise_level: 12.7,
-      audio_quality_flags: {
-        good_signal: true,
-        low_noise: true,
-        no_clipping: true,
-        good_frequency_response: true
-      }
+    // Download the audio file from Supabase
+    const { data: audioData, error: downloadError } = await supabaseAdmin.storage
+      .from('voice-recordings')
+      .download(audioUrl.replace('voice-recordings/', ''))
+
+    if (downloadError || !audioData) {
+      return NextResponse.json({ error: 'Failed to download audio file' }, { status: 400 })
     }
+
+    // Convert audio data to ArrayBuffer
+    const arrayBuffer = await audioData.arrayBuffer()
+    const audioBuffer = Buffer.from(arrayBuffer)
+
+    // Perform audio analysis
+    const analysis = analyzeAudioQuality(audioBuffer)
 
     // Update recording with quality metrics
     const { error: updateError } = await supabaseAdmin
       .from('voice_recording_takes')
-      .update(qualityAnalysis)
+      .update(analysis)
       .eq('id', recordingId)
 
     if (updateError) {
@@ -53,10 +53,126 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      analysis: qualityAnalysis
+      analysis
     })
   } catch (error) {
     console.error('Failed to analyze audio quality:', error)
     return NextResponse.json({ error: 'Failed to analyze audio quality' }, { status: 500 })
+  }
+}
+
+function analyzeAudioQuality(audioBuffer: Buffer) {
+  // Simple audio analysis based on PCM data
+  // This is a basic implementation that calculates:
+  // - Peak levels (for clipping detection)
+  // - RMS levels (for signal strength)
+  // - Noise floor estimation
+  // - SNR calculation
+
+  const samples = []
+  const view = new DataView(audioBuffer.buffer)
+
+  // Try to parse as 16-bit PCM (skip WAV header - 44 bytes)
+  const headerSize = 44
+  const bytesPerSample = 2 // 16-bit
+  const numSamples = (audioBuffer.length - headerSize) / bytesPerSample
+
+  let maxLevel = 0
+  let sumSquares = 0
+  let clippingCount = 0
+
+  for (let i = 0; i < numSamples; i++) {
+    const offset = headerSize + (i * bytesPerSample)
+    if (offset + 1 >= audioBuffer.length) break
+
+    // Read 16-bit sample (little-endian)
+    const sample = view.getInt16(offset, true)
+    const normalized = sample / 32768 // Normalize to -1 to 1
+
+    samples.push(normalized)
+
+    // Track max level
+    const absSample = Math.abs(normalized)
+    if (absSample > maxLevel) maxLevel = absSample
+
+    // Detect clipping (near maximum value)
+    if (absSample > 0.99) clippingCount++
+
+    // Sum squares for RMS calculation
+    sumSquares += normalized * normalized
+  }
+
+  if (samples.length === 0) {
+    return getFallbackAnalysis()
+  }
+
+  // Calculate RMS (Root Mean Square)
+  const rms = Math.sqrt(sumSquares / samples.length)
+
+  // Calculate peak level in dB
+  const peakDb = 20 * Math.log10(maxLevel || 0.0001)
+
+  // Estimate noise floor (using samples below threshold)
+  const threshold = 0.02
+  const quietSamples = samples.filter(s => Math.abs(s) < threshold)
+  const noiseLevel = quietSamples.length > 0
+    ? Math.sqrt(quietSamples.reduce((sum, s) => sum + s * s, 0) / quietSamples.length)
+    : 0.001
+
+  // Calculate SNR (Signal-to-Noise Ratio) in dB
+  const snrDb = 20 * Math.log10(rms / (noiseLevel || 0.0001))
+
+  // Calculate quality score based on metrics
+  let qualityScore = 0
+
+  // SNR contribution (good SNR is > 20dB)
+  const snrScore = Math.min(100, Math.max(0, (snrDb / 30) * 50))
+  qualityScore += snrScore
+
+  // Clipping penalty
+  const clippingRatio = clippingCount / samples.length
+  const clippingPenalty = clippingRatio > 0.001 ? Math.min(30, clippingRatio * 10000) : 0
+  qualityScore -= clippingPenalty
+
+  // Peak level contribution (good peak is around -3dB to -6dB)
+  const optimalPeak = -6
+  const peakScore = Math.max(0, 100 - Math.abs(peakDb - optimalPeak) * 5)
+  qualityScore += peakScore * 0.2
+
+  // Normalize to 0-100
+  qualityScore = Math.max(0, Math.min(100, qualityScore))
+
+  return {
+    audio_quality_score: Math.round(qualityScore * 10) / 10,
+    audio_snr_db: Math.round(snrDb * 10) / 10,
+    audio_clipping_detected: clippingCount > 0,
+    audio_clipping_count: clippingCount,
+    audio_noise_level: Math.round(20 * Math.log10(noiseLevel || 0.0001) * 10) / 10,
+    audio_peak_level_db: Math.round(peakDb * 10) / 10,
+    audio_rms_level: Math.round(rms * 1000) / 1000,
+    audio_quality_flags: {
+      good_signal: rms > 0.1,
+      low_noise: noiseLevel < 0.05,
+      no_clipping: clippingCount === 0,
+      good_peak_level: peakDb < -3 && peakDb > -12
+    }
+  }
+}
+
+function getFallbackAnalysis() {
+  return {
+    audio_quality_score: 50,
+    audio_snr_db: 15,
+    audio_clipping_detected: false,
+    audio_clipping_count: 0,
+    audio_noise_level: -20,
+    audio_peak_level_db: -10,
+    audio_rms_level: 0.1,
+    audio_quality_flags: {
+      good_signal: false,
+      low_noise: false,
+      no_clipping: true,
+      good_peak_level: false
+    }
   }
 }
