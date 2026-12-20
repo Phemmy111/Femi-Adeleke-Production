@@ -93,7 +93,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           w-64 bg-[#0d121d] border-r border-white/5
           transform transition-transform duration-300 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0 lg:static lg:w-64
+          lg:translate-x-0 lg:fixed lg:w-64
         `}
       >
         <div className="flex flex-col h-full pt-16 lg:pt-0">
@@ -178,7 +178,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       )}
 
       {/* Main Content */}
-      <main className="flex-1 min-h-screen overflow-x-hidden pt-16 lg:pt-0">
+      <main className="flex-1 min-h-screen overflow-x-hidden pt-16 lg:pt-0 lg:ml-64">
         {children}
       </main>
     </div>
