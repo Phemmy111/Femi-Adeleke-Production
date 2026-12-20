@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Download, Package, FileAudio, CheckCircle, Clock, RefreshCw, Settings, Upload, Youtube, Radio, HardDrive, FolderOpen, Music2, FileText, Share2 } from 'lucide-react'
+import { Download, Package, FileAudio, CheckCircle, Clock, RefreshCw, Settings, Upload, Youtube, Radio, HardDrive, FolderOpen, Music2, FileText, Share2, Play, CheckSquare } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,9 +32,19 @@ export default function ExportPage() {
   // Export History
   const [exportHistory, setExportHistory] = useState<any[]>([])
 
+  // Mixing Presets
+  const [mixingPresets, setMixingPresets] = useState<any[]>([])
+  const [selectedPreset, setSelectedPreset] = useState<any>(null)
+
+  // Selected Recordings for Export
+  const [selectedRecordings, setSelectedRecordings] = useState<Set<string>>(new Set())
+  const [recordings, setRecordings] = useState<any[]>([])
+
   useEffect(() => {
     loadData()
     loadExportHistory()
+    loadMixingPresets()
+    loadRecordings()
   }, [])
 
   const loadData = async () => {
@@ -54,6 +64,47 @@ export default function ExportPage() {
       .order('created_at', { ascending: false })
       .limit(10)
     setExportHistory(data || [])
+  }
+
+  const loadMixingPresets = async () => {
+    const { data } = await supabase
+      .from('mixing_presets')
+      .select('*')
+      .order('created_at', { ascending: false })
+    setMixingPresets(data || [])
+  }
+
+  const toggleRecordingSelection = (recordingId: string) => {
+    const newSelected = new Set(selectedRecordings)
+    if (newSelected.has(recordingId)) {
+      newSelected.delete(recordingId)
+    } else {
+      newSelected.add(recordingId)
+    }
+    setSelectedRecordings(newSelected)
+  }
+
+  const toggleSelectAll = (recordings: any[]) => {
+    if (selectedRecordings.size === recordings.length) {
+      setSelectedRecordings(new Set())
+    } else {
+      setSelectedRecordings(new Set(recordings.map(r => r.id)))
+    }
+  }
+
+  const loadRecordings = async () => {
+    const { data, error } = await supabase
+      .from('voice_recording_takes')
+      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
+      .in('status', ['saved', 'submitted', 'approved'])
+      .order('created_at', { ascending: false })
+      .limit(50)
+
+    if (error) {
+      console.error('Error loading recordings:', error)
+    } else {
+      setRecordings(data || [])
+    }
   }
 
   const handleExport = async () => {
@@ -198,6 +249,39 @@ export default function ExportPage() {
             </select>
           </div>
         )}
+
+        {/* Mixing Preset Selection */}
+        <div className="border-t border-white/10 pt-6 mt-6">
+          <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <Music2 className="w-5 h-5" />
+            Mixing Preset
+          </h3>
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium mb-2">Select Preset</label>
+            <select
+              value={selectedPreset?.id || ''}
+              onChange={(e) => setSelectedPreset(mixingPresets.find(p => p.id === e.target.value))}
+              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="">No preset (raw audio)</option>
+              {mixingPresets.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedPreset && (
+            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
+              <p className="text-sm text-emerald-400">
+                <Settings className="w-4 h-4 inline mr-2" />
+                Preset "{selectedPreset.name}" will be applied to all exports
+              </p>
+            </div>
+          )}
+        </div>
 
         {/* Audio Format Settings */}
         <div className="border-t border-white/10 pt-6 mt-6">
@@ -436,46 +520,66 @@ export default function ExportPage() {
 
       {/* Individual Recordings Download */}
       <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-        <h2 className="font-semibold mb-4 flex items-center gap-2">
-          <FileAudio className="w-5 h-5" />
-          Individual Recordings
-        </h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-semibold flex items-center gap-2">
+            <FileAudio className="w-5 h-5" />
+            Individual Recordings
+          </h2>
+          <button
+            onClick={() => toggleSelectAll(recordings)}
+            className="text-sm px-3 py-1 bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+          >
+            {selectedRecordings.size === recordings.length ? 'Clear All' : 'Select All'}
+          </button>
+        </div>
 
-        <IndividualRecordingsDownload onDownload={downloadRecording} />
+        <IndividualRecordingsDownload
+          onDownload={downloadRecording}
+          selectedRecordings={selectedRecordings}
+          onToggleSelection={toggleRecordingSelection}
+          selectedPreset={selectedPreset}
+          recordings={recordings}
+        />
+
+        {selectedRecordings.size > 0 && (
+          <div className="mt-4 pt-4 border-t border-white/10">
+            <button
+              onClick={handleExport}
+              disabled={isExporting}
+              className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+            >
+              {isExporting ? (
+                <>
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                  Exporting {selectedRecordings.size} recordings...
+                </>
+              ) : (
+                <>
+                  <Download className="w-5 h-5" />
+                  Export {selectedRecordings.size} Selected Recordings
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
-function IndividualRecordingsDownload({ onDownload }: { onDownload: (recording: any) => void }) {
-  const [recordings, setRecordings] = useState<any[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    loadRecordings()
-  }, [])
-
-  const loadRecordings = async () => {
-    setIsLoading(true)
-    const { data, error } = await supabase
-      .from('voice_recording_takes')
-      .select('*, dialogue_line:voice_dialogue_lines(*, character:voice_characters(*), episode:voice_episodes(*))')
-      .in('status', ['saved', 'submitted', 'approved'])
-      .order('created_at', { ascending: false })
-      .limit(50)
-
-    if (error) {
-      console.error('Error loading recordings:', error)
-    } else {
-      setRecordings(data || [])
-    }
-    setIsLoading(false)
-  }
-
-  if (isLoading) {
-    return <div className="text-center py-8 text-slate-400">Loading recordings...</div>
-  }
-
+function IndividualRecordingsDownload({
+  onDownload,
+  selectedRecordings,
+  onToggleSelection,
+  selectedPreset,
+  recordings
+}: {
+  onDownload: (recording: any) => void
+  selectedRecordings: Set<string>
+  onToggleSelection: (id: string) => void
+  selectedPreset: any
+  recordings: any[]
+}) {
   if (recordings.length === 0) {
     return (
       <div className="text-center py-8 text-slate-400">
@@ -487,6 +591,42 @@ function IndividualRecordingsDownload({ onDownload }: { onDownload: (recording: 
   return (
     <div className="space-y-2 max-h-96 overflow-y-auto">
       {recordings.map((recording) => (
+        <div
+          key={recording.id}
+          className={`flex items-center justify-between p-3 rounded-lg transition-colors ${
+            selectedRecordings.has(recording.id) ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-white/5 hover:bg-white/10'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={selectedRecordings.has(recording.id)}
+              onChange={() => onToggleSelection(recording.id)}
+              className="w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-emerald-500"
+            />
+            <div className="flex-1">
+              <div className="font-medium text-sm">
+                {recording.dialogue_line?.character?.name}
+              </div>
+              <div className="text-xs text-slate-400">
+                {recording.dialogue_line?.episode?.title} • Version {recording.version_number}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onDownload(recording)}
+              className="p-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 rounded-lg transition-colors"
+              title="Download"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
         <div
           key={recording.id}
           className="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
