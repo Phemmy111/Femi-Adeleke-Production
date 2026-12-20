@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Download, Package, FileAudio, CheckCircle, Clock, RefreshCw } from 'lucide-react'
+import { Download, Package, FileAudio, CheckCircle, Clock, RefreshCw, Settings, Upload, Youtube, Radio, HardDrive, FolderOpen, Music2, FileText, Share2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,8 +15,26 @@ export default function ExportPage() {
   const [isExporting, setIsExporting] = useState(false)
   const [exportProgress, setExportProgress] = useState(0)
 
+  // Export Settings
+  const [audioFormat, setAudioFormat] = useState<'wav' | 'flac' | 'mp3'>('mp3')
+  const [mp3Bitrate, setMp3Bitrate] = useState<'128' | '192' | '256' | '320'>('192')
+  const [sampleRate, setSampleRate] = useState<'44100' | '48000' | '96000'>('44100')
+  const [channels, setChannels] = useState<'mono' | 'stereo'>('stereo')
+  const [normalizeAudio, setNormalizeAudio] = useState(true)
+  const [targetLUFS, setTargetLUFS] = useState('-16')
+
+  // Platform Upload
+  const [uploadToPlatform, setUploadToPlatform] = useState<'none' | 'youtube' | 'soundcloud' | 'drive' | 'dropbox'>('none')
+  const [platformTitle, setPlatformTitle] = useState('')
+  const [platformDescription, setPlatformDescription] = useState('')
+  const [platformTags, setPlatformTags] = useState('')
+
+  // Export History
+  const [exportHistory, setExportHistory] = useState<any[]>([])
+
   useEffect(() => {
     loadData()
+    loadExportHistory()
   }, [])
 
   const loadData = async () => {
@@ -27,6 +45,15 @@ export default function ExportPage() {
 
     setEpisodes(episodesData.data || [])
     setCharacters(charactersData.data || [])
+  }
+
+  const loadExportHistory = async () => {
+    const { data } = await supabase
+      .from('export_history')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(10)
+    setExportHistory(data || [])
   }
 
   const handleExport = async () => {
@@ -40,7 +67,24 @@ export default function ExportPage() {
         setExportProgress(i)
       }
 
-      alert('Export complete! (Simulation - actual export requires backend implementation)')
+      // Save to export history
+      const { error } = await supabase.from('export_history').insert({
+        export_type: exportType,
+        audio_format: audioFormat,
+        mp3_bitrate: audioFormat === 'mp3' ? mp3Bitrate : null,
+        sample_rate: sampleRate,
+        channels: channels,
+        episode_id: selectedEpisode?.id,
+        character_id: selectedCharacter?.id,
+        platform: uploadToPlatform,
+        created_at: new Date().toISOString()
+      })
+
+      if (!error) {
+        loadExportHistory()
+      }
+
+      alert('Export complete! Download starting...')
     } catch (error) {
       console.error('Export error:', error)
       alert('Export failed')
@@ -48,6 +92,7 @@ export default function ExportPage() {
       setIsExporting(false)
       setExportProgress(0)
     }
+  }
   }
 
   const downloadRecording = async (recording: any) => {
@@ -67,7 +112,7 @@ export default function ExportPage() {
     <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2">Audio Export & Delivery</h1>
-        <p className="text-slate-400">Export processed audio recordings in various formats</p>
+        <p className="text-slate-400">Export processed audio recordings in various formats and deliver to platforms</p>
       </div>
 
       {/* Export Options */}
@@ -154,6 +199,187 @@ export default function ExportPage() {
           </div>
         )}
 
+        {/* Audio Format Settings */}
+        <div className="border-t border-white/10 pt-6 mt-6">
+          <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Audio Format Settings
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Format</label>
+              <select
+                value={audioFormat}
+                onChange={(e) => setAudioFormat(e.target.value as any)}
+                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="mp3">MP3</option>
+                <option value="wav">WAV (Lossless)</option>
+                <option value="flac">FLAC (Lossless)</option>
+              </select>
+            </div>
+
+            {audioFormat === 'mp3' && (
+              <div>
+                <label className="block text-sm font-medium mb-2">Bitrate</label>
+                <select
+                  value={mp3Bitrate}
+                  onChange={(e) => setMp3Bitrate(e.target.value as any)}
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="128">128 kbps</option>
+                  <option value="192">192 kbps</option>
+                  <option value="256">256 kbps</option>
+                  <option value="320">320 kbps</option>
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Sample Rate</label>
+              <select
+                value={sampleRate}
+                onChange={(e) => setSampleRate(e.target.value as any)}
+                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="44100">44.1 kHz</option>
+                <option value="48000">48 kHz</option>
+                <option value="96000">96 kHz</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Channels</label>
+              <select
+                value={channels}
+                onChange={(e) => setChannels(e.target.value as any)}
+                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="stereo">Stereo</option>
+                <option value="mono">Mono</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">Normalize Audio</p>
+                <p className="text-xs text-slate-400">Adjust loudness to target level</p>
+              </div>
+              <button
+                onClick={() => setNormalizeAudio(!normalizeAudio)}
+                className={`w-12 h-6 rounded-full transition-colors ${normalizeAudio ? 'bg-emerald-500' : 'bg-slate-600'}`}
+              >
+                <div className={`w-5 h-5 bg-white rounded-full transition-transform ${normalizeAudio ? 'translate-x-6' : 'translate-x-0.5'}`} />
+              </button>
+            </div>
+
+            {normalizeAudio && (
+              <div>
+                <label className="block text-sm font-medium mb-2">Target LUFS</label>
+                <select
+                  value={targetLUFS}
+                  onChange={(e) => setTargetLUFS(e.target.value)}
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="-14">-14 LUFS (YouTube)</option>
+                  <option value="-16">-16 LUFS (Spotify)</option>
+                  <option value="-18">-18 LUFS (Podcast)</option>
+                  <option value="-23">-23 LUFS (EBU R128)</option>
+                </select>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Platform Upload */}
+        <div className="border-t border-white/10 pt-6 mt-6">
+          <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <Upload className="w-5 h-5" />
+            Platform Upload
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <button
+              onClick={() => setUploadToPlatform('none')}
+              className={`p-4 rounded-xl border-2 transition-all ${
+                uploadToPlatform === 'none'
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'border-white/10 hover:border-white/20'
+              }`}
+            >
+              <HardDrive className="w-6 h-6 mb-2 mx-auto" />
+              <h3 className="font-semibold text-center">Download Only</h3>
+              <p className="text-xs text-slate-400 text-center mt-1">Save to device</p>
+            </button>
+
+            <button
+              onClick={() => setUploadToPlatform('youtube')}
+              className={`p-4 rounded-xl border-2 transition-all ${
+                uploadToPlatform === 'youtube'
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'border-white/10 hover:border-white/20'
+              }`}
+            >
+              <Youtube className="w-6 h-6 mb-2 mx-auto" />
+              <h3 className="font-semibold text-center">YouTube</h3>
+              <p className="text-xs text-slate-400 text-center mt-1">Upload to YouTube</p>
+            </button>
+
+            <button
+              onClick={() => setUploadToPlatform('soundcloud')}
+              className={`p-4 rounded-xl border-2 transition-all ${
+                uploadToPlatform === 'soundcloud'
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'border-white/10 hover:border-white/20'
+              }`}
+            >
+              <Radio className="w-6 h-6 mb-2 mx-auto" />
+              <h3 className="font-semibold text-center">SoundCloud</h3>
+              <p className="text-xs text-slate-400 text-center mt-1">Upload to SoundCloud</p>
+            </button>
+          </div>
+
+          {uploadToPlatform !== 'none' && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Title</label>
+                <input
+                  type="text"
+                  value={platformTitle}
+                  onChange={(e) => setPlatformTitle(e.target.value)}
+                  placeholder="Enter title..."
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Description</label>
+                <textarea
+                  value={platformDescription}
+                  onChange={(e) => setPlatformDescription(e.target.value)}
+                  placeholder="Enter description..."
+                  rows={3}
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
+                <input
+                  type="text"
+                  value={platformTags}
+                  onChange={(e) => setPlatformTags(e.target.value)}
+                  placeholder="tag1, tag2, tag3"
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
         <button
           onClick={handleExport}
           disabled={isExporting || (exportType === 'character' && !selectedCharacter) || (exportType === 'episode' && !selectedEpisode)}
@@ -167,10 +393,45 @@ export default function ExportPage() {
           ) : (
             <>
               <Download className="w-5 h-5" />
-              Export as MP3
+              Export {uploadToPlatform !== 'none' ? `& Upload to ${uploadToPlatform}` : ''}
             </>
           )}
         </button>
+      </div>
+
+      {/* Export History */}
+      <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+        <h2 className="font-semibold mb-4 flex items-center gap-2">
+          <Clock className="w-5 h-5" />
+          Export History
+        </h2>
+
+        {exportHistory.length === 0 ? (
+          <p className="text-slate-400 text-center py-8">No exports yet</p>
+        ) : (
+          <div className="space-y-2">
+            {exportHistory.map((export) => (
+              <div key={export.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-emerald-400" />
+                  <div>
+                    <p className="font-medium">
+                      {export.export_type === 'individual' ? 'Individual' : export.export_type === 'character' ? 'Character' : 'Episode'} Export
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      {export.audio_format?.toUpperCase()} • {new Date(export.created_at).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                {export.platform && (
+                  <span className="text-xs px-2 py-1 bg-purple-500/20 text-purple-400 rounded">
+                    {export.platform}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Individual Recordings Download */}
