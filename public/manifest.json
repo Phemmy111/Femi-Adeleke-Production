@@ -1,0 +1,29 @@
+{
+  "name": "Femi Adeleke Production",
+  "short_name": "Femi Adeleke",
+  "description": "Every Voice Tells a Story. A cinematic journey into power, tradition and destiny - brought to life by Femi Adeleke Production.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d121d",
+  "theme_color": "#f59e0b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/images/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["entertainment", "video", "audio"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Voice Studio",
+      "short_name": "Studio",
+      "description": "Access the Voice Studio",
+      "url": "/voice-studio",
+      "icons": [{ "src": "/images/logo.png", "sizes": "96x96" }]
+    }
+  ]
+}

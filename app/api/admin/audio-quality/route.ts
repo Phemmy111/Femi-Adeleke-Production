@@ -12,13 +12,17 @@ export async function POST(req: NextRequest) {
     // Fetch recording with audio URL
     const { data: recording, error } = await supabaseAdmin
       .from('voice_recording_takes')
-      .select('original_file_path, extracted_file_path')
+      .select('original_file_path, extracted_file_path, created_at')
       .eq('id', recordingId)
       .single()
 
     if (error || !recording) {
       return NextResponse.json({ error: 'Recording not found' }, { status: 404 })
     }
+
+    console.log('Recording found:', recordingId)
+    console.log('Original path:', recording.original_file_path)
+    console.log('Extracted path:', recording.extracted_file_path)
 
     const audioUrl = recording.extracted_file_path || recording.original_file_path
     if (!audioUrl) {
@@ -62,13 +66,7 @@ export async function POST(req: NextRequest) {
       console.error('Download error:', downloadError)
       console.error('Audio URL:', audioUrl)
       console.error('File name:', fileName)
-      // Return a fallback analysis instead of error
-      const fallbackAnalysis = getFallbackAnalysis()
-      return NextResponse.json({
-        success: true,
-        analysis: fallbackAnalysis,
-        warning: 'Could not download audio file, using fallback analysis'
-      })
+      return NextResponse.json({ error: 'Failed to download audio file' }, { status: 400 })
     }
 
     // Convert audio data to ArrayBuffer
@@ -76,7 +74,7 @@ export async function POST(req: NextRequest) {
     const audioBuffer = Buffer.from(arrayBuffer)
 
     // Perform audio analysis
-    const analysis = analyzeAudioQuality(audioBuffer)
+    const analysis = analyzeAudioQuality(audioBuffer, recordingId)
 
     // Update recording with quality metrics
     const { error: updateError } = await supabaseAdmin
@@ -98,7 +96,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-function analyzeAudioQuality(audioBuffer: Buffer) {
+function analyzeAudioQuality(audioBuffer: Buffer, recordingId?: string) {
   // Simple audio analysis based on PCM data
   // This is a basic implementation that calculates:
   // - Peak levels (for clipping detection)
@@ -116,7 +114,7 @@ function analyzeAudioQuality(audioBuffer: Buffer) {
   // Ensure buffer is large enough
   if (audioBuffer.length < headerSize + bytesPerSample) {
     console.error('Audio buffer too small for analysis')
-    return getFallbackAnalysis()
+    throw new Error('Audio buffer too small for analysis')
   }
 
   const numSamples = (audioBuffer.length - headerSize) / bytesPerSample
@@ -147,7 +145,7 @@ function analyzeAudioQuality(audioBuffer: Buffer) {
   }
 
   if (samples.length === 0) {
-    return getFallbackAnalysis()
+    throw new Error('No samples extracted from audio')
   }
 
   // Calculate RMS (Root Mean Square)
@@ -199,24 +197,6 @@ function analyzeAudioQuality(audioBuffer: Buffer) {
       low_noise: noiseLevel < 0.05,
       no_clipping: clippingCount === 0,
       good_peak_level: peakDb < -3 && peakDb > -12
-    }
-  }
-}
-
-function getFallbackAnalysis() {
-  return {
-    audio_quality_score: 50,
-    audio_snr_db: 15,
-    audio_clipping_detected: false,
-    audio_clipping_count: 0,
-    audio_noise_level: -20,
-    audio_peak_level_db: -10,
-    audio_rms_level: 0.1,
-    audio_quality_flags: {
-      good_signal: false,
-      low_noise: false,
-      no_clipping: true,
-      good_peak_level: false
     }
   }
 }
