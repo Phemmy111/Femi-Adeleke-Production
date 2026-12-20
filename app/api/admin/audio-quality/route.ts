@@ -12,30 +12,63 @@ export async function POST(req: NextRequest) {
     // Fetch recording with audio URL
     const { data: recording, error } = await supabaseAdmin
       .from('voice_recording_takes')
-      .select('original_file_path, extracted_file_path, created_at')
+      .select('original_file_path, extracted_file_path, created_at, file_name')
       .eq('id', recordingId)
       .single()
 
     if (error || !recording) {
+      console.error('Recording not found:', error)
       return NextResponse.json({ error: 'Recording not found' }, { status: 404 })
     }
 
     console.log('Recording found:', recordingId)
     console.log('Original path:', recording.original_file_path)
     console.log('Extracted path:', recording.extracted_file_path)
+    console.log('File name:', recording.file_name)
 
     const audioUrl = recording.extracted_file_path || recording.original_file_path
     if (!audioUrl) {
       return NextResponse.json({ error: 'No audio file found' }, { status: 400 })
     }
 
-    // Extract just the filename from the path
-    // Handle paths like "voice-recordings/filename.wav" or just "filename.wav"
-    const fileName = audioUrl.includes('/')
-      ? audioUrl.split('/').pop()
-      : audioUrl
+    console.log('Audio URL:', audioUrl)
 
-    // Download the audio file from Supabase
+    // Check if it's a full URL (public URL) or just a path
+    if (audioUrl.startsWith('http://') || audioUrl.startsWith('https://')) {
+      // It's a public URL, download it directly
+      console.log('Downloading from public URL')
+      const response = await fetch(audioUrl)
+      if (!response.ok) {
+        console.error('Failed to fetch from public URL:', response.status)
+        return NextResponse.json({ error: 'Failed to download audio from public URL' }, { status: 400 })
+      }
+      const audioData = await response.blob()
+      const arrayBuffer = await audioData.arrayBuffer()
+      const audioBuffer = Buffer.from(arrayBuffer)
+
+      // Perform audio analysis
+      const analysis = analyzeAudioQuality(audioBuffer, recordingId)
+
+      // Update recording with quality metrics
+      const { error: updateError } = await supabaseAdmin
+        .from('voice_recording_takes')
+        .update(analysis)
+        .eq('id', recordingId)
+
+      if (updateError) {
+        console.error('Failed to update quality metrics:', updateError)
+      }
+
+      return NextResponse.json({
+        success: true,
+        analysis
+      })
+    }
+
+    // It's a storage path, download from Supabase
+    const fileName = recording.file_name || (audioUrl.includes('/') ? audioUrl.split('/').pop() : audioUrl)
+    console.log('File name:', fileName)
+
     let audioData, downloadError
 
     // Try from voice-recordings bucket first
@@ -45,8 +78,10 @@ export async function POST(req: NextRequest) {
         .download(fileName)
       audioData = result.data
       downloadError = result.error
+      console.log('Voice-recordings bucket result:', downloadError ? 'Error' : 'Success')
     } catch (e) {
       downloadError = e
+      console.error('Voice-recordings bucket exception:', e)
     }
 
     // If that fails, try from voice-recording-takes bucket
@@ -57,8 +92,10 @@ export async function POST(req: NextRequest) {
           .download(fileName)
         audioData = result.data
         downloadError = result.error
+        console.log('Voice-recording-takes bucket result:', downloadError ? 'Error' : 'Success')
       } catch (e) {
         downloadError = e
+        console.error('Voice-recording-takes bucket exception:', e)
       }
     }
 
