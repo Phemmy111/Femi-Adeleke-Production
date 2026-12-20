@@ -494,22 +494,22 @@ export default function ExportPage() {
           <p className="text-slate-400 text-center py-8">No exports yet</p>
         ) : (
           <div className="space-y-2">
-            {exportHistory.map((export) => (
-              <div key={export.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+            {exportHistory.map((exp) => (
+              <div key={exp.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
                 <div className="flex items-center gap-3">
                   <CheckCircle className="w-5 h-5 text-emerald-400" />
                   <div>
                     <p className="font-medium">
-                      {export.export_type === 'individual' ? 'Individual' : export.export_type === 'character' ? 'Character' : 'Episode'} Export
+                      {exp.export_type === 'individual' ? 'Individual' : exp.export_type === 'character' ? 'Character' : 'Episode'} Export
                     </p>
                     <p className="text-xs text-slate-400">
-                      {export.audio_format?.toUpperCase()} • {new Date(export.created_at).toLocaleString()}
+                      {exp.audio_format?.toUpperCase()} • {new Date(exp.created_at).toLocaleString()}
                     </p>
                   </div>
                 </div>
-                {export.platform && (
+                {exp.platform && (
                   <span className="text-xs px-2 py-1 bg-purple-500/20 text-purple-400 rounded">
-                    {export.platform}
+                    {exp.platform}
                   </span>
                 )}
               </div>
