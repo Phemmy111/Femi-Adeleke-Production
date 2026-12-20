@@ -23,10 +23,22 @@ export async function POST(req: NextRequest) {
       .single()
 
     console.log('Database query result:', { error, recording: recording ? 'found' : 'not found' })
+    console.log('Recording ID type:', typeof recordingId)
+    console.log('Recording ID length:', recordingId?.length)
 
     if (error || !recording) {
       console.error('Recording not found:', error)
       console.error('Recording ID that was searched:', recordingId)
+
+      // Try to list all recordings to see what IDs exist
+      const { data: allRecordings, error: listError } = await supabaseAdmin
+        .from('voice_recording_takes')
+        .select('id, file_name')
+        .limit(5)
+
+      console.log('Sample recordings in database:', allRecordings)
+      console.log('List error:', listError)
+
       return NextResponse.json({ error: 'Recording not found' }, { status: 404 })
     }
 
