@@ -14,6 +14,7 @@ export default function SubmissionsPage() {
   const [expandedVolunteers, setExpandedVolunteers] = useState<Set<string>>(new Set())
   const [expandedEpisodes, setExpandedEpisodes] = useState<Set<string>>(new Set())
   const [expandedVideos, setExpandedVideos] = useState<Set<string>>(new Set())
+  const [expandedAudioQuality, setExpandedAudioQuality] = useState<Set<string>>(new Set())
   const [selectedSubmission, setSelectedSubmission] = useState<any>(null)
   const [selectedSubmissions, setSelectedSubmissions] = useState<Set<string>>(new Set())
   const [showBulkModal, setShowBulkModal] = useState(false)
@@ -159,6 +160,16 @@ export default function SubmissionsPage() {
       newExpanded.add(submissionId)
     }
     setExpandedVideos(newExpanded)
+  }
+
+  const toggleAudioQuality = (submissionId: string) => {
+    const newExpanded = new Set(expandedAudioQuality)
+    if (newExpanded.has(submissionId)) {
+      newExpanded.delete(submissionId)
+    } else {
+      newExpanded.add(submissionId)
+    }
+    setExpandedAudioQuality(newExpanded)
   }
 
   const isYouTubeUrl = (url: string) => {
@@ -530,39 +541,55 @@ export default function SubmissionsPage() {
                                         </div>
                                       </div>
 
-                                      {/* Audio Quality Metrics */}
+                                      {/* Audio Quality Analysis */}
                                       {submission.audio_quality_score && (
-                                        <div className="bg-slate-800/50 rounded-lg p-2 md:p-3 mb-2 md:mb-3">
-                                          <p className="text-xs md:text-sm font-medium mb-2 flex items-center gap-2 text-emerald-400">
-                                            <Activity className="w-3 h-3 md:w-4 md:h-4" />
-                                            Audio Quality Analysis
-                                          </p>
-                                          <div className="grid grid-cols-2 gap-2 text-xs">
-                                            <div>
-                                              <span className="text-slate-400">Quality Score:</span>
-                                              <span className={`ml-1 font-medium ${getQualityColor(submission.audio_quality_score)}`}>
-                                                {submission.audio_quality_score.toFixed(1)}%
+                                        <div className="bg-slate-800/50 rounded-lg mb-2 md:mb-3 overflow-hidden">
+                                          <button
+                                            onClick={() => toggleAudioQuality(submission.id)}
+                                            className="w-full px-3 py-2 md:px-4 md:py-3 flex items-center justify-between hover:bg-slate-700/50 transition-colors"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <Activity className="w-3 h-3 md:w-4 md:h-4 text-emerald-400" />
+                                              <span className="text-xs md:text-sm font-medium">
+                                                Audio Quality Analysis
                                               </span>
                                             </div>
-                                            <div>
-                                              <span className="text-slate-400">SNR:</span>
-                                              <span className="ml-1 font-medium text-white">
-                                                {submission.audio_snr_db?.toFixed(1) || 'N/A'} dB
-                                              </span>
+                                            {expandedAudioQuality.has(submission.id) ? (
+                                              <ChevronDown className="w-3 h-3 md:w-4 md:h-4 text-slate-400" />
+                                            ) : (
+                                              <ChevronRight className="w-3 h-3 md:w-4 md:h-4 text-slate-400" />
+                                            )}
+                                          </button>
+                                          {expandedAudioQuality.has(submission.id) && (
+                                            <div className="px-3 pb-3 md:px-4 md:pb-4">
+                                              <div className="grid grid-cols-2 gap-2 text-xs">
+                                                <div>
+                                                  <span className="text-slate-400">Quality Score:</span>
+                                                  <span className={`ml-1 font-medium ${getQualityColor(submission.audio_quality_score)}`}>
+                                                    {submission.audio_quality_score.toFixed(1)}%
+                                                  </span>
+                                                </div>
+                                                <div>
+                                                  <span className="text-slate-400">SNR:</span>
+                                                  <span className="ml-1 font-medium text-white">
+                                                    {submission.audio_snr_db?.toFixed(1) || 'N/A'} dB
+                                                  </span>
+                                                </div>
+                                                <div>
+                                                  <span className="text-slate-400">Noise Level:</span>
+                                                  <span className="ml-1 font-medium text-white">
+                                                    {submission.audio_noise_level?.toFixed(1) || 'N/A'} dB
+                                                  </span>
+                                                </div>
+                                                <div>
+                                                  <span className="text-slate-400">Clipping:</span>
+                                                  <span className={`ml-1 font-medium ${submission.audio_clipping_detected ? 'text-red-400' : 'text-emerald-400'}`}>
+                                                    {submission.audio_clipping_detected ? 'Detected' : 'None'}
+                                                  </span>
+                                                </div>
+                                              </div>
                                             </div>
-                                            <div>
-                                              <span className="text-slate-400">Noise Level:</span>
-                                              <span className="ml-1 font-medium text-white">
-                                                {submission.audio_noise_level?.toFixed(1) || 'N/A'} dB
-                                              </span>
-                                            </div>
-                                            <div>
-                                              <span className="text-slate-400">Clipping:</span>
-                                              <span className={`ml-1 font-medium ${submission.audio_clipping_detected ? 'text-red-400' : 'text-emerald-400'}`}>
-                                                {submission.audio_clipping_detected ? 'Detected' : 'None'}
-                                              </span>
-                                            </div>
-                                          </div>
+                                          )}
                                         </div>
                                       )}
 
