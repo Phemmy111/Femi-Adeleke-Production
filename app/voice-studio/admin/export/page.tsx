@@ -63,12 +63,17 @@ export default function ExportPage() {
   }
 
   const loadExportHistory = async () => {
-    const { data } = await supabase
-      .from('export_history')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(10)
-    setExportHistory(data || [])
+    try {
+      const { data } = await supabase
+        .from('export_history')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(10)
+      setExportHistory(data || [])
+    } catch (error) {
+      console.log('Export history table may not exist yet:', error)
+      setExportHistory([])
+    }
   }
 
   const loadMixingPresets = async () => {
@@ -129,10 +134,15 @@ export default function ExportPage() {
   }
 
   const buildAudioGraph = (source: AudioBufferSourceNode, ctx: AudioContext) => {
+    // Create master gain (default to 1.0 for export)
+    const masterGain = ctx.createGain()
+    masterGain.gain.value = 1.0
+
     let lastNode: AudioNode = source
 
-    const fxParams = selectedPreset?.fx_params || {}
-    const fxEnabled = selectedPreset?.fx_enabled || {}
+    // Handle both old schema (fx_params/fx_enabled) and new schema (dsp_config)
+    const fxParams = selectedPreset?.fx_params || selectedPreset?.dsp_config?.fx_params || {}
+    const fxEnabled = selectedPreset?.fx_enabled || selectedPreset?.dsp_config?.fx_enabled || {}
 
     // Denoise (Advanced multi-stage noise reduction)
     if (fxEnabled.denoise) {
@@ -439,6 +449,11 @@ export default function ExportPage() {
         source.connect(ctx.destination)
       }
 
+      // Resume audio context if suspended (browser autoplay policy)
+      if (ctx.state === 'suspended') {
+        await ctx.resume()
+      }
+
       source.start(0)
       setIsPlaying(true)
       setCurrentlyPlayingId(recording.id)
@@ -472,30 +487,57 @@ export default function ExportPage() {
     setExportProgress(0)
 
     try {
-      // Simulate export process
-      for (let i = 0; i <= 100; i += 10) {
-        await new Promise(resolve => setTimeout(resolve, 200))
-        setExportProgress(i)
+      // For batch export of selected recordings
+      if (selectedRecordings.size > 0) {
+        const recordingsToExport = recordings.filter(r => selectedRecordings.has(r.id))
+        const total = recordingsToExport.length
+
+        for (let i = 0; i < total; i++) {
+          const recording = recordingsToExport[i]
+          const progress = Math.round(((i + 1) / total) * 100)
+          setExportProgress(progress)
+
+          // Download each recording
+          if (recording.original_file_path) {
+            const link = document.createElement('a')
+            link.href = recording.original_file_path
+            link.download = `${recording.dialogue_line?.character?.name || 'recording'}_${recording.id}.webm`
+            link.click()
+            await new Promise(resolve => setTimeout(resolve, 500)) // Small delay between downloads
+          }
+        }
+
+        alert(`Export complete! Downloaded ${total} recordings.`)
+      } else {
+        // Simulate export process for other types
+        for (let i = 0; i <= 100; i += 10) {
+          await new Promise(resolve => setTimeout(resolve, 200))
+          setExportProgress(i)
+        }
+
+        // Save to export history
+        try {
+          const { error } = await supabase.from('export_history').insert({
+            export_type: exportType,
+            audio_format: audioFormat,
+            mp3_bitrate: audioFormat === 'mp3' ? mp3Bitrate : null,
+            sample_rate: sampleRate,
+            channels: channels,
+            episode_id: selectedEpisode?.id,
+            character_id: selectedCharacter?.id,
+            platform: uploadToPlatform,
+            created_at: new Date().toISOString()
+          })
+
+          if (!error) {
+            loadExportHistory()
+          }
+        } catch (historyError) {
+          console.log('Export history may not exist:', historyError)
+        }
+
+        alert('Export complete!')
       }
-
-      // Save to export history
-      const { error } = await supabase.from('export_history').insert({
-        export_type: exportType,
-        audio_format: audioFormat,
-        mp3_bitrate: audioFormat === 'mp3' ? mp3Bitrate : null,
-        sample_rate: sampleRate,
-        channels: channels,
-        episode_id: selectedEpisode?.id,
-        character_id: selectedCharacter?.id,
-        platform: uploadToPlatform,
-        created_at: new Date().toISOString()
-      })
-
-      if (!error) {
-        loadExportHistory()
-      }
-
-      alert('Export complete! Download starting...')
     } catch (error) {
       console.error('Export error:', error)
       alert('Export failed')
