@@ -507,18 +507,22 @@ export default function ExportPage() {
               // Create object URL
               const url = URL.createObjectURL(blob)
 
-              // Create download link
+              // Create download link with forced download
               const link = document.createElement('a')
               link.href = url
               link.download = `${recording.dialogue_line?.character?.name || 'recording'}_${recording.id}.webm`
+              link.style.display = 'none'
+              link.setAttribute('download', '') // Force download attribute
               document.body.appendChild(link)
               link.click()
-              document.body.removeChild(link)
 
-              // Clean up object URL
-              URL.revokeObjectURL(url)
+              // Wait a bit then clean up
+              setTimeout(() => {
+                document.body.removeChild(link)
+                URL.revokeObjectURL(url)
+              }, 100)
 
-              await new Promise(resolve => setTimeout(resolve, 500)) // Small delay between downloads
+              await new Promise(resolve => setTimeout(resolve, 800)) // Longer delay between downloads
             } catch (downloadError) {
               console.error('Download error for recording:', recording.id, downloadError)
             }
