@@ -68,7 +68,7 @@ export default function ExportPage() {
 
   const loadMixingPresets = async () => {
     const { data } = await supabase
-      .from('mixing_presets')
+      .from('voice_mixing_presets')
       .select('*')
       .order('created_at', { ascending: false })
     setMixingPresets(data || [])
