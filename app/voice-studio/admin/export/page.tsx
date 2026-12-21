@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Download, Package, FileAudio, CheckCircle, Clock, RefreshCw, Settings, Upload, Youtube, Radio, HardDrive, FolderOpen, Music2, FileText, Share2, Play, CheckSquare } from 'lucide-react'
+import { Download, Package, FileAudio, CheckCircle, Clock, RefreshCw, Settings, Upload, Youtube, Radio, HardDrive, FolderOpen, Music2, FileText, Share2, Play, CheckSquare, ChevronDown, ChevronRight } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +39,11 @@ export default function ExportPage() {
   // Selected Recordings for Export
   const [selectedRecordings, setSelectedRecordings] = useState<Set<string>>(new Set())
   const [recordings, setRecordings] = useState<any[]>([])
+  const [expandedRecording, setExpandedRecording] = useState<string | null>(null)
+  const [audioContext, setAudioContext] = useState<AudioContext | null>(null)
+  const [audioSource, setAudioSource] = useState<AudioBufferSourceNode | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null)
 
   useEffect(() => {
     loadData()
@@ -105,6 +110,108 @@ export default function ExportPage() {
     } else {
       setRecordings(data || [])
     }
+  }
+
+  const playWithPreset = async (recording: any) => {
+    if (!recording.original_file_path) {
+      alert('No audio file available')
+      return
+    }
+
+    // Stop any currently playing audio
+    if (audioSource) {
+      audioSource.stop()
+      audioSource.disconnect()
+    }
+
+    try {
+      // Create audio context
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
+      setAudioContext(ctx)
+
+      // Load audio file
+      const response = await fetch(recording.original_file_path)
+      const arrayBuffer = await response.arrayBuffer()
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer)
+
+      // Create source
+      const source = ctx.createBufferSource()
+      source.buffer = audioBuffer
+      setAudioSource(source)
+
+      // Apply preset effects if selected
+      if (selectedPreset && selectedPreset.fx_params && selectedPreset.fx_enabled) {
+        const fxParams = selectedPreset.fx_params
+        const fxEnabled = selectedPreset.fx_enabled
+
+        let lastNode = source
+
+        // Apply effects based on preset
+        if (fxEnabled.denoise) {
+          const highPass = ctx.createBiquadFilter()
+          highPass.type = 'highpass'
+          highPass.frequency.value = fxParams.denoise?.highPass || 150
+          lastNode.connect(highPass)
+          lastNode = highPass
+
+          const lowPass = ctx.createBiquadFilter()
+          lowPass.type = 'lowpass'
+          lowPass.frequency.value = fxParams.denoise?.lowPass || 8000
+          lastNode.connect(lowPass)
+          lastNode = lowPass
+        }
+
+        if (fxEnabled.gain) {
+          const gainNode = ctx.createGain()
+          gainNode.gain.value = fxParams.gain?.value || 1
+          lastNode.connect(gainNode)
+          lastNode = gainNode
+        }
+
+        if (fxEnabled.saturation) {
+          const shaper = ctx.createWaveShaper()
+          const curve = new Float32Array(44100)
+          for (let i = 0; i < 44100; i++) {
+            const x = (i * 2) / 44100 - 1
+            curve[i] = (Math.PI + fxParams.saturation?.amount || 50) * x / (Math.PI + (fxParams.saturation?.amount || 50) * Math.abs(x))
+          }
+          shaper.curve = curve
+          lastNode.connect(shaper)
+          lastNode = shaper
+        }
+
+        lastNode.connect(ctx.destination)
+      } else {
+        // No preset, connect directly
+        source.connect(ctx.destination)
+      }
+
+      source.start(0)
+      setIsPlaying(true)
+      setCurrentlyPlayingId(recording.id)
+
+      source.onended = () => {
+        setIsPlaying(false)
+        setCurrentlyPlayingId(null)
+      }
+    } catch (error) {
+      console.error('Audio playback error:', error)
+      alert('Failed to play audio')
+    }
+  }
+
+  const stopPlayback = () => {
+    if (audioSource) {
+      audioSource.stop()
+      audioSource.disconnect()
+      setAudioSource(null)
+    }
+    if (audioContext) {
+      audioContext.close()
+      setAudioContext(null)
+    }
+    setIsPlaying(false)
+    setCurrentlyPlayingId(null)
   }
 
   const handleExport = async () => {
@@ -538,6 +645,12 @@ export default function ExportPage() {
           onToggleSelection={toggleRecordingSelection}
           selectedPreset={selectedPreset}
           recordings={recordings}
+          expandedRecording={expandedRecording}
+          setExpandedRecording={setExpandedRecording}
+          playWithPreset={playWithPreset}
+          stopPlayback={stopPlayback}
+          isPlaying={isPlaying}
+          currentlyPlayingId={currentlyPlayingId}
         />
 
         {selectedRecordings.size > 0 && (
@@ -571,13 +684,25 @@ function IndividualRecordingsDownload({
   selectedRecordings,
   onToggleSelection,
   selectedPreset,
-  recordings
+  recordings,
+  expandedRecording,
+  setExpandedRecording,
+  playWithPreset,
+  stopPlayback,
+  isPlaying,
+  currentlyPlayingId
 }: {
   onDownload: (recording: any) => void
   selectedRecordings: Set<string>
   onToggleSelection: (id: string) => void
   selectedPreset: any
   recordings: any[]
+  expandedRecording: string | null
+  setExpandedRecording: (id: string | null) => void
+  playWithPreset: (recording: any) => void
+  stopPlayback: () => void
+  isPlaying: boolean
+  currentlyPlayingId: string | null
 }) {
   if (recordings.length === 0) {
     return (
@@ -590,37 +715,99 @@ function IndividualRecordingsDownload({
   return (
     <div className="space-y-2 max-h-96 overflow-y-auto">
       {recordings.map((recording) => (
-        <div
-          key={recording.id}
-          className={`flex items-center justify-between p-3 rounded-lg transition-colors ${
-            selectedRecordings.has(recording.id) ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-white/5 hover:bg-white/10'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={selectedRecordings.has(recording.id)}
-              onChange={() => onToggleSelection(recording.id)}
-              className="w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-emerald-500"
-            />
-            <div className="flex-1">
-              <div className="font-medium text-sm">
-                {recording.dialogue_line?.character?.name}
-              </div>
-              <div className="text-xs text-slate-400">
-                {recording.dialogue_line?.episode?.title} • Version {recording.version_number}
+        <div key={recording.id}>
+          <div
+            className={`flex items-center justify-between p-3 rounded-lg transition-colors cursor-pointer ${
+              selectedRecordings.has(recording.id) ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-white/5 hover:bg-white/10'
+            }`}
+            onClick={() => setExpandedRecording(expandedRecording === recording.id ? null : recording.id)}
+          >
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={selectedRecordings.has(recording.id)}
+                onChange={(e) => {
+                  e.stopPropagation()
+                  onToggleSelection(recording.id)
+                }}
+                className="w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-emerald-500"
+              />
+              <div className="flex-1">
+                <div className="font-medium text-sm">
+                  {recording.dialogue_line?.character?.name}
+                </div>
+                <div className="text-xs text-slate-400">
+                  {recording.dialogue_line?.episode?.title} • Version {recording.version_number}
+                </div>
               </div>
             </div>
+            <div className="flex items-center gap-2">
+              {expandedRecording === recording.id ? (
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              ) : (
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              )}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (currentlyPlayingId === recording.id && isPlaying) {
+                    stopPlayback()
+                  } else {
+                    playWithPreset(recording)
+                  }
+                }}
+                className={`p-2 rounded-lg transition-colors ${
+                  currentlyPlayingId === recording.id && isPlaying ? 'bg-purple-600/20 text-purple-400' : 'bg-white/5 hover:bg-white/10 text-slate-400'
+                }`}
+                title={currentlyPlayingId === recording.id && isPlaying ? 'Stop' : 'Play with preset'}
+              >
+                {currentlyPlayingId === recording.id && isPlaying ? <Clock className="w-4 h-4" /> : <FileAudio className="w-4 h-4" />}
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onDownload(recording)
+                }}
+                className="p-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 rounded-lg transition-colors"
+                title="Download"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onDownload(recording)}
-              className="p-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 rounded-lg transition-colors"
-              title="Download"
-            >
-              <Download className="w-4 h-4" />
-            </button>
-          </div>
+
+          {/* Audio Preview Dropdown with Dialogue */}
+          {expandedRecording === recording.id && (
+            <div className="px-3 pb-3">
+              <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                <div className="mb-3">
+                  <h4 className="text-sm font-medium text-emerald-400 mb-2">Dialogue</h4>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    {recording.dialogue_line?.yoruba_text || recording.dialogue_line?.text || 'No dialogue text available'}
+                  </p>
+                  {recording.dialogue_line?.english_translation && (
+                    <p className="text-xs text-slate-500 mt-2 italic">
+                      {recording.dialogue_line.english_translation}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  {selectedPreset ? (
+                    <span className="flex items-center gap-1">
+                      <Settings className="w-3 h-3" />
+                      Playing with preset: {selectedPreset.name}
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      <FileAudio className="w-3 h-3" />
+                      Playing raw audio (no preset)
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       ))}
     </div>
