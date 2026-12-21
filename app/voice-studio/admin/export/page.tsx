@@ -112,6 +112,297 @@ export default function ExportPage() {
     }
   }
 
+  const createReverbImpulse = (duration: number, decay: number) => {
+    const ctx = audioContext || new (window.AudioContext || (window as any).webkitAudioContext)()
+    const sampleRate = ctx.sampleRate
+    const length = sampleRate * duration
+    const impulse = ctx.createBuffer(2, length, sampleRate)
+
+    for (let channel = 0; channel < 2; channel++) {
+      const channelData = impulse.getChannelData(channel)
+      for (let i = 0; i < length; i++) {
+        channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay)
+      }
+    }
+
+    return impulse
+  }
+
+  const buildAudioGraph = (source: AudioBufferSourceNode, ctx: AudioContext) => {
+    let lastNode: AudioNode = source
+
+    const fxParams = selectedPreset?.fx_params || {}
+    const fxEnabled = selectedPreset?.fx_enabled || {}
+
+    // Denoise (Advanced multi-stage noise reduction)
+    if (fxEnabled.denoise) {
+      const amount = fxParams.denoise.amount / 100
+
+      // Stage 1: High-pass filter for low-frequency rumble
+      const highPass = ctx.createBiquadFilter()
+      highPass.type = 'highpass'
+      highPass.frequency.value = 80 + amount * 120 // 80-200Hz
+      highPass.Q.value = 0.5
+
+      // Stage 2: Low-pass filter for high-frequency hiss
+      const lowPass = ctx.createBiquadFilter()
+      lowPass.type = 'lowpass'
+      lowPass.frequency.value = 8000 + amount * 4000 // 8000-12000Hz
+      lowPass.Q.value = 0.5
+
+      // Stage 3: Notch filter for electrical hum (50/60Hz)
+      const notch = ctx.createBiquadFilter()
+      notch.type = 'notch'
+      notch.frequency.value = 60 // 60Hz hum (common in US)
+      notch.Q.value = 5 + amount * 10 // 5-15 Q
+
+      // Stage 4: Band-pass filter to focus on voice frequencies
+      const bandPass = ctx.createBiquadFilter()
+      bandPass.type = 'bandpass'
+      bandPass.frequency.value = 1000 // Center frequency
+      bandPass.Q.value = 0.7
+
+      // Stage 5: Noise gate (compressor with high threshold)
+      const gate = ctx.createDynamicsCompressor()
+      gate.threshold.value = -40 + amount * 30 // -40 to -10
+      gate.ratio.value = 8 + amount * 12 // 8-20
+      gate.attack.value = 0.003
+      gate.release.value = 0.08
+      gate.knee.value = 4
+
+      // Connect in series
+      lastNode.connect(highPass)
+      highPass.connect(lowPass)
+      lowPass.connect(notch)
+      notch.connect(bandPass)
+      bandPass.connect(gate)
+      lastNode = gate
+    }
+
+    // Fresh Air (High-frequency enhancement)
+    if (fxEnabled.freshAir) {
+      const freshAir = ctx.createBiquadFilter()
+      freshAir.type = 'highshelf'
+      freshAir.frequency.value = fxParams.freshAir.frequency
+      freshAir.gain.value = fxParams.freshAir.gain
+      freshAir.Q.value = fxParams.freshAir.q
+
+      lastNode.connect(freshAir)
+      lastNode = freshAir
+    }
+
+    // Saturation
+    if (fxEnabled.saturation) {
+      const saturation = ctx.createWaveShaper()
+      const drive = fxParams.saturation.drive
+      const curve = new Float32Array(44100)
+      for (let i = 0; i < 44100; i++) {
+        const x = (i * 2) / 44100 - 1
+        curve[i] = Math.tanh(x * drive)
+      }
+      saturation.curve = curve
+
+      const saturationMix = ctx.createGain()
+      saturationMix.gain.value = fxParams.saturation.mix
+
+      const saturationDry = ctx.createGain()
+      saturationDry.gain.value = 1 - fxParams.saturation.mix
+
+      const saturationOutput = ctx.createGain()
+      saturationOutput.gain.value = fxParams.saturation.output
+
+      lastNode.connect(saturationDry)
+      lastNode.connect(saturation)
+      saturation.connect(saturationMix)
+      saturationDry.connect(saturationOutput)
+      saturationMix.connect(saturationOutput)
+      lastNode = saturationOutput
+    }
+
+    // Multi-band EQ
+    if (fxEnabled.eq) {
+      for (const eqGroup of fxParams.eq) {
+        if (eqGroup.enabled) {
+          // Low shelf
+          const eqLow = ctx.createBiquadFilter()
+          eqLow.type = 'lowshelf'
+          eqLow.frequency.value = 200
+          eqLow.gain.value = eqGroup.low
+          eqLow.Q.value = 0.7
+
+          // Mid peaking
+          const eqMid = ctx.createBiquadFilter()
+          eqMid.type = 'peaking'
+          eqMid.frequency.value = 1500
+          eqMid.gain.value = eqGroup.mid
+          eqMid.Q.value = 1.5
+
+          // High shelf
+          const eqHigh = ctx.createBiquadFilter()
+          eqHigh.type = 'highshelf'
+          eqHigh.frequency.value = 5000
+          eqHigh.gain.value = eqGroup.high
+          eqHigh.Q.value = 0.7
+
+          lastNode.connect(eqLow)
+          eqLow.connect(eqMid)
+          eqMid.connect(eqHigh)
+          lastNode = eqHigh
+        }
+      }
+    }
+
+    // Multi-band Compression
+    if (fxEnabled.compression) {
+      for (const comp of fxParams.compression) {
+        if (comp.enabled) {
+          const compressor = ctx.createDynamicsCompressor()
+          compressor.threshold.value = comp.threshold
+          compressor.ratio.value = comp.ratio
+          compressor.attack.value = comp.attack / 1000
+          compressor.release.value = comp.release / 1000
+          compressor.knee.value = 6
+
+          lastNode.connect(compressor)
+          lastNode = compressor
+        }
+      }
+    }
+
+    // Delay
+    if (fxEnabled.delay) {
+      const delay = ctx.createDelay(2)
+      delay.delayTime.value = fxParams.delay.time
+
+      const delayFeedback = ctx.createGain()
+      delayFeedback.gain.value = fxParams.delay.feedback
+
+      const delayWet = ctx.createGain()
+      delayWet.gain.value = fxParams.delay.wet
+
+      const delayDry = ctx.createGain()
+      delayDry.gain.value = 1 - fxParams.delay.wet
+
+      // Connect delay loop
+      lastNode.connect(delay)
+      delay.connect(delayFeedback)
+      delayFeedback.connect(delay)
+
+      // Mix wet/dry
+      lastNode.connect(delayDry)
+      delay.connect(delayWet)
+
+      // Create mixer for delay
+      const delayMixer = ctx.createGain()
+      delayDry.connect(delayMixer)
+      delayWet.connect(delayMixer)
+      lastNode = delayMixer
+    }
+
+    // Reverb
+    if (fxEnabled.reverb) {
+      const reverb = ctx.createConvolver()
+      const impulse = createReverbImpulse(fxParams.reverb.decay, fxParams.reverb.decay)
+      reverb.buffer = impulse
+
+      const reverbWet = ctx.createGain()
+      reverbWet.gain.value = fxParams.reverb.wet
+
+      const reverbDry = ctx.createGain()
+      reverbDry.gain.value = 1 - fxParams.reverb.wet
+
+      lastNode.connect(reverbDry)
+      lastNode.connect(reverb)
+      reverb.connect(reverbWet)
+
+      const reverbMixer = ctx.createGain()
+      reverbDry.connect(reverbMixer)
+      reverbWet.connect(reverbMixer)
+      lastNode = reverbMixer
+    }
+
+    // Gain
+    if (fxEnabled.gain) {
+      const gain = ctx.createGain()
+      const gainValue = Math.pow(10, fxParams.gain.value / 20) // Convert dB to linear
+      if (isFinite(gainValue)) {
+        gain.gain.value = gainValue
+      } else {
+        gain.gain.value = 1
+      }
+
+      lastNode.connect(gain)
+      lastNode = gain
+    }
+
+    // De-esser
+    if (fxEnabled.deesser) {
+      const deesserLow = ctx.createBiquadFilter()
+      deesserLow.type = 'lowpass'
+      deesserLow.frequency.value = fxParams.deesser.frequency
+
+      const deesserHigh = ctx.createBiquadFilter()
+      deesserHigh.type = 'highpass'
+      deesserHigh.frequency.value = fxParams.deesser.frequency
+
+      const deesserCompressor = ctx.createDynamicsCompressor()
+      deesserCompressor.threshold.value = fxParams.deesser.threshold
+      deesserCompressor.ratio.value = fxParams.deesser.ratio
+      deesserCompressor.attack.value = 0.001
+      deesserCompressor.release.value = 0.05
+      deesserCompressor.knee.value = 0
+
+      const deesserGain = ctx.createGain()
+      deesserGain.gain.value = fxParams.deesser.amount / 100
+
+      // Split signal: low frequencies go through, high frequencies go through de-esser
+      lastNode.connect(deesserLow)
+      lastNode.connect(deesserHigh)
+      deesserHigh.connect(deesserCompressor)
+      deesserCompressor.connect(deesserGain)
+
+      // Mix dry and wet
+      const deesserMixer = ctx.createGain()
+      deesserLow.connect(deesserMixer)
+      deesserGain.connect(deesserMixer)
+      lastNode = deesserMixer
+    }
+
+    // Auto Leveling
+    if (fxEnabled.autoLeveling) {
+      const autoLeveler = ctx.createDynamicsCompressor()
+      autoLeveler.threshold.value = fxParams.autoLeveling.threshold
+      autoLeveler.ratio.value = fxParams.autoLeveling.ratio
+      autoLeveler.attack.value = 0.01
+      autoLeveler.release.value = 0.1
+      autoLeveler.knee.value = 6
+
+      lastNode.connect(autoLeveler)
+      lastNode = autoLeveler
+    }
+
+    // De-reverb
+    if (fxEnabled.dereverb) {
+      const dereverbFilter = ctx.createBiquadFilter()
+      dereverbFilter.type = 'highpass'
+      dereverbFilter.frequency.value = fxParams.dereverb.frequency
+      dereverbFilter.Q.value = 1
+
+      const dereverbGate = ctx.createDynamicsCompressor()
+      dereverbGate.threshold.value = fxParams.dereverb.threshold
+      dereverbGate.ratio.value = fxParams.dereverb.ratio
+      dereverbGate.attack.value = 0.01
+      dereverbGate.release.value = 0.3
+      dereverbGate.knee.value = 6
+
+      lastNode.connect(dereverbFilter)
+      dereverbFilter.connect(dereverbGate)
+      lastNode = dereverbGate
+    }
+
+    return lastNode
+  }
+
   const playWithPreset = async (recording: any) => {
     if (!recording.original_file_path) {
       alert('No audio file available')
@@ -139,48 +430,10 @@ export default function ExportPage() {
       source.buffer = audioBuffer
       setAudioSource(source)
 
-      // Apply preset effects if selected
+      // Build audio graph with preset effects
       if (selectedPreset && selectedPreset.fx_params && selectedPreset.fx_enabled) {
-        const fxParams = selectedPreset.fx_params
-        const fxEnabled = selectedPreset.fx_enabled
-
-        let lastNode = source
-
-        // Apply effects based on preset
-        if (fxEnabled.denoise) {
-          const highPass = ctx.createBiquadFilter()
-          highPass.type = 'highpass'
-          highPass.frequency.value = fxParams.denoise?.highPass || 150
-          lastNode.connect(highPass)
-          lastNode = highPass
-
-          const lowPass = ctx.createBiquadFilter()
-          lowPass.type = 'lowpass'
-          lowPass.frequency.value = fxParams.denoise?.lowPass || 8000
-          lastNode.connect(lowPass)
-          lastNode = lowPass
-        }
-
-        if (fxEnabled.gain) {
-          const gainNode = ctx.createGain()
-          gainNode.gain.value = fxParams.gain?.value || 1
-          lastNode.connect(gainNode)
-          lastNode = gainNode
-        }
-
-        if (fxEnabled.saturation) {
-          const shaper = ctx.createWaveShaper()
-          const curve = new Float32Array(44100)
-          for (let i = 0; i < 44100; i++) {
-            const x = (i * 2) / 44100 - 1
-            curve[i] = (Math.PI + fxParams.saturation?.amount || 50) * x / (Math.PI + (fxParams.saturation?.amount || 50) * Math.abs(x))
-          }
-          shaper.curve = curve
-          lastNode.connect(shaper)
-          lastNode = shaper
-        }
-
-        lastNode.connect(ctx.destination)
+        const finalNode = buildAudioGraph(source, ctx)
+        finalNode.connect(ctx.destination)
       } else {
         // No preset, connect directly
         source.connect(ctx.destination)
