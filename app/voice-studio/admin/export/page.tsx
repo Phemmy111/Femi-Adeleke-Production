@@ -499,11 +499,29 @@ export default function ExportPage() {
 
           // Download each recording
           if (recording.original_file_path) {
-            const link = document.createElement('a')
-            link.href = recording.original_file_path
-            link.download = `${recording.dialogue_line?.character?.name || 'recording'}_${recording.id}.webm`
-            link.click()
-            await new Promise(resolve => setTimeout(resolve, 500)) // Small delay between downloads
+            try {
+              // Fetch the file as a blob
+              const response = await fetch(recording.original_file_path)
+              const blob = await response.blob()
+
+              // Create object URL
+              const url = URL.createObjectURL(blob)
+
+              // Create download link
+              const link = document.createElement('a')
+              link.href = url
+              link.download = `${recording.dialogue_line?.character?.name || 'recording'}_${recording.id}.webm`
+              document.body.appendChild(link)
+              link.click()
+              document.body.removeChild(link)
+
+              // Clean up object URL
+              URL.revokeObjectURL(url)
+
+              await new Promise(resolve => setTimeout(resolve, 500)) // Small delay between downloads
+            } catch (downloadError) {
+              console.error('Download error for recording:', recording.id, downloadError)
+            }
           }
         }
 
