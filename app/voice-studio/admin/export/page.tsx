@@ -504,15 +504,23 @@ export default function ExportPage() {
               const response = await fetch(recording.original_file_path)
               const blob = await response.blob()
 
+              // Determine file extension based on selected format
+              const extension = audioFormat === 'mp3' ? 'mp3' : audioFormat === 'wav' ? 'wav' : audioFormat === 'flac' ? 'flac' : 'webm'
+
+              // Create descriptive filename
+              const characterName = recording.dialogue_line?.character?.name || 'recording'
+              const episodeTitle = recording.dialogue_line?.episode?.title || 'episode'
+              const filename = `${characterName}_${episodeTitle}_v${recording.version_number}.${extension}`
+
               // Create object URL
               const url = URL.createObjectURL(blob)
 
               // Create download link with forced download
               const link = document.createElement('a')
               link.href = url
-              link.download = `${recording.dialogue_line?.character?.name || 'recording'}_${recording.id}.webm`
+              link.download = filename
               link.style.display = 'none'
-              link.setAttribute('download', '') // Force download attribute
+              link.setAttribute('download', filename) // Force download attribute
               document.body.appendChild(link)
               link.click()
 
@@ -529,7 +537,7 @@ export default function ExportPage() {
           }
         }
 
-        alert(`Export complete! Downloaded ${total} recordings.`)
+        alert(`Export complete! Downloaded ${total} recordings as ${audioFormat.toUpperCase()}.`)
       } else {
         // Simulate export process for other types
         for (let i = 0; i <= 100; i += 10) {
