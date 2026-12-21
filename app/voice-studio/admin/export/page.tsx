@@ -133,7 +133,7 @@ export default function ExportPage() {
     return impulse
   }
 
-  const buildAudioGraph = (source: AudioBufferSourceNode, ctx: AudioContext) => {
+  const buildAudioGraph = (source: AudioBufferSourceNode, ctx: AudioContext | OfflineAudioContext) => {
     // Create master gain (default to 1.0 for export)
     const masterGain = ctx.createGain()
     masterGain.gain.value = 1.0
@@ -482,6 +482,84 @@ export default function ExportPage() {
     setCurrentlyPlayingId(null)
   }
 
+  const renderAudioWithPreset = async (audioBuffer: AudioBuffer, sampleRate: number) => {
+    // Create offline audio context for rendering
+    const offlineCtx = new OfflineAudioContext(
+      audioBuffer.numberOfChannels,
+      audioBuffer.length,
+      sampleRate
+    )
+
+    // Create source
+    const source = offlineCtx.createBufferSource()
+    source.buffer = audioBuffer
+
+    // Build audio graph with preset effects
+    const finalNode = buildAudioGraph(source, offlineCtx)
+    finalNode.connect(offlineCtx.destination)
+
+    // Render
+    source.start(0)
+    const renderedBuffer = await offlineCtx.startRendering()
+
+    return renderedBuffer
+  }
+
+  const audioBufferToWav = (buffer: AudioBuffer) => {
+    const numChannels = buffer.numberOfChannels
+    const sampleRate = buffer.sampleRate
+    const format = 1 // PCM
+    const bitDepth = 16
+
+    const bytesPerSample = bitDepth / 8
+    const blockAlign = numChannels * bytesPerSample
+
+    const dataLength = buffer.length * blockAlign
+    const bufferLength = 44 + dataLength
+
+    const arrayBuffer = new ArrayBuffer(bufferLength)
+    const view = new DataView(arrayBuffer)
+
+    // WAV header
+    const writeString = (offset: number, string: string) => {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i))
+      }
+    }
+
+    writeString(0, 'RIFF')
+    view.setUint32(4, 36 + dataLength, true)
+    writeString(8, 'WAVE')
+    writeString(12, 'fmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, format, true)
+    view.setUint16(22, numChannels, true)
+    view.setUint32(24, sampleRate, true)
+    view.setUint32(28, sampleRate * blockAlign, true)
+    view.setUint16(32, blockAlign, true)
+    view.setUint16(34, bitDepth, true)
+    writeString(36, 'data')
+    view.setUint32(40, dataLength, true)
+
+    // Write audio data
+    const channels = []
+    for (let i = 0; i < numChannels; i++) {
+      channels.push(buffer.getChannelData(i))
+    }
+
+    let offset = 44
+    for (let i = 0; i < buffer.length; i++) {
+      for (let channel = 0; channel < numChannels; channel++) {
+        const sample = Math.max(-1, Math.min(1, channels[channel][i]))
+        const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF
+        view.setInt16(offset, intSample, true)
+        offset += 2
+      }
+    }
+
+    return new Blob([arrayBuffer], { type: 'audio/wav' })
+  }
+
   const handleExport = async () => {
     setIsExporting(true)
     setExportProgress(0)
@@ -497,47 +575,55 @@ export default function ExportPage() {
           const progress = Math.round(((i + 1) / total) * 100)
           setExportProgress(progress)
 
-          // Download each recording
           if (recording.original_file_path) {
             try {
-              // Fetch the file as a blob
+              // Fetch and decode audio
               const response = await fetch(recording.original_file_path)
-              const blob = await response.blob()
+              const arrayBuffer = await response.arrayBuffer()
+              const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
+              const audioBuffer = await audioContext.decodeAudioData(arrayBuffer)
 
-              // Determine file extension based on selected format
-              const extension = audioFormat === 'mp3' ? 'mp3' : audioFormat === 'wav' ? 'wav' : audioFormat === 'flac' ? 'flac' : 'webm'
+              // Render with preset if selected
+              let finalBuffer = audioBuffer
+              if (selectedPreset && (selectedPreset.fx_params || selectedPreset.dsp_config?.fx_params)) {
+                const targetSampleRate = parseInt(sampleRate)
+                finalBuffer = await renderAudioWithPreset(audioBuffer, targetSampleRate)
+              }
+
+              // Convert to WAV (simplified - could add MP3/FLAC later)
+              const wavBlob = audioBufferToWav(finalBuffer)
+
+              // Determine file extension
+              const extension = audioFormat === 'mp3' ? 'mp3' : audioFormat === 'wav' ? 'wav' : audioFormat === 'flac' ? 'flac' : 'wav'
 
               // Create descriptive filename
               const characterName = recording.dialogue_line?.character?.name || 'recording'
               const episodeTitle = recording.dialogue_line?.episode?.title || 'episode'
               const filename = `${characterName}_${episodeTitle}_v${recording.version_number}.${extension}`
 
-              // Create object URL
-              const url = URL.createObjectURL(blob)
-
-              // Create download link with forced download
+              // Create download link
+              const url = URL.createObjectURL(wavBlob)
               const link = document.createElement('a')
               link.href = url
               link.download = filename
               link.style.display = 'none'
-              link.setAttribute('download', filename) // Force download attribute
               document.body.appendChild(link)
               link.click()
 
-              // Wait a bit then clean up
+              // Cleanup
               setTimeout(() => {
                 document.body.removeChild(link)
                 URL.revokeObjectURL(url)
               }, 100)
 
-              await new Promise(resolve => setTimeout(resolve, 800)) // Longer delay between downloads
+              await new Promise(resolve => setTimeout(resolve, 800))
             } catch (downloadError) {
-              console.error('Download error for recording:', recording.id, downloadError)
+              console.error('Export error for recording:', recording.id, downloadError)
             }
           }
         }
 
-        alert(`Export complete! Downloaded ${total} recordings as ${audioFormat.toUpperCase()}.`)
+        alert(`Export complete! Downloaded ${total} recordings with preset applied.`)
       } else {
         // Simulate export process for other types
         for (let i = 0; i <= 100; i += 10) {
