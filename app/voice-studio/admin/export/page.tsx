@@ -368,7 +368,7 @@ export default function ExportPage() {
             <select
               value={selectedPreset?.id || ''}
               onChange={(e) => setSelectedPreset(mixingPresets.find(p => p.id === e.target.value))}
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="">No preset (raw audio)</option>
               {mixingPresets.map((preset) => (
@@ -380,8 +380,8 @@ export default function ExportPage() {
           </div>
 
           {selectedPreset && (
-            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
-              <p className="text-sm text-emerald-400">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+              <p className="text-sm text-emerald-800">
                 <Settings className="w-4 h-4 inline mr-2" />
                 Preset "{selectedPreset.name}" will be applied to all exports
               </p>
@@ -779,22 +779,22 @@ function IndividualRecordingsDownload({
           {/* Audio Preview Dropdown with Dialogue */}
           {expandedRecording === recording.id && (
             <div className="px-3 pb-3">
-              <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+              <div className="bg-white rounded-lg p-4 border border-white/20">
                 <div className="mb-3">
-                  <h4 className="text-sm font-medium text-emerald-400 mb-2">Dialogue</h4>
-                  <p className="text-sm text-slate-300 leading-relaxed">
-                    {recording.dialogue_line?.yoruba_text || recording.dialogue_line?.text || 'No dialogue text available'}
+                  <h4 className="text-sm font-medium text-slate-800 mb-2">Dialogue</h4>
+                  <p className="text-sm text-slate-900 leading-relaxed">
+                    {recording.dialogue_line?.yoruba_dialogue || recording.dialogue_line?.text || 'No dialogue text available'}
                   </p>
-                  {recording.dialogue_line?.english_translation && (
-                    <p className="text-xs text-slate-500 mt-2 italic">
-                      {recording.dialogue_line.english_translation}
+                  {recording.dialogue_line?.english_interpretation && (
+                    <p className="text-xs text-slate-600 mt-2 italic">
+                      {recording.dialogue_line.english_interpretation}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-slate-400">
+                <div className="flex items-center gap-2 text-xs text-slate-800">
                   {selectedPreset ? (
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center gap-1 font-medium">
                       <Settings className="w-3 h-3" />
                       Playing with preset: {selectedPreset.name}
                     </span>
