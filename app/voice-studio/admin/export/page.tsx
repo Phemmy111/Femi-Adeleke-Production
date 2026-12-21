@@ -326,7 +326,7 @@ export default function ExportPage() {
             <select
               value={selectedCharacter?.id || ''}
               onChange={(e) => setSelectedCharacter(characters.find(c => c.id === e.target.value))}
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="">Select a character...</option>
               {characters.map((char) => (
@@ -344,7 +344,7 @@ export default function ExportPage() {
             <select
               value={selectedEpisode?.id || ''}
               onChange={(e) => setSelectedEpisode(episodes.find(ep => ep.id === e.target.value))}
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="">Select an episode...</option>
               {episodes.map((ep) => (
@@ -402,7 +402,7 @@ export default function ExportPage() {
               <select
                 value={audioFormat}
                 onChange={(e) => setAudioFormat(e.target.value as any)}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="mp3">MP3</option>
                 <option value="wav">WAV (Lossless)</option>
@@ -416,7 +416,7 @@ export default function ExportPage() {
                 <select
                   value={mp3Bitrate}
                   onChange={(e) => setMp3Bitrate(e.target.value as any)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="128">128 kbps</option>
                   <option value="192">192 kbps</option>
@@ -431,7 +431,7 @@ export default function ExportPage() {
               <select
                 value={sampleRate}
                 onChange={(e) => setSampleRate(e.target.value as any)}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="44100">44.1 kHz</option>
                 <option value="48000">48 kHz</option>
@@ -444,7 +444,7 @@ export default function ExportPage() {
               <select
                 value={channels}
                 onChange={(e) => setChannels(e.target.value as any)}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="stereo">Stereo</option>
                 <option value="mono">Mono</option>
@@ -472,7 +472,7 @@ export default function ExportPage() {
                 <select
                   value={targetLUFS}
                   onChange={(e) => setTargetLUFS(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="-14">-14 LUFS (YouTube)</option>
                   <option value="-16">-16 LUFS (Spotify)</option>
