@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film, CheckSquare, Square, Download, AlertTriangle, Activity } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, MessageSquare, AudioLines, ChevronDown, ChevronRight, Video, User, Film, CheckSquare, Square, Download, AlertTriangle, Activity, Mic, Square as SquareIcon, Play, Pause, Trash2 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,9 +27,28 @@ export default function SubmissionsPage() {
     comments: '',
   })
 
+  // Voice recording state
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null)
+  const [recordedUrl, setRecordedUrl] = useState<string | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [uploadingFeedback, setUploadingFeedback] = useState(false)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const audioChunksRef = useRef<Blob[]>([])
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+
   useEffect(() => {
     loadData()
   }, [])
+
+  // Cleanup recorded URL when component unmounts
+  useEffect(() => {
+    return () => {
+      if (recordedUrl) {
+        URL.revokeObjectURL(recordedUrl)
+      }
+    }
+  }, [recordedUrl])
 
   const loadData = async () => {
     setIsLoading(true)
@@ -181,8 +200,120 @@ export default function SubmissionsPage() {
     return videoId ? `https://www.youtube.com/embed/${videoId}` : null
   }
 
+  // Voice recording functions
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      audioChunksRef.current = []
+      
+      const mediaRecorder = new MediaRecorder(stream)
+      mediaRecorderRef.current = mediaRecorder
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data)
+        }
+      }
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        setRecordedBlob(blob)
+        const url = URL.createObjectURL(blob)
+        setRecordedUrl(url)
+        
+        // Stop all tracks to release microphone
+        stream.getTracks().forEach(track => track.stop())
+      }
+
+      mediaRecorder.start()
+      setIsRecording(true)
+    } catch (error) {
+      console.error('Error starting recording:', error)
+      alert('Failed to access microphone. Please ensure you have granted microphone permissions.')
+    }
+  }
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop()
+      setIsRecording(false)
+    }
+  }
+
+  const deleteRecording = () => {
+    if (recordedUrl) {
+      URL.revokeObjectURL(recordedUrl)
+    }
+    setRecordedBlob(null)
+    setRecordedUrl(null)
+    setIsPlaying(false)
+  }
+
+  const playRecording = () => {
+    if (audioRef.current && recordedUrl) {
+      audioRef.current.play()
+      setIsPlaying(true)
+    }
+  }
+
+  const pauseRecording = () => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      setIsPlaying(false)
+    }
+  }
+
+  const uploadVoiceFeedback = async () => {
+    if (!recordedBlob || !selectedSubmission) return
+
+    setUploadingFeedback(true)
+    try {
+      const fileName = `voice-feedback/${selectedSubmission.id}-${Date.now()}.webm`
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('voice-recordings')
+        .upload(fileName, recordedBlob)
+
+      if (uploadError) {
+        console.error('Upload error:', uploadError)
+        alert('Failed to upload voice feedback')
+        return
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('voice-recordings')
+        .getPublicUrl(fileName)
+
+      // Update recording with voice feedback URL
+      const { error: updateError } = await supabase
+        .from('voice_recording_takes')
+        .update({ admin_voice_feedback_url: publicUrl })
+        .eq('id', selectedSubmission.id)
+
+      if (updateError) {
+        console.error('Update error:', updateError)
+        alert('Failed to save voice feedback')
+        return
+      }
+
+      // Clear recording and reload data
+      deleteRecording()
+      loadData()
+      alert('Voice feedback saved successfully!')
+    } catch (error) {
+      console.error('Error uploading voice feedback:', error)
+      alert('Failed to upload voice feedback')
+    } finally {
+      setUploadingFeedback(false)
+    }
+  }
+
   const handleReview = async () => {
     if (!selectedSubmission) return
+
+    // Upload voice feedback if exists
+    if (recordedBlob) {
+      await uploadVoiceFeedback()
+    }
 
     const { error } = await supabase
       .from('voice_recording_takes')
@@ -198,6 +329,8 @@ export default function SubmissionsPage() {
     } else {
       alert(`Recording ${reviewForm.action === 'approve' ? 'approved' : reviewForm.action === 'retake' ? 'sent back for retake' : 'rejected'} successfully!`)
       setShowReviewModal(false)
+      setReviewForm({ action: 'approve', comments: '' })
+      deleteRecording()
       loadData()
     }
   }
@@ -603,6 +736,20 @@ export default function SubmissionsPage() {
                                         </div>
                                       )}
 
+                                      {submission.admin_voice_feedback_url && (
+                                        <div className="bg-slate-800/50 rounded-lg p-2 md:p-3 mb-2 md:mb-3">
+                                          <p className="text-xs md:text-sm font-medium mb-2 flex items-center gap-2 text-purple-400">
+                                            <Mic className="w-3 h-3 md:w-4 md:h-4" />
+                                            Admin Voice Feedback:
+                                          </p>
+                                          <audio
+                                            src={submission.admin_voice_feedback_url}
+                                            className="w-full"
+                                            controls
+                                          />
+                                        </div>
+                                      )}
+
                                       <div className="bg-slate-800/50 rounded-lg mb-2 md:mb-3 overflow-hidden">
                                         <button
                                           onClick={() => submission.dialogue_line?.video_clip?.video_url && toggleVideo(submission.id)}
@@ -731,13 +878,88 @@ export default function SubmissionsPage() {
       {/* Review Modal */}
       {showReviewModal && selectedSubmission && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-lg w-full">
+          <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-bold mb-6">
               {reviewForm.action === 'approve' ? 'Approve' : reviewForm.action === 'reject' ? 'Reject' : 'Request Retake for'}{' '}
               {selectedSubmission.dialogue_line?.character?.name}
             </h2>
 
             <div className="space-y-6">
+              {/* Voice Feedback Recording */}
+              <div className="bg-slate-800/50 rounded-xl p-4">
+                <label className="block text-sm font-medium mb-3 flex items-center gap-2 text-purple-400">
+                  <Mic className="w-4 h-4" />
+                  Voice Feedback (Optional)
+                </label>
+                <p className="text-xs text-slate-400 mb-3">
+                  Record a voice note to give vivid corrections to the actor.
+                </p>
+                
+                {/* Recording Controls */}
+                <div className="flex items-center gap-2 mb-3">
+                  {!isRecording && !recordedUrl && (
+                    <button
+                      onClick={startRecording}
+                      className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition-colors"
+                    >
+                      <Mic className="w-4 h-4" />
+                      Record
+                    </button>
+                  )}
+                  
+                  {isRecording && (
+                    <button
+                      onClick={stopRecording}
+                      className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors animate-pulse"
+                    >
+                      <SquareIcon className="w-4 h-4" />
+                      Stop Recording
+                    </button>
+                  )}
+                  
+                  {recordedUrl && !isRecording && (
+                    <>
+                      <button
+                        onClick={isPlaying ? pauseRecording : playRecording}
+                        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                      >
+                        {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                        {isPlaying ? 'Pause' : 'Play'}
+                      </button>
+                      <button
+                        onClick={deleteRecording}
+                        className="flex items-center gap-2 px-4 py-2 bg-slate-600 hover:bg-slate-500 text-white rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Audio Player */}
+                {recordedUrl && (
+                  <div className="mb-3">
+                    <audio
+                      ref={audioRef}
+                      src={recordedUrl}
+                      className="w-full"
+                      onEnded={() => setIsPlaying(false)}
+                      onPlay={() => setIsPlaying(true)}
+                      onPause={() => setIsPlaying(false)}
+                    />
+                  </div>
+                )}
+
+                {/* Recording Status */}
+                {isRecording && (
+                  <div className="flex items-center gap-2 text-xs text-red-400">
+                    <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                    Recording...
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block text-sm font-medium mb-2">Review Comments</label>
                 <textarea
@@ -750,16 +972,20 @@ export default function SubmissionsPage() {
 
               <div className="flex gap-3 pt-4">
                 <button
-                  onClick={() => setShowReviewModal(false)}
+                  onClick={() => {
+                    setShowReviewModal(false)
+                    deleteRecording()
+                  }}
                   className="flex-1 px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl transition-all"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleReview}
-                  className="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all"
+                  disabled={uploadingFeedback}
+                  className="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all disabled:opacity-50"
                 >
-                  {reviewForm.action === 'approve' ? 'Approve' : reviewForm.action === 'reject' ? 'Reject' : 'Request Retake'}
+                  {uploadingFeedback ? 'Uploading...' : reviewForm.action === 'approve' ? 'Approve' : reviewForm.action === 'reject' ? 'Reject' : 'Request Retake'}
                 </button>
               </div>
             </div>
