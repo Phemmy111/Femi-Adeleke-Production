@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   LayoutDashboard, TrendingUp, Shield, PlayCircle, Users, Bell, Mic,
   FileAudio, Settings, Music, Download, Sparkles, Bot, Video,
-  HardDrive, Film, Menu, X, Home, LogOut, ChevronRight, Calendar
+  HardDrive, Film, Menu, X, Home, LogOut, ChevronRight, Calendar, Mail
 } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
@@ -45,6 +45,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { icon: Settings, label: 'Mixing Presets', href: '/voice-studio/admin/presets' },
     { icon: Music, label: 'Audio Profiles', href: '/voice-studio/admin/audio-profiles' },
     { icon: Download, label: 'Audio Export', href: '/voice-studio/admin/export' },
+    { icon: Mail, label: 'Email Automation', href: '/voice-studio/admin/email' },
     { icon: Sparkles, label: 'AI Script Analysis', href: '/voice-studio/admin/script-analysis' },
     { icon: Bot, label: 'AI Providers', href: '/voice-studio/admin/ai-providers' },
     { icon: Music, label: 'Loop Library', href: '/voice-studio/admin/loops' },

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer'
 
+// Create transporter with environment variables
 const transporter = nodemailer.createTransporter({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
   port: parseInt(process.env.SMTP_PORT || '587'),
