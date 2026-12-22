@@ -327,6 +327,22 @@ export default function SubmissionsPage() {
       console.error('Error updating recording:', error)
       alert('Failed to update recording')
     } else {
+      // Send email notification
+      try {
+        const emailEndpoint = reviewForm.action === 'approve' 
+          ? '/api/email/submission-approved'
+          : '/api/email/submission-rejected'
+        
+        await fetch(emailEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ submissionId: selectedSubmission.id }),
+        })
+      } catch (emailError) {
+        console.error('Failed to send email:', emailError)
+        // Don't block the workflow if email fails
+      }
+
       alert(`Recording ${reviewForm.action === 'approve' ? 'approved' : reviewForm.action === 'retake' ? 'sent back for retake' : 'rejected'} successfully!`)
       setShowReviewModal(false)
       setReviewForm({ action: 'approve', comments: '' })

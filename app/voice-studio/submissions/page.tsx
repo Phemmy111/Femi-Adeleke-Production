@@ -163,6 +163,18 @@ export default function VolunteerSubmissionsPage() {
       console.error('Error submitting recording:', error)
       alert('Failed to submit recording')
     } else {
+      // Send email notification to admins
+      try {
+        await fetch('/api/email/new-submission', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ submissionId: recordingId }),
+        })
+      } catch (emailError) {
+        console.error('Failed to send email:', emailError)
+        // Don't block the workflow if email fails
+      }
+
       alert('Recording submitted successfully!')
       loadSavedRecordings(profile.id)
       loadSubmissions(profile.id)
