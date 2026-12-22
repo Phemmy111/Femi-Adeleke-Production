@@ -268,14 +268,17 @@ export default function SubmissionsPage() {
 
     setUploadingFeedback(true)
     try {
-      const fileName = `voice-feedback/${selectedSubmission.id}-${Date.now()}.webm`
+      const fileName = `feedback-${selectedSubmission.id}-${Date.now()}.webm`
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('voice-recordings')
-        .upload(fileName, recordedBlob)
+        .upload(fileName, recordedBlob, {
+          upsert: true,
+          contentType: 'audio/webm'
+        })
 
       if (uploadError) {
         console.error('Upload error:', uploadError)
-        alert('Failed to upload voice feedback')
+        alert(`Failed to upload voice feedback: ${uploadError.message}`)
         return
       }
 
