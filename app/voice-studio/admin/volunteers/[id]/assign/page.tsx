@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Save, ArrowLeft, User, Check } from 'lucide-react'
+import { Save, ArrowLeft, User, Check, ChevronDown, ChevronRight, Film } from 'lucide-react'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +13,9 @@ export default function VolunteerAssignPage() {
   const [volunteerId, setVolunteerId] = useState<string>('')
   const [volunteer, setVolunteer] = useState<any>(null)
   const [characters, setCharacters] = useState<any[]>([])
+  const [productions, setProductions] = useState<any[]>([])
   const [assignedCharacterIds, setAssignedCharacterIds] = useState<Set<string>>(new Set())
+  const [expandedProductions, setExpandedProductions] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -32,6 +34,7 @@ export default function VolunteerAssignPage() {
     if (volunteerId) {
       loadVolunteer()
       loadCharacters()
+      loadProductions()
     }
   }, [volunteerId])
 
@@ -59,6 +62,18 @@ export default function VolunteerAssignPage() {
       }
     } catch (error) {
       console.error('Failed to load characters:', error)
+    }
+  }
+
+  const loadProductions = async () => {
+    try {
+      const res = await fetch('/api/voice-studio/productions')
+      const data = await res.json()
+      if (res.ok) {
+        setProductions(Array.isArray(data) ? data : [])
+      }
+    } catch (error) {
+      console.error('Failed to load productions:', error)
     }
   }
 
@@ -90,6 +105,16 @@ export default function VolunteerAssignPage() {
       newSet.add(characterId)
     }
     setAssignedCharacterIds(newSet)
+  }
+
+  const toggleProduction = (productionId: string) => {
+    const newExpanded = new Set(expandedProductions)
+    if (newExpanded.has(productionId)) {
+      newExpanded.delete(productionId)
+    } else {
+      newExpanded.add(productionId)
+    }
+    setExpandedProductions(newExpanded)
   }
 
   const handleSave = async () => {
@@ -210,29 +235,75 @@ export default function VolunteerAssignPage() {
             Choose which characters this volunteer will voice. They will see dialogue lines for assigned characters in the recording studio.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {characters.map((character) => (
-              <button
-                key={character.id}
-                onClick={() => toggleCharacter(character.id)}
-                className={`p-4 rounded-xl border-2 text-left transition-colors ${
-                  assignedCharacterIds.has(character.id)
-                    ? 'bg-emerald-500/20 border-emerald-500'
-                    : 'bg-white/5 border-white/10 hover:bg-white/10'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold mb-1">{character.name}</h3>
-                    <p className="text-sm text-slate-400">{character.description}</p>
+          {productions.length === 0 ? (
+            <div className="text-center py-8 text-slate-400">
+              No productions with characters available
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {productions.map((production) => {
+                const productionCharacters = characters.filter((c: any) => c.production_id === production.id)
+                const isExpanded = expandedProductions.has(production.id)
+                const assignedCount = productionCharacters.filter((c: any) => assignedCharacterIds.has(c.id)).length
+
+                if (productionCharacters.length === 0) return null
+
+                return (
+                  <div key={production.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+                    <button
+                      onClick={() => toggleProduction(production.id)}
+                      className="w-full px-6 py-4 flex items-center justify-between hover:bg-white/10 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        {isExpanded ? <ChevronDown className="w-5 h-5 text-slate-400" /> : <ChevronRight className="w-5 h-5 text-slate-400" />}
+                        <Film className="w-5 h-5 text-emerald-400" />
+                        <div>
+                          <h3 className="font-semibold">{production.title}</h3>
+                          <p className="text-sm text-slate-400">
+                            {assignedCount} of {productionCharacters.length} character{productionCharacters.length !== 1 ? 's' : ''} assigned
+                          </p>
+                        </div>
+                      </div>
+                      {assignedCount > 0 && (
+                        <div className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-sm">
+                          <Check className="w-3 h-3" />
+                          {assignedCount}
+                        </div>
+                      )}
+                    </button>
+
+                    {isExpanded && (
+                      <div className="border-t border-white/10 p-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {productionCharacters.map((character) => (
+                            <button
+                              key={character.id}
+                              onClick={() => toggleCharacter(character.id)}
+                              className={`p-4 rounded-xl border-2 text-left transition-colors ${
+                                assignedCharacterIds.has(character.id)
+                                  ? 'bg-emerald-500/20 border-emerald-500'
+                                  : 'bg-white/5 border-white/10 hover:bg-white/10'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <h3 className="font-semibold mb-1">{character.name}</h3>
+                                  <p className="text-sm text-slate-400 line-clamp-2">{character.description}</p>
+                                </div>
+                                {assignedCharacterIds.has(character.id) && (
+                                  <Check className="w-5 h-5 text-emerald-400 flex-shrink-0 ml-2" />
+                                )}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  {assignedCharacterIds.has(character.id) && (
-                    <Check className="w-5 h-5 text-emerald-400" />
-                  )}
-                </div>
-              </button>
-            ))}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </div>
 
         <div className="flex gap-3 justify-end">
