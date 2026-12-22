@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Edit, Trash2, User, ToggleLeft, ToggleRight } from 'lucide-react'
+import { Plus, Edit, Trash2, User, ToggleLeft, ToggleRight, ChevronDown, ChevronRight, Film } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
@@ -14,6 +14,7 @@ export default function CharactersPage() {
   const [showModal, setShowModal] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
+  const [expandedProductions, setExpandedProductions] = useState<Set<string>>(new Set())
   const [formData, setFormData] = useState({
     production_id: '',
     name: '',
@@ -58,6 +59,16 @@ export default function CharactersPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const toggleProduction = (productionId: string) => {
+    const newExpanded = new Set(expandedProductions)
+    if (newExpanded.has(productionId)) {
+      newExpanded.delete(productionId)
+    } else {
+      newExpanded.add(productionId)
+    }
+    setExpandedProductions(newExpanded)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -192,7 +203,7 @@ export default function CharactersPage() {
 
         {productions.length === 0 ? (
           <div className="bg-white/5 border border-white/10 rounded-xl p-12 text-center">
-            <User className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+            <Film className="w-16 h-16 text-slate-600 mx-auto mb-4" />
             <h3 className="text-xl font-semibold mb-2">No productions yet</h3>
             <p className="text-slate-400 mb-4">Create a production first before adding characters</p>
             <Link
@@ -217,65 +228,97 @@ export default function CharactersPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {characters.map((character) => (
-            <div key={character.id} className="bg-white/5 border border-white/10 rounded-xl p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="w-16 h-16 bg-blue-500/20 rounded-lg flex items-center justify-center text-blue-400">
-                  <User className="w-8 h-8" />
-                </div>
-                <div className="flex gap-2">
+          <div className="space-y-4">
+            {productions.map((production) => {
+              const productionCharacters = characters.filter((c: any) => c.production_id === production.id)
+              const isExpanded = expandedProductions.has(production.id)
+
+              return (
+                <div key={production.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
                   <button
-                    onClick={() => toggleAvailableForApplication(character.id, character.is_available_for_application || false)}
-                    className={`px-3 py-2 rounded-lg text-sm transition-colors ${character.is_available_for_application ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-600 hover:bg-slate-500'}`}
-                    title={character.is_available_for_application ? 'Disable applications' : 'Enable applications'}
+                    onClick={() => toggleProduction(production.id)}
+                    className="w-full px-6 py-4 flex items-center justify-between hover:bg-white/10 transition-colors"
                   >
-                    {character.is_available_for_application ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                    <div className="flex items-center gap-3">
+                      {isExpanded ? <ChevronDown className="w-5 h-5 text-slate-400" /> : <ChevronRight className="w-5 h-5 text-slate-400" />}
+                      <Film className="w-5 h-5 text-emerald-400" />
+                      <div>
+                        <h3 className="font-semibold">{production.title}</h3>
+                        <p className="text-sm text-slate-400">{productionCharacters.length} character{productionCharacters.length !== 1 ? 's' : ''}</p>
+                      </div>
+                    </div>
                   </button>
-                  <button
-                    onClick={() => handleEdit(character)}
-                    className="px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm transition-colors"
-                    title="Edit character"
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setDeleteConfirm(character.id)}
-                    className="px-3 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors"
-                    title="Delete character"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+
+                  {isExpanded && (
+                    <div className="border-t border-white/10 p-4">
+                      {productionCharacters.length === 0 ? (
+                        <div className="text-center py-8 text-slate-400">
+                          No characters in this production yet
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {productionCharacters.map((character) => (
+                            <div key={character.id} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                              <div className="flex items-start justify-between mb-3">
+                                <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center text-blue-400">
+                                  <User className="w-6 h-6" />
+                                </div>
+                                <div className="flex gap-1">
+                                  <button
+                                    onClick={() => toggleAvailableForApplication(character.id, character.is_available_for_application || false)}
+                                    className={`px-2 py-1 rounded-lg text-xs transition-colors ${character.is_available_for_application ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-600 hover:bg-slate-500'}`}
+                                    title={character.is_available_for_application ? 'Disable applications' : 'Enable applications'}
+                                  >
+                                    {character.is_available_for_application ? <ToggleRight className="w-3 h-3" /> : <ToggleLeft className="w-3 h-3" />}
+                                  </button>
+                                  <button
+                                    onClick={() => handleEdit(character)}
+                                    className="px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded-lg text-xs transition-colors"
+                                    title="Edit character"
+                                  >
+                                    <Edit className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    onClick={() => setDeleteConfirm(character.id)}
+                                    className="px-2 py-1 bg-red-600 hover:bg-red-500 rounded-lg text-xs transition-colors"
+                                    title="Delete character"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </div>
+                              <h4 className="font-semibold mb-1">{character.name}</h4>
+                              {character.is_available_for_application && (
+                                <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-400 rounded-full text-xs mb-2">
+                                  <ToggleRight className="w-2 h-2" />
+                                  Available
+                                </div>
+                              )}
+                              <p className="text-sm text-slate-500 mb-2 line-clamp-2">{character.description}</p>
+                              
+                              <div className="space-y-1 text-xs">
+                                <div className="flex justify-between">
+                                  <span className="text-slate-400">Voice:</span>
+                                  <span className="text-slate-300 line-clamp-1">{character.voice_description}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-slate-400">Age:</span>
+                                  <span className="text-slate-300">{character.age_range}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-slate-400">Style:</span>
+                                  <span className="text-slate-300 line-clamp-1">{character.speaking_style}</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
-              <h3 className="text-xl font-semibold mb-1">{character.name}</h3>
-              <p className="text-sm text-slate-400 mb-2">
-                {productions.find((p: any) => p.id === character.production_id)?.title}
-              </p>
-              {character.is_available_for_application && (
-                <div className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-xs mb-2">
-                  <ToggleRight className="w-3 h-3" />
-                  Available for Application
-                </div>
-              )}
-              <p className="text-sm text-slate-500 mb-4">{character.description}</p>
-              
-              <div className="space-y-2 text-sm">
-                <div>
-                  <span className="text-slate-400">Voice:</span>
-                  <span className="ml-2">{character.voice_description}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Age:</span>
-                  <span className="ml-2">{character.age_range}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Style:</span>
-                  <span className="ml-2">{character.speaking_style}</span>
-                </div>
-              </div>
-            </div>
-          ))}
+              )
+            })}
           </div>
         )}
 
