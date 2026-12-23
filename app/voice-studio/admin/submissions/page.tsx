@@ -291,49 +291,25 @@ export default function SubmissionsPage() {
 
     setUploadingFeedback(true)
     try {
-      // Check if blob is valid
-      console.log('Blob size:', recordedBlob.size, 'Type:', recordedBlob.type)
-      
       if (recordedBlob.size === 0) {
         alert('Recording is empty. Please record again.')
         return
       }
 
-      // Use a simple filename without special characters
-      const fileName = `feedback_${selectedSubmission.id}_${Date.now()}.webm`
-      
-      console.log('Uploading to bucket: recordings, file:', fileName)
-      
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('recordings')
-        .upload(fileName, recordedBlob, {
-          contentType: 'audio/webm',
-          upsert: false
-        })
+      const formData = new FormData()
+      formData.append('audio', recordedBlob, `feedback_${selectedSubmission.id}_${Date.now()}.webm`)
+      formData.append('submission_id', selectedSubmission.id)
 
-      if (uploadError) {
-        console.error('Upload error details:', uploadError)
-        alert(`Failed to upload voice feedback: ${uploadError.message}\n\nDetails: ${JSON.stringify(uploadError)}`)
-        return
-      }
+      const response = await fetch('/api/voice-studio/admin/voice-feedback', {
+        method: 'POST',
+        body: formData,
+      })
 
-      console.log('Upload successful:', uploadData)
+      const result = await response.json()
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('recordings')
-        .getPublicUrl(fileName)
-
-      console.log('Public URL:', publicUrl)
-
-      // Update recording with voice feedback URL
-      const { error: updateError } = await supabase
-        .from('voice_recording_takes')
-        .update({ admin_voice_feedback_url: publicUrl })
-        .eq('id', selectedSubmission.id)
-
-      if (updateError) {
-        console.error('Update error:', updateError)
-        alert('Failed to save voice feedback to database')
+      if (!response.ok) {
+        console.error('Upload error details:', result)
+        alert(`Failed to upload voice feedback: ${result.error || 'Unknown error'}`)
         return
       }
 
