@@ -12,11 +12,15 @@ async function runAuphonicWithKey(apiKey: string, audioBlob: Blob, fileName: str
   formData.append('denoisemethod', 'speech_isolation')
   formData.append('denoiseamount', '0') // 0 = auto max AI reduction
   formData.append('deverb', 'true')
+  formData.append('dehum', 'true')
   formData.append('filtering', 'true')
+  formData.append('filtermethod', 'autoeq')
   formData.append('hipfilter', 'true')
   // Keep raw dynamics and volume for the Mixing Studio (no leveler/loudness drop)
   formData.append('leveler', 'false')
   formData.append('normloudness', 'false')
+  // Automatic silence cutting
+  formData.append('cut_mode', 'silence')
   formData.append('output_basename', 'cleaned')
   formData.append('action', 'start')
 
