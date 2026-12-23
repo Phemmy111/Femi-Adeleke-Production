@@ -268,23 +268,39 @@ export default function SubmissionsPage() {
 
     setUploadingFeedback(true)
     try {
-      const fileName = `feedback-${selectedSubmission.id}-${Date.now()}.webm`
+      // Check if blob is valid
+      console.log('Blob size:', recordedBlob.size, 'Type:', recordedBlob.type)
+      
+      if (recordedBlob.size === 0) {
+        alert('Recording is empty. Please record again.')
+        return
+      }
+
+      // Use a simple filename without special characters
+      const fileName = `feedback_${selectedSubmission.id}_${Date.now()}.webm`
+      
+      console.log('Uploading to bucket: voice-recordings, file:', fileName)
+      
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('voice-recordings')
         .upload(fileName, recordedBlob, {
-          upsert: true,
-          contentType: 'audio/webm'
+          contentType: 'audio/webm',
+          upsert: false
         })
 
       if (uploadError) {
-        console.error('Upload error:', uploadError)
-        alert(`Failed to upload voice feedback: ${uploadError.message}`)
+        console.error('Upload error details:', uploadError)
+        alert(`Failed to upload voice feedback: ${uploadError.message}\n\nDetails: ${JSON.stringify(uploadError)}`)
         return
       }
+
+      console.log('Upload successful:', uploadData)
 
       const { data: { publicUrl } } = supabase.storage
         .from('voice-recordings')
         .getPublicUrl(fileName)
+
+      console.log('Public URL:', publicUrl)
 
       // Update recording with voice feedback URL
       const { error: updateError } = await supabase
@@ -294,7 +310,7 @@ export default function SubmissionsPage() {
 
       if (updateError) {
         console.error('Update error:', updateError)
-        alert('Failed to save voice feedback')
+        alert('Failed to save voice feedback to database')
         return
       }
 
@@ -304,7 +320,7 @@ export default function SubmissionsPage() {
       alert('Voice feedback saved successfully!')
     } catch (error) {
       console.error('Error uploading voice feedback:', error)
-      alert('Failed to upload voice feedback')
+      alert(`Failed to upload voice feedback: ${error}`)
     } finally {
       setUploadingFeedback(false)
     }
