@@ -3978,6 +3978,7 @@ export default function MixingStudioPage() {
                     return
                   }
                   try {
+                    const { denoiseAudioBufferWithAI, normalizeAudioBufferLUFS } = await import('@/lib/audio-enhance')
                     const cleaned = await denoiseAudioBufferWithAI(audioBufferRef.current)
                     const normalized = normalizeAudioBufferLUFS(cleaned, -16)
                     audioBufferRef.current = normalized
