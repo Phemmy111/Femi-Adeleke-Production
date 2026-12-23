@@ -452,6 +452,8 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         const { data: newDialogue, error: createDialogueError } = await supabase
           .from('voice_dialogue_lines')
           .insert({
+            production_id: productionId,
+            episode_id: episodeId,
             scene_id: sceneId,
             character_id: characterId,
             yoruba_dialogue: dialogue.yoruba,
@@ -564,6 +566,8 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         const { data: newDialogue, error: createDialogueError } = await supabase
           .from('voice_dialogue_lines')
           .insert({
+            production_id: productionId,
+            episode_id: episodeId,
             scene_id: sceneId,
             character_id: characterId,
             yoruba_dialogue: dialogue.yoruba,
