@@ -1,5 +1,5 @@
 function getAppUrl(baseUrl?: string) {
-  const url = baseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://femiadelekeproduction.com'
+  const url = baseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://femi-adeleke-production.vercel.app'
   return url.replace(/\/+$/, '')
 }
 
