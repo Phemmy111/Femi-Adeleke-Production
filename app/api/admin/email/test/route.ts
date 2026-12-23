@@ -61,17 +61,17 @@ export async function POST(request: NextRequest) {
         
         <div style="margin-bottom: 15px;">
           <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">SMTP Host</div>
-          <div style="font-size: 16px; color: #ffffff;">smtp.gmail.com</div>
+          <div style="font-size: 16px; color: #ffffff;">${process.env.SMTP_HOST || 'smtp.gmail.com'}</div>
         </div>
         
         <div style="margin-bottom: 15px;">
           <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">SMTP Port</div>
-          <div style="font-size: 16px; color: #ffffff;">587</div>
+          <div style="font-size: 16px; color: #ffffff;">${process.env.SMTP_PORT || '587'}</div>
         </div>
         
         <div style="margin-bottom: 15px;">
           <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">Secure</div>
-          <div style="font-size: 16px; color: #ffffff;">Yes (TLS)</div>
+          <div style="font-size: 16px; color: #ffffff;">${process.env.SMTP_SECURE === 'true' ? 'Yes (SSL/TLS)' : 'STARTTLS'}</div>
         </div>
         
         <div>
@@ -111,12 +111,16 @@ export async function POST(request: NextRequest) {
     })
 
     if (!result.success) {
-      return NextResponse.json({ error: 'Failed to send test email' }, { status: 500 })
+      return NextResponse.json(
+        { error: result.error || 'Failed to send test email' },
+        { status: 500 }
+      )
     }
 
     return NextResponse.json({ success: true, messageId: result.messageId })
   } catch (error) {
     console.error('Test email error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const message = error instanceof Error ? error.message : 'Internal server error'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }

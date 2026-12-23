@@ -13,7 +13,7 @@ export async function sendEmail({
 }) {
   // Create transporter with environment variables
   // Only create when function is called, not at module level
-  const transporter = nodemailer.createTransporter({
+  const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port: parseInt(process.env.SMTP_PORT || '587'),
     secure: process.env.SMTP_SECURE === 'true',
@@ -35,7 +35,8 @@ export async function sendEmail({
     console.log('Email sent:', info.messageId)
     return { success: true, messageId: info.messageId }
   } catch (error) {
-    console.error('Email error:', error)
-    return { success: false, error }
+    const message = error instanceof Error ? error.message : String(error)
+    console.error('Email error:', message)
+    return { success: false, error: message }
   }
 }
