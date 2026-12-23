@@ -9,12 +9,14 @@ async function runAuphonicWithKey(apiKey: string, audioBlob: Blob, fileName: str
   formData.append('input_file', audioBlob, fileName)
   formData.append('title', `Voice Studio Clean - ${Date.now()}`)
   formData.append('denoise', 'true')
-  formData.append('denoiseamount', '12')
+  formData.append('denoisemethod', 'speech_isolation')
+  formData.append('denoiseamount', '0') // 0 = auto max AI reduction
   formData.append('deverb', 'true')
-  formData.append('leveler', 'true')
-  formData.append('normloudness', 'true')
-  formData.append('loudnesstarget', '-16')
+  formData.append('filtering', 'true')
   formData.append('hipfilter', 'true')
+  // Keep raw dynamics and volume for the Mixing Studio (no leveler/loudness drop)
+  formData.append('leveler', 'false')
+  formData.append('normloudness', 'false')
   formData.append('output_basename', 'cleaned')
   formData.append('action', 'start')
 
