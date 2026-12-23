@@ -1,0 +1,151 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { supabaseAdmin } from '@/lib/supabase'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+async function runAuphonicWithKey(apiKey: string, audioBlob: Blob, fileName: string) {
+  const formData = new FormData()
+  formData.append('input_file', audioBlob, fileName)
+  formData.append('title', `Voice Studio Clean - ${Date.now()}`)
+  formData.append('denoise', 'true')
+  formData.append('denoiseamount', '12')
+  formData.append('deverb', 'true')
+  formData.append('leveler', 'true')
+  formData.append('normloudness', 'true')
+  formData.append('loudnesstarget', '-16')
+  formData.append('hipfilter', 'true')
+  formData.append('output_basename', 'cleaned')
+  formData.append('action', 'start')
+
+  // Create & start production in one call
+  const createRes = await fetch('https://auphonic.com/api/simple/productions.json', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: formData,
+  })
+
+  if (!createRes.ok) {
+    const errText = await createRes.text()
+    throw new Error(`Auphonic HTTP ${createRes.status}: ${errText}`)
+  }
+
+  const createJson = await createRes.json()
+  const uuid = createJson?.data?.uuid
+  if (!uuid) {
+    throw new Error('Auphonic did not return a production UUID')
+  }
+
+  // Poll until Done (status === 3) or Error (status === 9 / 11 / 12 / 13)
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 1500))
+    const statusRes = await fetch(`https://auphonic.com/api/production/${uuid}.json`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    })
+    if (!statusRes.ok) continue
+    const statusJson = await statusRes.json()
+    const prod = statusJson?.data
+    if (!prod) continue
+
+    if (prod.status === 3) {
+      const outputUrl = prod.output_files?.[0]?.download_url
+      if (!outputUrl) throw new Error('Auphonic finished without an output file')
+
+      const audioRes = await fetch(outputUrl, {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      })
+      if (!audioRes.ok) throw new Error(`Failed to download cleaned audio: ${audioRes.status}`)
+      return await audioRes.arrayBuffer()
+    }
+
+    if ([9, 11, 12, 13].includes(prod.status)) {
+      throw new Error(`Auphonic processing failed: ${prod.error_message || prod.status_string}`)
+    }
+  }
+
+  throw new Error('Auphonic processing timed out')
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const formData = await req.formData()
+    const audio = formData.get('audio') as File | null
+    if (!audio || audio.size === 0) {
+      return NextResponse.json({ error: 'Audio file is required' }, { status: 400 })
+    }
+
+    // Load active keys ordered by priority, plus optional env fallback
+    const { data: dbKeys } = await supabaseAdmin
+      .from('voice_auphonic_keys')
+      .select('id, label, api_key')
+      .eq('is_active', true)
+      .order('priority', { ascending: true })
+      .order('created_at', { ascending: true })
+
+    const candidates: Array<{ id: string | null; label: string; api_key: string }> = [
+      ...(dbKeys || []),
+    ]
+    if (process.env.AUPHONIC_API_KEY) {
+      candidates.push({
+        id: null,
+        label: 'ENV AUPHONIC_API_KEY',
+        api_key: process.env.AUPHONIC_API_KEY,
+      })
+    }
+
+    if (candidates.length === 0) {
+      return NextResponse.json(
+        { error: 'No active Auphonic API keys configured. Add one in Admin → Auphonic Keys.' },
+        { status: 400 }
+      )
+    }
+
+    const errors: string[] = []
+    for (const candidate of candidates) {
+      try {
+        const cleanedBuffer = await runAuphonicWithKey(
+          candidate.api_key,
+          audio,
+          audio.name || 'recording.wav'
+        )
+
+        if (candidate.id) {
+          await supabaseAdmin
+            .from('voice_auphonic_keys')
+            .update({ last_used_at: new Date().toISOString(), last_error: null })
+            .eq('id', candidate.id)
+        }
+
+        return new NextResponse(cleanedBuffer, {
+          status: 200,
+          headers: {
+            'Content-Type': 'audio/wav',
+            'X-Auphonic-Key-Label': candidate.label,
+          },
+        })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        errors.push(`${candidate.label}: ${msg}`)
+        if (candidate.id) {
+          await supabaseAdmin
+            .from('voice_auphonic_keys')
+            .update({ last_error: msg })
+            .eq('id', candidate.id)
+        }
+      }
+    }
+
+    return NextResponse.json(
+      { error: `All Auphonic keys failed:\n${errors.join('\n')}` },
+      { status: 502 }
+    )
+  } catch (error) {
+    console.error('AI enhance error:', error)
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}

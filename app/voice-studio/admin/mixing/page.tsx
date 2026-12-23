@@ -3998,9 +3998,76 @@ export default function MixingStudioPage() {
                     alert(`Failed to run AI Clean: ${err instanceof Error ? err.message : err}`)
                   }
                 }}
-                className="w-full px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-semibold transition-colors"
+                className="w-full px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-semibold transition-colors mb-2"
               >
-                ✨ Run AI Phone-to-Studio Clean
+                ✨ Run AI Phone-to-Studio Clean (Free)
+              </button>
+              <button
+                onClick={async () => {
+                  if (!audioBufferRef.current) {
+                    alert('Please load a recording first.')
+                    return
+                  }
+                  try {
+                    // Encode current AudioBuffer to WAV Blob for Auphonic
+                    const buf = audioBufferRef.current
+                    const numChannels = buf.numberOfChannels
+                    const length = buf.length * numChannels * 2 + 44
+                    const ab = new ArrayBuffer(length)
+                    const view = new DataView(ab)
+                    const writeStr = (off: number, s: string) => {
+                      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i))
+                    }
+                    writeStr(0, 'RIFF')
+                    view.setUint32(4, length - 8, true)
+                    writeStr(8, 'WAVE')
+                    writeStr(12, 'fmt ')
+                    view.setUint32(16, 16, true)
+                    view.setUint16(20, 1, true)
+                    view.setUint16(22, numChannels, true)
+                    view.setUint32(24, buf.sampleRate, true)
+                    view.setUint32(28, buf.sampleRate * numChannels * 2, true)
+                    view.setUint16(32, numChannels * 2, true)
+                    view.setUint16(34, 16, true)
+                    writeStr(36, 'data')
+                    view.setUint32(40, length - 44, true)
+                    let offset = 44
+                    for (let i = 0; i < buf.length; i++) {
+                      for (let ch = 0; ch < numChannels; ch++) {
+                        const s = Math.max(-1, Math.min(1, buf.getChannelData(ch)[i]))
+                        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true)
+                        offset += 2
+                      }
+                    }
+
+                    const formData = new FormData()
+                    formData.append('audio', new Blob([ab], { type: 'audio/wav' }), 'recording.wav')
+
+                    const res = await fetch('/api/voice-studio/admin/ai-enhance', {
+                      method: 'POST',
+                      body: formData,
+                    })
+
+                    if (!res.ok) {
+                      const err = await res.json().catch(() => ({}))
+                      throw new Error(err.error || `HTTP ${res.status}`)
+                    }
+
+                    const cleanedArrayBuffer = await res.arrayBuffer()
+                    const ctx = audioContextRef.current || new (window.AudioContext || (window as any).webkitAudioContext)()
+                    audioContextRef.current = ctx
+                    const decoded = await ctx.decodeAudioData(cleanedArrayBuffer)
+                    audioBufferRef.current = decoded
+                    setDuration(decoded.duration)
+                    alert('☁️ Auphonic Cloud AI Clean applied! Press Play to preview.')
+                  } catch (err) {
+                    console.error('Cloud AI Clean error:', err)
+                    alert(`Cloud AI Clean failed: ${err instanceof Error ? err.message : err}`)
+                  }
+                }}
+                className="w-full px-3 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm font-semibold transition-colors"
+              >
+                ☁️ Run Cloud AI Clean (Auphonic)
               </button>
             </div>
 
