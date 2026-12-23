@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { normalizeAudioBufferLUFS } from '@/lib/audio-enhance'
 import { Download, Package, FileAudio, CheckCircle, Clock, RefreshCw, Settings, Upload, Youtube, Radio, HardDrive, FolderOpen, Music2, FileText, Share2, Play, CheckSquare, ChevronDown, ChevronRight } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -502,7 +503,8 @@ export default function ExportPage() {
     source.start(0)
     const renderedBuffer = await offlineCtx.startRendering()
 
-    return renderedBuffer
+    // Normalize to target LUFS with -1 dBTP brickwall limiter
+    return normalizeAudioBufferLUFS(renderedBuffer, parseFloat(targetLUFS) || -16)
   }
 
   const audioBufferToWav = (buffer: AudioBuffer) => {

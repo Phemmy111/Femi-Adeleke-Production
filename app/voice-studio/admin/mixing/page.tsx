@@ -3963,6 +3963,46 @@ export default function MixingStudioPage() {
           </div>
 
           <div className="space-y-3">
+            <div className="bg-gradient-to-r from-purple-900/40 to-emerald-900/30 border border-purple-500/40 rounded-lg p-3">
+              <h4 className="text-sm font-semibold mb-1 text-emerald-300 flex items-center gap-2">
+                <Sparkles className="w-4 h-4" />
+                AI Phone-to-Studio Clean (Free In-Browser)
+              </h4>
+              <p className="text-xs text-slate-300 mb-3">
+                Runs neural speech enhancement (RNNoise WASM) to remove background noise, normalizes loudness to -16 LUFS, and applies studio voice FX.
+              </p>
+              <button
+                onClick={async () => {
+                  if (!audioBufferRef.current) {
+                    alert('Please load a recording first.')
+                    return
+                  }
+                  try {
+                    const cleaned = await denoiseAudioBufferWithAI(audioBufferRef.current)
+                    const normalized = normalizeAudioBufferLUFS(cleaned, -16)
+                    audioBufferRef.current = normalized
+                    setDuration(normalized.duration)
+                    setFxEnabled(prev => ({
+                      ...prev,
+                      denoise: true,
+                      dereverb: true,
+                      eq: true,
+                      deesser: true,
+                      autoLeveling: true,
+                      compression: true,
+                    }))
+                    alert('AI Phone-to-Studio Clean applied! Press Play to preview.')
+                  } catch (err) {
+                    console.error('AI Clean error:', err)
+                    alert(`Failed to run AI Clean: ${err instanceof Error ? err.message : err}`)
+                  }
+                }}
+                className="w-full px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-semibold transition-colors"
+              >
+                ✨ Run AI Phone-to-Studio Clean
+              </button>
+            </div>
+
             <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
               <h4 className="text-sm font-medium mb-2 text-purple-400">AI Mixing Presets</h4>
               <p className="text-xs text-slate-400 mb-3">Let AI analyze your audio and apply optimal settings</p>
