@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { sendEmail } from '@/lib/email'
+import { generateNewVolunteerEmail } from '@/lib/email-templates'
 
 export async function GET(req: NextRequest) {
   try {
@@ -42,6 +44,39 @@ export async function POST(req: NextRequest) {
     if (error) {
       console.error('Profile creation error:', error)
       throw error
+    }
+
+    // Notify all active admins about the new volunteer registration
+    try {
+      const { data: admins } = await supabaseAdmin
+        .from('admins')
+        .select('email')
+        .eq('is_active', true)
+
+      if (admins && admins.length > 0) {
+        const html = generateNewVolunteerEmail({
+          volunteerName: data.full_name || body.full_name || 'New Volunteer',
+          email: data.email || body.email,
+          whatsappNumber: data.whatsapp_number || body.whatsapp_number,
+          gender: data.gender || body.gender,
+          voiceType: data.voice_type || body.voice_type,
+          experience: data.experience || body.experience,
+          registeredAt: data.created_at || new Date().toISOString(),
+          baseUrl: req.nextUrl.origin,
+        })
+
+        await Promise.allSettled(
+          admins.map((admin) =>
+            sendEmail({
+              to: admin.email,
+              subject: `🎭 New Volunteer Application - ${data.full_name || 'New Applicant'}`,
+              html,
+            })
+          )
+        )
+      }
+    } catch (emailErr) {
+      console.error('Failed to send new volunteer notification:', emailErr)
     }
 
     console.log('Profile created successfully:', data)
