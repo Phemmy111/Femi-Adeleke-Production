@@ -4,23 +4,62 @@ import { supabaseAdmin } from '@/lib/supabase'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-async function runAuphonicWithKey(apiKey: string, audioBlob: Blob, fileName: string) {
+interface AuphonicOptions {
+  denoise?: boolean
+  denoiseMethod?: 'speech_isolation' | 'dynamic' | 'classic'
+  denoiseAmount?: number // 0 = auto, or dB value like 6, 12, 18, 24, 30
+  deverb?: boolean
+  dehum?: boolean
+  filtering?: boolean // auto-eq + high-pass filter
+  hipfilter?: boolean
+  leveler?: boolean
+  normloudness?: boolean
+  loudnessTarget?: number // e.g. -14, -16, -18, -23
+  cutSilence?: boolean
+}
+
+async function runAuphonicWithKey(
+  apiKey: string,
+  audioBlob: Blob,
+  fileName: string,
+  options: AuphonicOptions = {}
+) {
   const formData = new FormData()
   formData.append('input_file', audioBlob, fileName)
   formData.append('title', `Voice Studio Clean - ${Date.now()}`)
-  formData.append('denoise', 'true')
-  formData.append('denoisemethod', 'speech_isolation')
-  formData.append('denoiseamount', '0') // 0 = auto max AI reduction
-  formData.append('deverb', 'true')
-  formData.append('dehum', 'true')
-  formData.append('filtering', 'true')
-  formData.append('filtermethod', 'autoeq')
-  formData.append('hipfilter', 'true')
-  // Keep raw dynamics and volume for the Mixing Studio (no leveler/loudness drop)
-  formData.append('leveler', 'false')
-  formData.append('normloudness', 'false')
-  // Automatic silence cutting
-  formData.append('cut_mode', 'silence')
+
+  if (options.denoise !== false) {
+    formData.append('denoise', 'true')
+    formData.append('denoisemethod', options.denoiseMethod || 'speech_isolation')
+    formData.append('denoiseamount', String(options.denoiseAmount ?? 0))
+  } else {
+    formData.append('denoise', 'false')
+  }
+
+  formData.append('deverb', options.deverb ? 'true' : 'false')
+  formData.append('dehum', options.dehum ? 'true' : 'false')
+
+  if (options.filtering) {
+    formData.append('filtering', 'true')
+    formData.append('filtermethod', 'autoeq')
+  } else {
+    formData.append('filtering', 'false')
+  }
+
+  formData.append('hipfilter', options.hipfilter ? 'true' : 'false')
+  formData.append('leveler', options.leveler ? 'true' : 'false')
+
+  if (options.normloudness) {
+    formData.append('normloudness', 'true')
+    formData.append('loudnesstarget', String(options.loudnessTarget ?? -16))
+  } else {
+    formData.append('normloudness', 'false')
+  }
+
+  if (options.cutSilence) {
+    formData.append('cut_mode', 'silence')
+  }
+
   formData.append('output_basename', 'cleaned')
   formData.append('action', 'start')
 
@@ -82,6 +121,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Audio file is required' }, { status: 400 })
     }
 
+    let options: AuphonicOptions = {
+      denoise: true,
+      denoiseMethod: 'speech_isolation',
+      denoiseAmount: 0,
+      deverb: true,
+      dehum: true,
+      filtering: true,
+      hipfilter: true,
+      leveler: false,
+      normloudness: false,
+      loudnessTarget: -16,
+      cutSilence: false,
+    }
+    const rawOptions = formData.get('options')
+    if (typeof rawOptions === 'string' && rawOptions.trim()) {
+      try {
+        options = { ...options, ...JSON.parse(rawOptions) }
+      } catch {
+        // Fallback to defaults if malformed JSON
+      }
+    }
+
     // Load active keys ordered by priority, plus optional env fallback
     const { data: dbKeys } = await supabaseAdmin
       .from('voice_auphonic_keys')
@@ -114,7 +175,8 @@ export async function POST(req: NextRequest) {
         const cleanedBuffer = await runAuphonicWithKey(
           candidate.api_key,
           audio,
-          audio.name || 'recording.wav'
+          audio.name || 'recording.wav',
+          options
         )
 
         if (candidate.id) {

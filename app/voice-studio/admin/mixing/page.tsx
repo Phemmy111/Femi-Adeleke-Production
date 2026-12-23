@@ -121,6 +121,19 @@ export default function MixingStudioPage() {
   const [aiDenoiseEnabled, setAiDenoiseEnabled] = useState(false)
   const [aiMixingPreset, setAiMixingPreset] = useState<string | null>(null)
   const [isAnalyzingAudio, setIsAnalyzingAudio] = useState(false)
+  const [auphonicOptions, setAuphonicOptions] = useState({
+    denoise: true,
+    denoiseMethod: 'speech_isolation' as 'speech_isolation' | 'dynamic' | 'classic',
+    denoiseAmount: 0, // 0 = auto max
+    deverb: true,
+    dehum: true,
+    filtering: true,
+    hipfilter: true,
+    leveler: false,
+    normloudness: false,
+    loudnessTarget: -16,
+    cutSilence: false,
+  })
 
   const applyAiMixingPreset = async (presetType: 'voice' | 'music' | 'podcast' | 'cinematic') => {
     setIsAnalyzingAudio(true)
@@ -4042,6 +4055,7 @@ export default function MixingStudioPage() {
 
                     const formData = new FormData()
                     formData.append('audio', new Blob([ab], { type: 'audio/wav' }), 'recording.wav')
+                    formData.append('options', JSON.stringify(auphonicOptions))
 
                     const res = await fetch('/api/voice-studio/admin/ai-enhance', {
                       method: 'POST',
@@ -4069,6 +4083,126 @@ export default function MixingStudioPage() {
               >
                 ☁️ Run Cloud AI Clean (Auphonic)
               </button>
+
+              <div className="mt-3 pt-3 border-t border-white/10 space-y-2 text-xs">
+                <div className="text-slate-300 font-medium">Auphonic Features</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.denoise}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, denoise: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    AI Denoise
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.deverb}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, deverb: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    De-reverb
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.dehum}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, dehum: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    De-hum
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.filtering}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, filtering: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    Auto-EQ
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.hipfilter}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, hipfilter: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    High-pass Filter
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.cutSilence}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, cutSilence: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    Cut Silence
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.leveler}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, leveler: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    Leveler (Comp)
+                  </label>
+                  <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={auphonicOptions.normloudness}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, normloudness: e.target.checked }))}
+                      className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                    />
+                    Normalize LUFS
+                  </label>
+                </div>
+
+                {auphonicOptions.denoise && (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <select
+                      value={auphonicOptions.denoiseMethod}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, denoiseMethod: e.target.value as 'speech_isolation' | 'dynamic' | 'classic' }))}
+                      className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-slate-200 text-xs"
+                    >
+                      <option value="speech_isolation">Speech Isolation</option>
+                      <option value="dynamic">Dynamic AI</option>
+                      <option value="classic">Classic</option>
+                    </select>
+                    <select
+                      value={auphonicOptions.denoiseAmount}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, denoiseAmount: Number(e.target.value) }))}
+                      className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-slate-200 text-xs"
+                    >
+                      <option value={0}>Auto Max</option>
+                      <option value={6}>6 dB</option>
+                      <option value={12}>12 dB</option>
+                      <option value={18}>18 dB</option>
+                      <option value={24}>24 dB</option>
+                      <option value={30}>30 dB</option>
+                    </select>
+                  </div>
+                )}
+
+                {auphonicOptions.normloudness && (
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-slate-400">Loudness Target:</span>
+                    <select
+                      value={auphonicOptions.loudnessTarget}
+                      onChange={(e) => setAuphonicOptions(o => ({ ...o, loudnessTarget: Number(e.target.value) }))}
+                      className="px-2 py-1 bg-slate-900 border border-slate-700 rounded text-slate-200 text-xs"
+                    >
+                      <option value={-14}>-14 LUFS</option>
+                      <option value={-16}>-16 LUFS</option>
+                      <option value={-18}>-18 LUFS</option>
+                      <option value={-23}>-23 LUFS</option>
+                    </select>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="bg-[#0d0d1a] border border-purple-500/30 rounded-lg p-3">
