@@ -76,11 +76,12 @@ export default function SubmissionsPage() {
       .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
 
-    // Helper to resolve production ID even when episode_id or episode.production_id is missing
+    // Helper to resolve production ID, preferring dialogue_line/character over episode
+    // so lines mistakenly linked to a legacy episode still appear under the right production
     const getProductionId = (s: any) =>
-      s.dialogue_line?.episode?.production_id ||
       s.dialogue_line?.production_id ||
       s.dialogue_line?.character?.production_id ||
+      s.dialogue_line?.episode?.production_id ||
       null
 
     // Fetch production data separately and merge
@@ -130,9 +131,9 @@ export default function SubmissionsPage() {
   const groupedSubmissions = () => {
     const getProductionId = (s: any) =>
       s.resolved_production_id ||
-      s.dialogue_line?.episode?.production_id ||
       s.dialogue_line?.production_id ||
       s.dialogue_line?.character?.production_id ||
+      s.dialogue_line?.episode?.production_id ||
       'unknown'
 
     const filtered = selectedProduction === 'all' 
