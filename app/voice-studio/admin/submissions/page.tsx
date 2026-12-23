@@ -76,8 +76,15 @@ export default function SubmissionsPage() {
       .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
 
+    // Helper to resolve production ID even when episode_id or episode.production_id is missing
+    const getProductionId = (s: any) =>
+      s.dialogue_line?.episode?.production_id ||
+      s.dialogue_line?.production_id ||
+      s.dialogue_line?.character?.production_id ||
+      null
+
     // Fetch production data separately and merge
-    const productionIds = [...new Set((data || []).map(s => s.dialogue_line?.episode?.production_id).filter(Boolean))]
+    const productionIds = [...new Set((data || []).map(getProductionId).filter(Boolean))]
     let productionsMap: any = {}
     if (productionIds.length > 0) {
       const { data: prods } = await supabase
@@ -90,19 +97,22 @@ export default function SubmissionsPage() {
     // Merge production data into submissions and handle video clips
     const submissionsWithProduction = (data || []).map(s => {
       const dialogueLine = s.dialogue_line
-      const episodeProductionId = dialogueLine?.episode?.production_id
+      const resolvedProductionId = getProductionId(s)
+      const resolvedProduction = resolvedProductionId ? (productionsMap[resolvedProductionId] || null) : null
       
       // Use reference_video_url from recording take, then fallback to scene video_url
       const videoUrl = s.reference_video_url || dialogueLine?.scene?.video_url
       
       return {
         ...s,
+        resolved_production_id: resolvedProductionId,
         dialogue_line: {
           ...dialogueLine,
-          episode: {
-            ...dialogueLine?.episode,
-            production: productionsMap[episodeProductionId] || null
-          },
+          production: resolvedProduction,
+          episode: dialogueLine?.episode ? {
+            ...dialogueLine.episode,
+            production: resolvedProduction
+          } : null,
           video_clip: videoUrl ? { video_url: videoUrl } : null
         }
       }
@@ -118,20 +128,30 @@ export default function SubmissionsPage() {
 
   // Group submissions hierarchically
   const groupedSubmissions = () => {
+    const getProductionId = (s: any) =>
+      s.resolved_production_id ||
+      s.dialogue_line?.episode?.production_id ||
+      s.dialogue_line?.production_id ||
+      s.dialogue_line?.character?.production_id ||
+      'unknown'
+
     const filtered = selectedProduction === 'all' 
       ? submissions 
-      : submissions.filter(s => s.dialogue_line?.episode?.production_id === selectedProduction)
+      : submissions.filter(s => getProductionId(s) === selectedProduction)
 
     const grouped: any = {}
 
     filtered.forEach(submission => {
       const volunteerId = submission.volunteer_id
       const volunteerName = submission.volunteer?.full_name || 'Unknown'
-      const productionId = submission.dialogue_line?.episode?.production_id
-      const productionName = submission.dialogue_line?.episode?.production?.title || 'Unknown'
-      const episodeId = submission.dialogue_line?.episode_id
+      const productionId = getProductionId(submission)
+      const productionName =
+        submission.dialogue_line?.episode?.production?.title ||
+        submission.dialogue_line?.production?.title ||
+        'Unknown'
+      const episodeId = submission.dialogue_line?.episode_id || 'unknown'
       const episodeName = submission.dialogue_line?.episode?.title || 'Unknown'
-      const sceneId = submission.dialogue_line?.scene_id
+      const sceneId = submission.dialogue_line?.scene_id || 'unknown'
       const sceneName = submission.dialogue_line?.scene?.name || submission.dialogue_line?.scene?.scene_number || 'Unknown'
 
       if (!grouped[productionId]) {
