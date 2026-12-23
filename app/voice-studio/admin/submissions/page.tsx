@@ -78,18 +78,24 @@ export default function SubmissionsPage() {
 
     // Fetch production data separately and merge
     const productionIds = [...new Set((data || []).map(s => s.dialogue_line?.episode?.production_id).filter(Boolean))]
+    console.log('Production IDs from submissions:', productionIds)
     let productionsMap: any = {}
     if (productionIds.length > 0) {
       const { data: prods } = await supabase
         .from('voice_productions')
         .select('*')
         .in('id', productionIds)
+      console.log('Fetched productions:', prods)
       productionsMap = (prods || []).reduce((acc: any, p: any) => ({ ...acc, [p.id]: p }), {})
+      console.log('Productions map:', productionsMap)
     }
 
     // Merge production data into submissions and handle video clips
     const submissionsWithProduction = (data || []).map(s => {
       const dialogueLine = s.dialogue_line
+      const episodeProductionId = dialogueLine?.episode?.production_id
+      console.log('Submission:', s.id, 'Episode production_id:', episodeProductionId, 'Matched production:', productionsMap[episodeProductionId]?.title)
+      
       // Use reference_video_url from recording take, then fallback to scene video_url
       const videoUrl = s.reference_video_url || dialogueLine?.scene?.video_url
       
@@ -99,7 +105,7 @@ export default function SubmissionsPage() {
           ...dialogueLine,
           episode: {
             ...dialogueLine?.episode,
-            production: productionsMap[dialogueLine?.episode?.production_id] || null
+            production: productionsMap[episodeProductionId] || null
           },
           video_clip: videoUrl ? { video_url: videoUrl } : null
         }
