@@ -369,6 +369,21 @@ export default function VolunteerSubmissionsPage() {
                         </div>
                       )}
 
+                      {recording.admin_voice_feedback_url && (
+                        <div className="bg-[#0a0a1a] rounded-lg p-3 mb-2">
+                          <p className="text-sm font-medium mb-2 flex items-center gap-2 text-amber-400">
+                            <AudioLines className="w-4 h-4" />
+                            Admin Voice Feedback:
+                          </p>
+                          <audio
+                            controls
+                            src={recording.admin_voice_feedback_url}
+                            className="w-full"
+                            style={{ height: '40px' }}
+                          />
+                        </div>
+                      )}
+
                       {recording.audio_url ? (
                         <div className="bg-[#0a0a1a] rounded-lg p-3 mb-2">
                           <audio
