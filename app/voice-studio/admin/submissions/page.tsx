@@ -60,7 +60,7 @@ export default function SubmissionsPage() {
       .order('created_at', { ascending: false })
     setProductions(prods || [])
 
-    // Load submissions with full relations
+    // Load submissions with full relations including production
     const { data, error } = await supabase
       .from('voice_recording_takes')
       .select(`
@@ -69,23 +69,15 @@ export default function SubmissionsPage() {
           *,
           character:voice_characters(*),
           scene:voice_scenes(*),
-          episode:voice_episodes(*)
+          episode:voice_episodes(
+            *,
+            production:voice_productions(*)
+          )
         ),
         volunteer:voice_profiles(*)
       `)
       .in('status', ['submitted', 'under_review', 'approved', 'rejected'])
       .order('created_at', { ascending: false })
-
-    // Fetch production data separately and merge
-    const productionIds = [...new Set((data || []).map(s => s.dialogue_line?.episode?.production_id).filter(Boolean))]
-    let productionsMap: any = {}
-    if (productionIds.length > 0) {
-      const { data: prods } = await supabase
-        .from('voice_productions')
-        .select('*')
-        .in('id', productionIds)
-      productionsMap = (prods || []).reduce((acc: any, p: any) => ({ ...acc, [p.id]: p }), {})
-    }
 
     // Merge production data into submissions and handle video clips
     const submissionsWithProduction = (data || []).map(s => {
@@ -97,10 +89,6 @@ export default function SubmissionsPage() {
         ...s,
         dialogue_line: {
           ...dialogueLine,
-          episode: {
-            ...dialogueLine?.episode,
-            production: productionsMap[dialogueLine?.episode?.production_id] || null
-          },
           video_clip: videoUrl ? { video_url: videoUrl } : null
         }
       }
@@ -118,14 +106,14 @@ export default function SubmissionsPage() {
   const groupedSubmissions = () => {
     const filtered = selectedProduction === 'all' 
       ? submissions 
-      : submissions.filter(s => s.dialogue_line?.episode?.production_id === selectedProduction)
+      : submissions.filter(s => s.dialogue_line?.episode?.production?.id === selectedProduction)
 
     const grouped: any = {}
 
     filtered.forEach(submission => {
       const volunteerId = submission.volunteer_id
       const volunteerName = submission.volunteer?.full_name || 'Unknown'
-      const productionId = submission.dialogue_line?.episode?.production_id
+      const productionId = submission.dialogue_line?.episode?.production?.id
       const productionName = submission.dialogue_line?.episode?.production?.title || 'Unknown'
       const episodeId = submission.dialogue_line?.episode_id
       const episodeName = submission.dialogue_line?.episode?.title || 'Unknown'
