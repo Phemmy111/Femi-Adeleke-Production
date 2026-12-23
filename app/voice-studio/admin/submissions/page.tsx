@@ -279,10 +279,10 @@ export default function SubmissionsPage() {
       // Use a simple filename without special characters
       const fileName = `feedback_${selectedSubmission.id}_${Date.now()}.webm`
       
-      console.log('Uploading to bucket: voice-recordings, file:', fileName)
+      console.log('Uploading to bucket: recordings, file:', fileName)
       
       const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('voice-recordings')
+        .from('recordings')
         .upload(fileName, recordedBlob, {
           contentType: 'audio/webm',
           upsert: false
@@ -297,7 +297,7 @@ export default function SubmissionsPage() {
       console.log('Upload successful:', uploadData)
 
       const { data: { publicUrl } } = supabase.storage
-        .from('voice-recordings')
+        .from('recordings')
         .getPublicUrl(fileName)
 
       console.log('Public URL:', publicUrl)
