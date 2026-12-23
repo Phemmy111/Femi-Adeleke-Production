@@ -444,7 +444,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         const dialogueSignature = `${characterId}_${sceneId}_${dialogue.yoruba}_${dialogue.english}`.replace(/\s+/g, ' ')
         if (existingDialogueSignatures.has(dialogueSignature)) {
           result.summary.dialogueLinesSkipped++
-          log(`Skipping duplicate dialogue for ${dialogue.character}`)
+          log(`Skipping duplicate dialogue for ${dialogue.character} - signature: ${dialogueSignature}`)
           continue
         }
 
@@ -558,7 +558,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
         const dialogueSignature = `${characterId}_${sceneId}_${dialogue.yoruba}_${dialogue.english}`.replace(/\s+/g, ' ')
         if (existingDialogueSignatures.has(dialogueSignature)) {
           result.summary.dialogueLinesSkipped++
-          log(`Skipping duplicate dialogue for ${dialogue.character}`)
+          log(`Skipping duplicate dialogue for ${dialogue.character} - signature: ${dialogueSignature}`)
           continue
         }
 
@@ -593,6 +593,7 @@ async function importToDatabase(analysis: any, existingProductionId: string | nu
     log(`Import complete. Summary:`, result.summary)
     log(`Total errors: ${result.errors.length}`)
     result.debugLog = debugLog
+    console.log('Import result:', JSON.stringify(result, null, 2))
     return result
   } catch (error) {
     log(`ERROR: Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`)

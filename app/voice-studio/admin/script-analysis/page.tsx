@@ -393,7 +393,7 @@ export default function ScriptAnalysisPage() {
                       className="px-3 py-1 bg-emerald-600/20 text-emerald-400 rounded-full text-sm"
                     >
                       {char.name}
-                      {char.isNew && ' (new)'}
+                      {char.isNew === true && ' (new)'}
                     </span>
                   ))}
                 </div>
