@@ -22,9 +22,9 @@ export async function GET() {
     }))
 
     return NextResponse.json({ keys: masked })
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to fetch Auphonic keys:', error)
-    return NextResponse.json({ error: 'Failed to fetch keys' }, { status: 500 })
+    return NextResponse.json({ error: error?.message || 'Failed to fetch keys' }, { status: 500 })
   }
 }
 
@@ -48,9 +48,9 @@ export async function POST(req: NextRequest) {
 
     if (error) throw error
     return NextResponse.json({ key: data })
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to add Auphonic key:', error)
-    return NextResponse.json({ error: 'Failed to add key' }, { status: 500 })
+    return NextResponse.json({ error: error?.message || 'Failed to add key' }, { status: 500 })
   }
 }
 
@@ -75,9 +75,9 @@ export async function PATCH(req: NextRequest) {
 
     if (error) throw error
     return NextResponse.json({ key: data })
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to update Auphonic key:', error)
-    return NextResponse.json({ error: 'Failed to update key' }, { status: 500 })
+    return NextResponse.json({ error: error?.message || 'Failed to update key' }, { status: 500 })
   }
 }
 
@@ -96,8 +96,8 @@ export async function DELETE(req: NextRequest) {
 
     if (error) throw error
     return NextResponse.json({ success: true })
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to delete Auphonic key:', error)
-    return NextResponse.json({ error: 'Failed to delete key' }, { status: 500 })
+    return NextResponse.json({ error: error?.message || 'Failed to delete key' }, { status: 500 })
   }
 }

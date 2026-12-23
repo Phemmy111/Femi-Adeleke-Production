@@ -48,6 +48,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { icon: Mail, label: 'Email Automation', href: '/voice-studio/admin/email' },
     { icon: Sparkles, label: 'AI Script Analysis', href: '/voice-studio/admin/script-analysis' },
     { icon: Bot, label: 'AI Providers', href: '/voice-studio/admin/ai-providers' },
+    { icon: Sparkles, label: 'Auphonic AI Keys', href: '/voice-studio/admin/auphonic' },
     { icon: Music, label: 'Loop Library', href: '/voice-studio/admin/loops' },
     { icon: Settings, label: 'Media Sliders', href: '/voice-studio/admin/media-sliders' },
     { icon: Video, label: 'Live Rehearsals', href: '/voice-studio/admin/rehearsals' },
