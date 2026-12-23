@@ -615,10 +615,12 @@ export default function SubmissionsPage() {
                 <h2 className="text-lg md:text-xl font-semibold">{production.name}</h2>
               </div>
               
-              {Object.entries(production.volunteers).map(([volunteerId, volunteer]: any) => (
-                <div key={volunteerId} className="border-t border-white/10">
+              {Object.entries(production.volunteers).map(([volunteerId, volunteer]: any) => {
+                const volunteerKey = `${productionId}::${volunteerId}`
+                return (
+                <div key={volunteerKey} className="border-t border-white/10">
                   <button
-                    onClick={() => toggleVolunteer(volunteerId)}
+                    onClick={() => toggleVolunteer(volunteerKey)}
                     className="w-full px-4 py-3 md:px-6 md:py-4 flex items-center justify-between hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-2 md:gap-3">
@@ -630,33 +632,35 @@ export default function SubmissionsPage() {
                             acc2 + sc.submissions.length, 0), 0)} submissions)
                       </span>
                     </div>
-                    {expandedVolunteers.has(volunteerId) ? (
+                    {expandedVolunteers.has(volunteerKey) ? (
                       <ChevronDown className="w-4 h-4 md:w-5 md:h-5 text-slate-400" />
                     ) : (
                       <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-slate-400" />
                     )}
                   </button>
 
-                  {expandedVolunteers.has(volunteerId) && (
+                  {expandedVolunteers.has(volunteerKey) && (
                     <div className="px-4 pb-4 md:px-6 md:pb-4 space-y-3 md:space-y-4">
-                      {Object.entries(volunteer.episodes).map(([episodeId, episode]: any) => (
-                        <div key={episodeId} className="bg-slate-900/50 rounded-lg p-3 md:p-4">
+                      {Object.entries(volunteer.episodes).map(([episodeId, episode]: any) => {
+                        const episodeKey = `${volunteerKey}::${episodeId}`
+                        return (
+                        <div key={episodeKey} className="bg-slate-900/50 rounded-lg p-3 md:p-4">
                           <button
-                            onClick={() => toggleEpisode(episodeId)}
+                            onClick={() => toggleEpisode(episodeKey)}
                             className="w-full flex items-center justify-between mb-2 md:mb-3 hover:bg-slate-800 transition-colors"
                           >
                             <div className="flex items-center gap-2">
                               <Video className="w-4 h-4 text-purple-400" />
                               <span className="font-medium text-sm md:text-base">{episode.name}</span>
                             </div>
-                            {expandedEpisodes.has(episodeId) ? (
+                            {expandedEpisodes.has(episodeKey) ? (
                               <ChevronDown className="w-4 h-4 text-slate-400" />
                             ) : (
                               <ChevronRight className="w-4 h-4 text-slate-400" />
                             )}
                           </button>
 
-                          {expandedEpisodes.has(episodeId) && (
+                          {expandedEpisodes.has(episodeKey) && (
                             <div className="space-y-2 md:space-y-3 pl-3 md:pl-4">
                               {Object.entries(episode.scenes).map(([sceneId, scene]: any) => (
                                 <div key={sceneId} className="bg-black/30 rounded-lg p-2 md:p-3">
@@ -899,11 +903,11 @@ export default function SubmissionsPage() {
                             </div>
                           )}
                         </div>
-                      ))}
+                      )})}
                     </div>
                   )}
                 </div>
-              ))}
+              )})}
             </div>
           ))}
         </div>

@@ -13,14 +13,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ isAdmin: false }, { status: 401 })
     }
 
-    // Check if user is admin by email or clerk_user_id
-    const { data: adminData, error } = await supabaseAdmin
+    const normalizedEmail = email.trim().toLowerCase()
+
+    // Check if user is admin by email (case-insensitive) or clerk_user_id
+    const { data: adminRows, error } = await supabaseAdmin
       .from('admins')
       .select('*')
-      .or(`email.eq.${email},clerk_user_id.eq.${userId}`)
+      .or(`email.ilike.${normalizedEmail},clerk_user_id.eq.${userId}`)
       .eq('is_active', true)
-      .maybeSingle()
+      .limit(1)
 
+    const adminData = adminRows?.[0] || null
     console.log('Supabase admin check result:', { adminData, error })
 
     // If admin found by email but no clerk_user_id, update it
