@@ -1,5 +1,3 @@
-import { loadRnnoise, RnnoiseWorkletNode } from '@sapphi-red/web-noise-suppressor'
-
 /**
  * Runs in-browser neural noise suppression (RNNoise WASM) over an AudioBuffer
  * using an OfflineAudioContext so it can clean already-recorded phone audio.
@@ -7,6 +5,8 @@ import { loadRnnoise, RnnoiseWorkletNode } from '@sapphi-red/web-noise-suppresso
 export async function denoiseAudioBufferWithAI(
   inputBuffer: AudioBuffer
 ): Promise<AudioBuffer> {
+  const { loadRnnoise, RnnoiseWorkletNode } = await import('@sapphi-red/web-noise-suppressor')
+
   // RNNoise operates at 48kHz; resample if needed via OfflineAudioContext
   const targetSampleRate = 48000
   const lengthInTarget = Math.ceil(inputBuffer.duration * targetSampleRate)
