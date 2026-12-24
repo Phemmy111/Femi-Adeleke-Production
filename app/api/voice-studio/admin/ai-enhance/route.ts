@@ -36,17 +36,27 @@ async function runAuphonicWithKey(
     formData.append('denoise', 'false')
   }
 
-  formData.append('deverb', options.deverb ? 'true' : 'false')
-  formData.append('dehum', options.dehum ? 'true' : 'false')
+  // deverbamount: 0 = full AI de-reverb, -1 = off (requires static/dynamic/speech_isolation)
+  formData.append('deverbamount', options.deverb ? '0' : '-1')
+
+  // dehum: base frequency (0 = auto, 50 or 60 Hz); dehumamount: 0 = auto, -1 = off
+  if (options.dehum) {
+    formData.append('dehum', '0')
+    formData.append('dehumamount', '0')
+  } else {
+    formData.append('dehumamount', '-1')
+  }
 
   if (options.filtering) {
     formData.append('filtering', 'true')
     formData.append('filtermethod', 'autoeq')
+  } else if (options.hipfilter) {
+    formData.append('filtering', 'true')
+    formData.append('filtermethod', 'hipfilter')
   } else {
     formData.append('filtering', 'false')
   }
 
-  formData.append('hipfilter', options.hipfilter ? 'true' : 'false')
   formData.append('leveler', options.leveler ? 'true' : 'false')
 
   if (options.normloudness) {
@@ -57,7 +67,8 @@ async function runAuphonicWithKey(
   }
 
   if (options.cutSilence) {
-    formData.append('cut_mode', 'silence')
+    formData.append('silence_cutter', 'true')
+    formData.append('cut_mode', 'apply_cuts')
   }
 
   formData.append('output_basename', 'cleaned')
